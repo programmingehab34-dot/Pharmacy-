@@ -1,0 +1,27 @@
+name: al_ola_pharmacy
+description: Al-Ola Pharmacy - Modern Arabic Pharmacy Application
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.2
+  google_fonts: ^6.1.0
+
+devdependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/logo.png
+    - assets/al_ola_pharmacy.jpeg
+    - assets/*.png
+    - assets/*.jpg

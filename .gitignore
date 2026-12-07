@@ -1,0 +1,27 @@
+# Flutter generated files
+.dart_tool/
+/.buildos/
+/.gen/
+/linux/
+/macos/
+/windows/
+
+# Flutter build outputs
+/build/
+/.dart_tool/flutter_build/
+
+# IDE specific files
+/.idea/
+/.vscode/
+
+# Security
+/.env
+
+# Operating system specific
+.DS_Store
+Linux/
+MacOS/
+Windows/
+
+# Pub get
+**.lock
