@@ -3,6 +3,9 @@ name: Build Al-Ola Pharmacy APK
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'supabase/**'
+      - '**.md'
   workflow_dispatch:
 
 permissions:
@@ -48,7 +51,9 @@ jobs:
             fi
           done
           sed -i 's/android:label="[^"]*"/android:label="العلا فارما"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/' android/app/build.gradle
           grep -n "android:label" android/app/src/main/AndroidManifest.xml
+          grep -n "minSdkVersion" android/app/build.gradle
 
       - name: Install dependencies
         run: flutter pub get
