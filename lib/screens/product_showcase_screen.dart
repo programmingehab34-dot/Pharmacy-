@@ -1,197 +1,140 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-class ProductShowcaseScreen extends StatelessWidget {
-  const ProductShowcaseScreen({super.key});
+import '../core/app_theme.dart';
+import '../models/models.dart';
+import '../state/app_state.dart';
+import '../widgets/app_widgets.dart';
+import 'cart_screen.dart';
+import 'product_detail_screen.dart';
+
+class ProductShowcaseScreen extends StatefulWidget {
+  const ProductShowcaseScreen({super.key, this.category});
+
+  final String? category;
+
+  @override
+  State<ProductShowcaseScreen> createState() => _ProductShowcaseScreenState();
+}
+
+class _ProductShowcaseScreenState extends State<ProductShowcaseScreen> {
+  late String _category = widget.category ?? AppCategories.all;
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
-
-    // Sample products
-    final List<Map<String, dynamic>> products = [
-      {
-        'name': 'أسيتامينوفن 500 مجم',
-        'brand': 'شركة أدوية الخليج',
-        'price': 15.50,
-        'image': 'assets/images/product1.jpg',
-        'rating': 4.5,
-      },
-      {
-        'name': 'إيبوبروفين 400 مجم',
-        'brand': 'مصنعات الدوائية العالمية',
-        'price': 22.00,
-        'image': 'assets/images/product2.jpg',
-        'rating': 4.8,
-      },
-      {
-        'name': 'أموكسيسيلين 250 مجم',
-        'brand': 'شركة الدوائية السعودية',
-        'price': 32.00,
-        'rating': 4.7,
-      },
-    ];
+    final state = context.watch<AppState>();
+    final products = state.products.where((product) {
+      final matchesCategory =
+          _category == AppCategories.all || product.category == _category;
+      final matchesQuery = _query.trim().isEmpty ||
+          product.name.contains(_query.trim()) ||
+          product.category.contains(_query.trim());
+      return matchesCategory && matchesQuery;
+    }).toList();
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('منتجاتنا',
-            style: TextStyle(color: colorScheme.onBackground)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: colorScheme.onBackground),
+        title: Text(_category == AppCategories.all ? 'كل المنتجات' : _category),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
+            child: SoftButton(
+              icon: Icons.shopping_bag_outlined,
+              badge: state.cartCount,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CartScreen()),
+              ),
+            ),
+          ),
+        ],
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'أبرز المنتجات',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onBackground,
-              ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
+            child: AppSearchField(
+              controller: _searchController,
+              hint: 'ابحث في المنتجات...',
+              onChanged: (value) => setState(() => _query = value),
             ),
-            const SizedBox(height: 24),
-
-            // Products grid
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 0.65,
-              ),
-              itemCount: products.length,
-              itemBuilder: (context, index) => _buildProductCard(
-                context,
-                products[index]['name'] as String,
-                products[index]['brand'] as String,
-                products[index]['price'] as double,
-                products[index]['rating'] as double,
-                products[index]['image'] as String,
-              ),
+          ),
+          SizedBox(
+            height: 42,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              itemCount: AppCategories.list.length + 1,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final category = index == 0
+                    ? AppCategories.all
+                    : AppCategories.list[index - 1];
+                return ChoiceChip(
+                  label: Text(category),
+                  selected: _category == category,
+                  onSelected: (_) => setState(() => _category = category),
+                );
+              },
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 14),
+          Expanded(
+            child: products.isEmpty
+                ? const EmptyState(
+                    icon: Icons.search_off_rounded,
+                    title: 'لا توجد منتجات',
+                    subtitle: 'لم نجد منتجات مطابقة لبحثك، جرّب كلمة أخرى أو قسماً مختلفاً.',
+                  )
+                : GridView.builder(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+                    itemCount: products.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 0.63,
+                    ),
+                    itemBuilder: (context, index) {
+                      final product = products[index];
+                      return ProductCard(
+                        product: product,
+                        onTap: () => _openProduct(context, product),
+                        onAdd: () => _add(context, product),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildProductCard(BuildContext context, String name, String brand,
-      double price, double rating, String image) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
+  void _openProduct(BuildContext context, Product product) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProductDetailScreen(product: product),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Product image placeholder
-          Container(
-            height: 120,
-            decoration: BoxDecoration(
-              color: Color(0xFFE8F2FF),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(
-              Icons.medical_services,
-              size: 40,
-              color: Color(0xFF1C6090),
-            ),
-          ),
-          const SizedBox(height: 12),
+    );
+  }
 
-          // Product name
-          Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: colorScheme.onBackground,
-            ),
-          ),
-          const SizedBox(height: 4),
-
-          // Brand
-          Text(
-            brand,
-            style: TextStyle(
-              fontSize: 10,
-              color: Color(0xFF717880),
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: 8),
-
-          // Price and rating
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '\$${price.toStringAsFixed(2)}',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1C6090),
-                ),
-              ),
-              Row(
-                children: [
-                  Icon(
-                    Icons.star,
-                    size: 12,
-                    color: Color(0xFFFF7A59),
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    rating.toStringAsFixed(1),
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF161C23),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 12),
-
-          // Add to cart button
-          ElevatedButton(
-            onPressed: () {},
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Color(0xFF1C6090),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-            ),
-            child: Text('إضافة للسلة',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                )),
-          ),
-        ],
+  Future<void> _add(BuildContext context, Product product) async {
+    final state = context.read<AppState>();
+    final ok = await state.addToCart(product);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ok
+            ? 'تمت إضافة ${product.name} إلى السلة'
+            : 'هذا المنتج غير متوفر حالياً'),
       ),
     );
   }

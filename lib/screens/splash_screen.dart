@@ -1,135 +1,115 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_theme.dart';
+import '../widgets/app_widgets.dart';
+import 'main_shell.dart';
+
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
+  static const _features = <(IconData, String)>[
+    (Icons.medication_liquid_rounded, 'أدوية أصلية'),
+    (Icons.delivery_dining_rounded, 'توصيل سريع'),
+    (Icons.support_agent_rounded, 'استشارة صيدلاني'),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    // Sample onboarding data
-    final List<Map<String, dynamic>> onboarding = [
-      {
-        'title': 'حجز المواعيد',
-        'description': 'يمكنك حجز مواعيد مع الأطباء بسهولة',
-        'icon': Icons.calendar_today,
-      },
-      {
-        'title': 'توصيل الأدوية',
-        'description': 'نوصلك الأدوية إلى منزلك',
-        'icon': Icons.local_shipping,
-      },
-      {
-        'title': 'استشارة الصيدلي',
-        'description': 'تواصل مع صيدلي مباشرة',
-        'icon': Icons.chat,
-      },
-    ];
-
     return Scaffold(
-      backgroundColor: Color(0xFF1C6090),
-      body: SingleChildScrollView(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // App logo
-            Container(
-              padding: EdgeInsets.all(40),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(50),
-              ),
-              child: Icon(
-                Icons.medical_services,
-                size: 80,
-                color: Color(0xFF1C6090),
-              ),
-            ),
-            const SizedBox(height: 40),
-
-            // App name
-            Text(
-              'Al-Ola Pharmacy',
-              style: TextStyle(
-                fontSize: 36,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'صيدلية العلا',
-              style: TextStyle(
-                fontSize: 18,
-                color: Color(0xFFE8F2FF),
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 60),
-
-            // Onboarding cards
-            ...onboarding.map((step) => _buildOnboardingStep(context, step)).toList(),
-
-            const SizedBox(height: 40),
-
-            // Get started button
-            ElevatedButton(
-              onPressed: () {
-                // TODO: Navigate to home
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Color(0xFF1C6090),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(30),
-                ),
-              ),
-              child: const Text('ابدأ الآن',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  )),
-            ),
-          ],
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [AppColors.primaryLight, AppColors.primaryDark],
+          ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildOnboardingStep(BuildContext context, Map<String, dynamic> step) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            step['icon'],
-            size: 40,
-            color: Color(0xFF1C6090),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            step['title'],
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF161C23),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
+            child: Column(
+              children: [
+                const Spacer(flex: 2),
+                const AppLogo(size: 92, showText: false, light: true),
+                const SizedBox(height: 22),
+                const Text(
+                  'العلا فارما',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 30,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'صيدليتك الذكية بين يديك',
+                  style: TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+                const Spacer(),
+                Row(
+                  children: _features
+                      .map(
+                        (feature) => Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  vertical: 14, horizontal: 6),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.12),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                    color: Colors.white.withOpacity(0.14)),
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(feature.$1,
+                                      color: Colors.white, size: 26),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    feature.$2,
+                                    textAlign: TextAlign.center,
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+                const Spacer(flex: 2),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(builder: (_) => const MainShell()),
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.primaryDark,
+                      minimumSize: const Size.fromHeight(52),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16)),
+                      textStyle: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w700),
+                    ),
+                    child: const Text('ابدأ التسوق الآن'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'أكثر من 14 منتجاً أصلياً • توصيل لكل المحافظات',
+                  style: TextStyle(color: Colors.white54, fontSize: 10),
+                ),
+              ],
             ),
-            textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 4),
-          Text(
-            step['description'],
-            style: TextStyle(
-              fontSize: 12,
-              color: Color(0xFF717880),
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+        ),
       ),
     );
   }

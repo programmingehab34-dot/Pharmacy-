@@ -1,222 +1,227 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-class PharmacistCallScreen extends StatelessWidget {
+import '../core/app_theme.dart';
+import '../widgets/app_widgets.dart';
+import 'pharmacist_chat_screen.dart';
+
+class PharmacistCallScreen extends StatefulWidget {
   const PharmacistCallScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+  State<PharmacistCallScreen> createState() => _PharmacistCallScreenState();
+}
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('اتصال بالصيدلي',
-            style: TextStyle(color: colorScheme.onBackground)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: colorScheme.onBackground),
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Connection status
-            _buildConnectionStatus(colorScheme),
-            const SizedBox(height: 24),
+class _PharmacistCallScreenState extends State<PharmacistCallScreen> {
+  bool _connected = false;
+  bool _muted = false;
+  bool _speaker = false;
+  int _seconds = 0;
+  Timer? _timer;
 
-  // Contact options
-            _buildContactOption(context, Icons.phone, 'اتصال صوتي',
-                'اتصال مباشر مع صيدلي',
-                Color(0xFF1C6090)),
-            const SizedBox(height: 16),
-            _buildContactOption(context, Icons.chat_bubble_outline, 'чат كتابي',
-                'تواصل كتابة مع الصيدلي',
-                Color(0xFFFF7A59)),
-            const SizedBox(height: 16),
-            _buildContactOption(context, Icons.calendar_today, 'تحديد موعد',
-                'تحديد وقت للاتصال',
-                Color(0xFF004A75)),
-
-            const SizedBox(height: 32),
-
-  // Current wait time
-            _buildWaitTime(context),
-          ],
-        ),
-      ),
-    );
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      setState(() => _connected = true);
+      _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+        if (!mounted) return;
+        setState(() => _seconds++);
+      });
+    });
   }
 
-  Widget _buildConnectionStatus(ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Color(0xFFE8F2FF),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // Status circle
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: Color(0xFF1C6090).withOpacity(0.1),
-            child: Icon(
-              Icons.phone_enabled,
-              color: Color(0xFF1C6090),
-              size: 16,
-            ),
-          ),
-          const SizedBox(width: 12),
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
-  // Status text
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  String get _duration {
+    final minutes = (_seconds ~/ 60).toString().padLeft(2, '0');
+    final seconds = (_seconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.primaryDark,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const SizedBox(height: 16),
+            Row(
               children: [
-                Text(
-                  'متصل بالصيدلي',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1C6090),
-                  ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded,
+                      color: Colors.white, size: 30),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  'متوسط وقت الانتظار: 2-3 دقائق',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF717880),
+                const Spacer(),
+                const Pill(
+                  text: 'استشارة صوتية',
+                  color: Colors.white,
+                  background: Color(0x33FFFFFF),
+                ),
+                const Spacer(),
+                const SizedBox(width: 44),
+              ],
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+              child: const AppAvatar(name: 'سارة الحميري', size: 104),
+            ),
+            const SizedBox(height: 18),
+            const Text('د. سارة الحميري',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w700)),
+            const SizedBox(height: 4),
+            const Text('صيدلانية سريرية',
+                style: TextStyle(color: Colors.white70, fontSize: 12)),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (_connected)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF57E6A8),
+                      shape: BoxShape.circle,
+                    ),
                   ),
+                if (_connected) const SizedBox(width: 6),
+                Text(
+                  _connected ? 'متصل • $_duration' : 'جارٍ الاتصال...',
+                  style: const TextStyle(
+                      color: Colors.white, fontSize: 13),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildContactOption(
-      BuildContext context, IconData icon, String title, String subtitle, Color color) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: () {
-        // TODO: Handle contact method
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 6,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            // Icon container
+            const Spacer(),
             Container(
-              padding: const EdgeInsets.all(10),
+              margin: const EdgeInsets.symmetric(horizontal: 26),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
+                color: Colors.white.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            const SizedBox(width: 16),
-
-  // Text columns
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: const Row(
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onBackground,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF717880),
+                  Icon(Icons.lock_outline_rounded,
+                      size: 16, color: Colors.white70),
+                  SizedBox(width: 7),
+                  Expanded(
+                    child: Text(
+                      'المكالمة مشفرة وسرية. يمكنك سؤال الصيدلاني عن أي دواء أو عرض صحي.',
+                      style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 10.5,
+                          height: 1.5),
                     ),
                   ),
                 ],
               ),
             ),
-
-            // Arrow indicator
-            Icon(
-              Icons.arrow_forward_ios,
-              size: 14,
-              color: Color(0xFFC1C7D0),
+            const SizedBox(height: 26),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _CircleButton(
+                  icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                  label: 'كتم',
+                  active: _muted,
+                  onTap: () => setState(() => _muted = !_muted),
+                ),
+                _CircleButton(
+                  icon: _speaker
+                      ? Icons.volume_up_rounded
+                      : Icons.volume_down_rounded,
+                  label: 'مكبر',
+                  active: _speaker,
+                  onTap: () => setState(() => _speaker = !_speaker),
+                ),
+                _CircleButton(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  label: 'محادثة',
+                  onTap: () => Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(
+                        builder: (_) => const PharmacistChatScreen()),
+                  ),
+                ),
+                _CircleButton(
+                  icon: Icons.call_end_rounded,
+                  label: 'إنهاء',
+                  danger: true,
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+              ],
             ),
+            const SizedBox(height: 34),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildWaitTime(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Color(0xFFF8F9FE),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'في الانتظار حالياً',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF161C23),
+class _CircleButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool active;
+  final bool danger;
+  final VoidCallback onTap;
+
+  const _CircleButton({
+    required this.icon,
+    required this.label,
+    this.active = false,
+    this.danger = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final background = danger
+        ? const Color(0xFFE5484D)
+        : active
+            ? Colors.white
+            : Colors.white.withOpacity(0.12);
+    final color = danger
+        ? Colors.white
+        : active
+            ? AppColors.primaryDark
+            : Colors.white;
+    return Column(
+      children: [
+        InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(30),
+          child: Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: background,
+              shape: BoxShape.circle,
             ),
+            child: Icon(icon, color: color, size: 25),
           ),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(
-            value: 0.4,
-            backgroundColor: Color(0xFFE8F2FF),
-            color: Color(0xFF1C6090),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '47 شخصًا في الانتظار',
-            style: TextStyle(
-              fontSize: 11,
-              color: Color(0xFF717880),
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(height: 7),
+        Text(label,
+            style: const TextStyle(color: Colors.white70, fontSize: 10.5)),
+      ],
     );
   }
 }

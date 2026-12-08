@@ -11,7 +11,7 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
@@ -40,19 +40,35 @@ jobs:
           cp -r /tmp/scaffold/android ./android
           if [ -f /tmp/scaffold/.metadata ]; then cp /tmp/scaffold/.metadata ./.metadata; fi
 
+      - name: Apply app icon and Arabic label
+        run: |
+          for d in android/app/src/main/res/mipmap-*; do
+            if [ -d "android_res/$(basename "$d")" ]; then
+              cp "android_res/$(basename "$d")/ic_launcher.png" "$d/ic_launcher.png"
+            fi
+          done
+          sed -i 's/android:label="[^"]*"/android:label="العلا فارما"/' android/app/src/main/AndroidManifest.xml
+          grep -n "android:label" android/app/src/main/AndroidManifest.xml
+
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Analyze (non-blocking report)
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+      - name: Analyze (fails only on errors)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
-      - name: Build debug APK
-        run: flutter build apk --debug
+      - name: Build split release APKs
+        run: flutter build apk --release --split-per-abi
 
-      - name: Upload APK artifact
+      - name: Build universal release APK
+        run: flutter build apk --release
+
+      - name: List built APKs
+        run: ls -lh build/app/outputs/flutter-apk/
+
+      - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: al_ola_pharmacy-debug-apk
+          name: al_ola_pharmacy-release-apks
           path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
 
@@ -63,8 +79,12 @@ jobs:
           name: العلا فارما - أحدث نسخة
           body: |
             أحدث نسخة جاهزة من تطبيق العلا فارما.
+
+            **طريقة التثبيت:** نزّل ملف `app-arm64-v8a-release.apk` لهاتف أندرويد حديث (معظم الهواتف)، أو `app-release.apk` إذا لم يعمل الملف الأول.
+
             Commit: ${{ github.sha }}
-          files: build/app/outputs/flutter-apk/app-debug.apk
+          files: build/app/outputs/flutter-apk/*.apk
           make_latest: true
+          overwrite_files: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

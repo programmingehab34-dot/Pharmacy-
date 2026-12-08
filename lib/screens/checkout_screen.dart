@@ -1,303 +1,447 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-class CheckoutScreen extends StatelessWidget {
+import '../core/app_theme.dart';
+import '../models/models.dart';
+import '../state/app_state.dart';
+import '../widgets/app_widgets.dart';
+import 'address_screen.dart';
+import 'add_card_screen.dart';
+import 'order_tracking_screen.dart';
+
+class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key});
 
   @override
+  State<CheckoutScreen> createState() => _CheckoutScreenState();
+}
+
+class _CheckoutScreenState extends State<CheckoutScreen> {
+  final _notesController = TextEditingController();
+  String _payment = 'cash';
+  int? _addressId;
+  bool _placing = false;
+
+  @override
+  void dispose() {
+    _notesController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final state = context.watch<AppState>();
+    final address = _selectedAddress(state);
 
-    // Sample items in cart
-    final List<Map<String, dynamic>> items = [
-      {'name': 'أسيتامينوفن 500 مجم', 'quantity': 2, 'price': 15.50},
-      {'name': 'إيبوبروفين 400 مجم', 'quantity': 1, 'price': 22.00},
-    ];
-
-    // Calculate total
-    double total = items.fold<double>(
-        0.0,
-        (sum, item) =>
-            sum + (item['price'] as double) * (item['quantity'] as int));
+    if (state.cart.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('إتمام الطلب')),
+        body: const EmptyState(
+          icon: Icons.shopping_bag_outlined,
+          title: 'لا يوجد طلب',
+          subtitle: 'سلتك فارغة، أضف منتجات أولاً ثم عد لإتمام الطلب.',
+        ),
+      );
+    }
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('إنهاء الطلب',
-            style: TextStyle(color: colorScheme.onBackground)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: colorScheme.onBackground),
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Order summary
-            _buildOrderSummary(context, items, total),
-            const SizedBox(height: 32),
-
-            // Payment method
-            _buildPaymentMethod(context, colorScheme),
-            const SizedBox(height: 32),
-
-            // Address selection
-            _buildAddressSelection(context, colorScheme),
-            const SizedBox(height: 32),
-
-            // Place order button
-            ElevatedButton(
-              onPressed: () {
-                // TODO: Place order
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xFF1C6090),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text('تأكيد الطلب',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  )),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildOrderSummary(BuildContext context, List items, double total) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Color(0xFFF8F9FE),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      appBar: AppBar(title: const Text('إتمام الطلب')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 22),
         children: [
-          Text(
-            'ملخص الطلب',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF161C23),
-            ),
-          ),
-          const SizedBox(height: 12),
-          
-          // Items list in summary
-          ...items.map((item) => _buildSummaryItem(context, item)).toList(),
-          const SizedBox(height: 16),
-          
-          // Divider
-          Container(
-            height: 1,
-            color: Color(0xFFE0E0E0),
-          ),
-          const SizedBox(height: 16),
-          
-          // Total row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'الإجمالي',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF161C23),
-                ),
+          const _StepTitle(number: '1', title: 'عنوان التوصيل'),
+          const SizedBox(height: 9),
+          if (address == null)
+            AppCard(
+              onTap: () => _openAddresses(context),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: AppColors.ice,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.add_location_alt_rounded,
+                        color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 11),
+                  const Expanded(
+                    child: Text('أضف عنوان توصيل لإكمال الطلب',
+                        style: TextStyle(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
+                  ),
+                  const Icon(Icons.arrow_back_ios_new_rounded,
+                      size: 14, color: AppColors.grayLight),
+                ],
               ),
-              Text(
-                '\$${total.toStringAsFixed(2)}',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF1C6090),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSummaryItem(BuildContext context, Map<String, dynamic> item) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(
-          item['name'],
-          style: TextStyle(
-            fontSize: 12,
-            color: Color(0xFF717880),
-          ),
-        ),
-        Text(
-          '${item['quantity']} × \$${item['price'].toStringAsFixed(2)}',
-          style: TextStyle(
-            fontSize: 12,
-            color: Color(0xFF717880),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPaymentMethod(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'طريقة الدفع',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF161C23),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Cash on delivery
-          _buildPaymentOption(context, 'الدفع عند الاستلام', Icons.payment,
-              'ادفع المبلغ نقداً عند التسليم', Color(0xFF1C6090)),
-          const SizedBox(height: 16),
-
-          // Bank transfer
-          _buildPaymentOption(context, 'التحويل البنكي', Icons.account_balance,
-              'ادفع عن طريق التحويل البنكي', Color(0xFF717880)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPaymentOption(
-      BuildContext context, String title, IconData icon, String subtitle, Color color) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: () {},
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 6,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 20),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
+            )
+          else
+            AppCard(
+              onTap: () => _openAddresses(context),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onBackground,
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: AppColors.ice,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.location_on_rounded,
+                        color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(address.label,
+                                style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700)),
+                            const SizedBox(width: 6),
+                            const Pill(text: 'افتراضي', icon: Icons.check),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(address.fullAddress,
+                            style: const TextStyle(
+                                fontSize: 11.5,
+                                height: 1.55,
+                                color: AppColors.gray)),
+                        const SizedBox(height: 3),
+                        Text(address.phone,
+                            style: const TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.grayLight)),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF717880),
-                    ),
-                  ),
+                  const Icon(Icons.edit_outlined,
+                      size: 17, color: AppColors.grayLight),
                 ],
               ),
             ),
-            Icon(Icons.check_circle, size: 16, color: Color(0xFF1C6090)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildAddressSelection(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
+          const SizedBox(height: 18),
+          const _StepTitle(number: '2', title: 'طريقة الدفع'),
+          const SizedBox(height: 9),
+          _PaymentTile(
+            value: 'cash',
+            groupValue: _payment,
+            title: 'الدفع عند الاستلام',
+            subtitle: 'ادفع نقداً للمندوب عند وصول الطلب',
+            icon: Icons.payments_outlined,
+            onChanged: (value) => setState(() => _payment = value),
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'عنوان التوصيل',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF161C23),
+          const SizedBox(height: 8),
+          _PaymentTile(
+            value: 'card',
+            groupValue: _payment,
+            title: 'بطاقة مدى / فيزا',
+            subtitle: state.cards.isEmpty
+                ? 'أضف بطاقة دفع آمنة'
+                : 'تنتهي بـ ${state.cards.first.last4} • ${state.cards.first.brand}',
+            icon: Icons.credit_card_rounded,
+            onChanged: (value) => setState(() => _payment = value),
+            trailing: state.cards.isEmpty
+                ? TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                          builder: (_) => const AddCardScreen()),
+                    ),
+                    child: const Text('إضافة'),
+                  )
+                : null,
+          ),
+          const SizedBox(height: 8),
+          _PaymentTile(
+            value: 'wallet',
+            groupValue: _payment,
+            title: 'المحفظة الإلكترونية',
+            subtitle: 'جوالي / محفظة العلا فارما',
+            icon: Icons.account_balance_wallet_outlined,
+            onChanged: (value) => setState(() => _payment = value),
+          ),
+          const SizedBox(height: 18),
+          const _StepTitle(number: '3', title: 'ملاحظات الطلب'),
+          const SizedBox(height: 9),
+          TextField(
+            controller: _notesController,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              hintText: 'أي تعليمات إضافية للمندوب أو الصيدلاني...',
             ),
           ),
-          const SizedBox(height: 12),
-          // Simulated address selection
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Color(0xFFE8F2FF),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
+          const SizedBox(height: 18),
+          const _StepTitle(number: '4', title: 'ملخص الطلب'),
+          const SizedBox(height: 9),
+          AppCard(
+            child: Column(
               children: [
-                Icon(Icons.location_on, size: 20, color: Color(0xFF1C6090)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'الرياض - شارع الملك فهد',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF161C23),
+                ...state.cart.map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 9),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: AppColors.ice,
+                            borderRadius: BorderRadius.circular(9),
+                          ),
+                          child: Icon(
+                              AppCategories.iconFor(item.product.category),
+                              size: 17,
+                              color: AppColors.primary),
+                        ),
+                        const SizedBox(width: 9),
+                        Expanded(
+                          child: Text(
+                            '${item.product.name} × ${item.quantity}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontSize: 11.5, color: AppColors.gray),
+                          ),
+                        ),
+                        Text(formatMoney(item.lineTotal),
+                            style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600)),
+                      ],
                     ),
                   ),
+                ),
+                const Divider(height: 18),
+                _summaryRow('المجموع الفرعي', formatMoney(state.cartSubtotal)),
+                _summaryRow(
+                  'التوصيل',
+                  state.deliveryFee == 0
+                      ? 'مجاني'
+                      : formatMoney(state.deliveryFee),
+                  color: state.deliveryFee == 0 ? AppColors.success : null,
+                ),
+                const Divider(height: 18),
+                Row(
+                  children: [
+                    const Text('الإجمالي',
+                        style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700)),
+                    const Spacer(),
+                    Text(formatMoney(state.cartTotal),
+                        style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary)),
+                  ],
                 ),
               ],
             ),
           ),
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: AppColors.line)),
+          ),
+          child: PrimaryButton(
+            label: address == null
+                ? 'أضف عنوان التوصيل أولاً'
+                : 'تأكيد الطلب • ${formatMoney(state.cartTotal)}',
+            icon: Icons.check_circle_outline_rounded,
+            loading: _placing,
+            onPressed: address == null
+                ? () => _openAddresses(context)
+                : () => _placeOrder(context, state, address),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Address? _selectedAddress(AppState state) {
+    if (state.addresses.isEmpty) return null;
+    if (_addressId != null) {
+      for (final address in state.addresses) {
+        if (address.id == _addressId) return address;
+      }
+    }
+    return state.defaultAddress;
+  }
+
+  Widget _summaryRow(String label, String value, {Color? color}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Text(label,
+              style: const TextStyle(fontSize: 12, color: AppColors.gray)),
+          const Spacer(),
+          Text(value,
+              style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: color ?? AppColors.ink)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openAddresses(BuildContext context) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const AddressScreen()),
+    );
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  Future<void> _placeOrder(
+      BuildContext context, AppState state, Address address) async {
+    setState(() => _placing = true);
+    try {
+      final order = await state.placeOrder(
+        address: address,
+        paymentMethod: _payment,
+        notes: _notesController.text.trim(),
+      );
+      if (!mounted) return;
+      if (order == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر إنشاء الطلب، حاول مرة أخرى')),
+        );
+        return;
+      }
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => OrderTrackingScreen(orderId: order.id),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _placing = false);
+    }
+  }
+}
+
+class _StepTitle extends StatelessWidget {
+  final String number;
+  final String title;
+
+  const _StepTitle({required this.number, required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 24,
+          height: 24,
+          decoration: const BoxDecoration(
+            color: AppColors.primary,
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: Text(number,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(width: 8),
+        Text(title,
+            style: const TextStyle(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink)),
+      ],
+    );
+  }
+}
+
+class _PaymentTile extends StatelessWidget {
+  final String value;
+  final String groupValue;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final ValueChanged<String> onChanged;
+  final Widget? trailing;
+
+  const _PaymentTile({
+    required this.value,
+    required this.groupValue,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onChanged,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = value == groupValue;
+    return AppCard(
+      onTap: () => onChanged(value),
+      border: BorderSide(
+          color: selected ? AppColors.primary : AppColors.line,
+          width: selected ? 1.5 : 1),
+      color: selected ? AppColors.ice.withOpacity(0.45) : Colors.white,
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primary : AppColors.ice,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon,
+                size: 21,
+                color: selected ? Colors.white : AppColors.primary),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink)),
+                const SizedBox(height: 2),
+                Text(subtitle,
+                    style: const TextStyle(
+                        fontSize: 10.5, color: AppColors.grayLight)),
+              ],
+            ),
+          ),
+          trailing ??
+              Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                      color: selected ? AppColors.primary : AppColors.line,
+                      width: 1.5),
+                ),
+                child: selected
+                    ? const Center(
+                        child: Icon(Icons.check_rounded,
+                            size: 13, color: AppColors.primary))
+                    : null,
+              ),
         ],
       ),
     );

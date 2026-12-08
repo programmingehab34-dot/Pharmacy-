@@ -1,298 +1,353 @@
 import 'package:flutter/material.dart';
 
-class UploadPrescriptionScreen extends StatelessWidget {
+import '../core/app_theme.dart';
+import '../widgets/app_widgets.dart';
+import 'prescription_review_screen.dart';
+
+class UploadPrescriptionScreen extends StatefulWidget {
   const UploadPrescriptionScreen({super.key});
 
   @override
+  State<UploadPrescriptionScreen> createState() =>
+      _UploadPrescriptionScreenState();
+}
+
+class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
+  final _notes = TextEditingController();
+  bool _attached = false;
+  bool _submitting = false;
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
-
     return Scaffold(
-      appBar: AppBar(
-        title: Text('رفع وصفة طبية',
-            style: TextStyle(color: colorScheme.onBackground)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: colorScheme.onBackground),
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header
-            _buildHeader(context, colorScheme),
-            const SizedBox(height: 24),
-
-  // Prescription type selection
-            _buildPrescriptionType(context, colorScheme),
-            const SizedBox(height: 24),
-
-  // Document upload
-            _buildUploadSection(context, colorScheme),
-            const SizedBox(height: 32),
-
-  // Preview and submit
-            _buildPreviewAndSubmit(context, colorScheme),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Color(0xFF1C6090),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Center(
-        child: Text(
-          'رفع وصفة طبية',
-          style: TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPrescriptionType(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      appBar: AppBar(title: const Text('رفع الوصفة الطبية')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
         children: [
-          _buildPrescriptionTypeOption(
-            context,
-            'صورة جديدة',
-            'التقاط صورة جديدة للوصفة',
-            Icons.camera_alt,
-            Color(0xFF1C6090),
-          ),
-          const Divider(height: 24),
-          _buildPrescriptionTypeOption(
-            context,
-            'اختيار من المعرض',
-            'اختيار صورة من معرض الصور',
-            Icons.photo_library,
-            Color(0xFF717880),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPrescriptionTypeOption(
-      BuildContext context, String title, String subtitle, IconData icon, Color color) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: () {},
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 4,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            // Icon
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(icon, color: color, size: 20),
-            ),
-            const SizedBox(width: 16),
-
-            // Text
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onBackground,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF717880),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // Arrow
-            Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFFC1C7D0)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildUploadSection(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Drop zone or upload button
-          GestureDetector(
-            onTap: () {},
-            child: Container(
-              padding: const EdgeInsets.all(40),
-              decoration: BoxDecoration(
-                color: Color(0xFFFBFAFE),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFC1C7D0), width: 2),
-              ),
-              child: Column(
-                children: [
-                  Icon(
-                    Icons.cloud_upload_outlined,
-                    size: 40,
-                    color: Color(0xFFC1C7D0),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'رفع ملف صورة',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF717880),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '(JPG, PNG, MAX 5MB)',
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Color(0xFF717880),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          // Или текст
-          Text(
-            'أو اسحب الملف هنا',
-            style: TextStyle(
-              fontSize: 12,
-              color: Color(0xFF717880),
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPreviewAndSubmit(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Color(0xFFF8F9FE),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'ملف الوصفة',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF161C23),
-            ),
-          ),
-          const SizedBox(height: 12),
-
-          // Preview area
           Container(
-            height: 150,
+            padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: Color(0xFFC1C7D0),
-                width: 1,
-              ),
+              color: AppColors.ice,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.iceDeep),
             ),
-            child: Center(
-              child: Text(
-                                'معاينة الصورة ستظهر هنا',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF717880),
+            child: const Row(
+              children: [
+                Icon(Icons.verified_user_rounded,
+                    color: AppColors.primary, size: 26),
+                SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('مراجعة صيدلانية قبل الطلب',
+                          style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryDark)),
+                      SizedBox(height: 2),
+                      Text(
+                        'ارفع صورة واضحة للوصفة وسيراجعها صيدلاني مختص قبل صرف الأدوية.',
+                        style: TextStyle(
+                            fontSize: 11,
+                            height: 1.55,
+                            color: AppColors.primary),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const SectionHeader(title: 'صورة الوصفة'),
+          if (_attached)
+            _AttachedCard(
+              fileName: 'وصفة_طبية.jpg',
+              onRemove: () => setState(() => _attached = false),
+            )
+          else
+            InkWell(
+              onTap: _pickSource,
+              borderRadius: BorderRadius.circular(18),
+              child: Container(
+                height: 190,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.iceDeep),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: const BoxDecoration(
+                        color: AppColors.ice,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.upload_file_rounded,
+                          color: AppColors.primary, size: 30),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('اضغط لرفع صورة الوصفة',
+                        style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.ink)),
+                    const SizedBox(height: 3),
+                    const Text('JPG أو PNG • بحد أقصى 10 ميجابايت',
+                        style: TextStyle(
+                            fontSize: 10.5, color: AppColors.grayLight)),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _pickSource,
+                      icon: const Icon(Icons.add_photo_alternate_outlined,
+                          size: 17),
+                      label: const Text('اختيار صورة'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 38),
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 16),
+                        textStyle: const TextStyle(fontSize: 11.5),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 24),
-
-          // Submit button
-          ElevatedButton(
-            onPressed: () {
-              // TODO: Submit prescription
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Color(0xFF1C6090),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
+          const SizedBox(height: 18),
+          const SectionHeader(title: 'ملاحظات إضافية'),
+          TextField(
+            controller: _notes,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              hintText: 'مثال: أرجو صرف البديل الأرخص إن توفر...',
             ),
-            child: const Text('تأكيد الرفع',
+          ),
+          const SizedBox(height: 18),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: const [
+                Text('نصائح لصورة واضحة',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink)),
+                SizedBox(height: 8),
+                _Tip(text: 'أظهر الوصفة كاملة داخل الإطار'),
+                _Tip(text: 'تأكد من وضوح اسم الطبيب والأدوية'),
+                _Tip(text: 'التقط الصورة في إضاءة جيدة'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          PrimaryButton(
+            label: 'إرسال الوصفة للمراجعة',
+            icon: Icons.send_rounded,
+            loading: _submitting,
+            onPressed: _submit,
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton(
+              onPressed: () {},
+              child: const Text('لديك وصفة ورقية؟ يمكنك إحضارها للصيدلية',
+                  style: TextStyle(
+                      fontSize: 10.5, color: AppColors.grayLight)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _pickSource() async {
+    final source = await showModalBottomSheet<String>(
+      context: context,
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text('إرفاق الوصفة',
                 style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                )),
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink)),
+            const SizedBox(height: 4),
+            const Text('اختر طريقة إرفاق صورة الوصفة',
+                style: TextStyle(fontSize: 11.5, color: AppColors.gray)),
+            const SizedBox(height: 14),
+            _sourceTile(
+              icon: Icons.photo_camera_outlined,
+              title: 'التقاط صورة بالكاميرا',
+              subtitle: 'صوّر الوصفة الآن',
+              onTap: () => Navigator.of(context).pop('camera'),
+            ),
+            const SizedBox(height: 8),
+            _sourceTile(
+              icon: Icons.photo_library_outlined,
+              title: 'اختيار من المعرض',
+              subtitle: 'اختر صورة محفوظة في هاتفك',
+              onTap: () => Navigator.of(context).pop('gallery'),
+            ),
+            const SizedBox(height: 8),
+            _sourceTile(
+              icon: Icons.picture_as_pdf_outlined,
+              title: 'ملف PDF',
+              subtitle: 'ارفع وصفة إلكترونية',
+              onTap: () => Navigator.of(context).pop('file'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source != null) {
+      setState(() => _attached = true);
+    }
+  }
+
+  Widget _sourceTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: AppColors.ice,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: AppColors.primary, size: 21),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600)),
+                Text(subtitle,
+                    style: const TextStyle(
+                        fontSize: 10.5, color: AppColors.grayLight)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (!_attached) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('يرجى إرفاق صورة الوصفة أولاً')),
+      );
+      return;
+    }
+    setState(() => _submitting = true);
+    await Future.delayed(const Duration(milliseconds: 700));
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const PrescriptionReviewScreen()),
+    );
+  }
+}
+
+class _AttachedCard extends StatelessWidget {
+  final String fileName;
+  final VoidCallback onRemove;
+
+  const _AttachedCard({required this.fileName, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      border: const BorderSide(color: AppColors.success),
+      color: AppColors.successSoft,
+      child: Row(
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.description_rounded,
+                color: AppColors.success, size: 28),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(fileName,
+                    style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink)),
+                const SizedBox(height: 2),
+                const Text('تم الإرفاق • جاهزة للمراجعة',
+                    style: TextStyle(
+                        fontSize: 10.5, color: AppColors.success)),
+                const SizedBox(height: 4),
+                const Pill(
+                    text: 'بانتظار إرسالها',
+                    color: AppColors.success,
+                    background: Colors.white),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onRemove,
+            icon: const Icon(Icons.delete_outline_rounded,
+                color: AppColors.danger, size: 20),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tip extends StatelessWidget {
+  final String text;
+
+  const _Tip({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Row(
+        children: [
+          const Icon(Icons.check_circle_rounded,
+              size: 15, color: AppColors.success),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(text,
+                style: const TextStyle(
+                    fontSize: 11, color: AppColors.gray)),
           ),
         ],
       ),

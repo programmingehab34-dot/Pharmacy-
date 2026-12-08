@@ -1,269 +1,278 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-class PrescriptionReviewScreen extends StatelessWidget {
+import '../core/app_theme.dart';
+import '../models/models.dart';
+import '../state/app_state.dart';
+import '../widgets/app_widgets.dart';
+import 'cart_screen.dart';
+import 'pharmacist_chat_screen.dart';
+
+class PrescriptionReviewScreen extends StatefulWidget {
   const PrescriptionReviewScreen({super.key});
 
   @override
+  State<PrescriptionReviewScreen> createState() =>
+      _PrescriptionReviewScreenState();
+}
+
+class _PrescriptionReviewScreenState
+    extends State<PrescriptionReviewScreen> {
+  bool _adding = false;
+
+  static const _requested = <(String, String, String)>[
+    ('بانادول أدفانس 500 مجم', 'قرص كل 8 ساعات', '20 قرصاً'),
+    ('بروفين 400 مجم', 'قرص بعد الأكل عند اللزوم', '10 أقراص'),
+    ('أوجمنتين 1 جم', 'قرص كل 12 ساعة', '14 قرصاً'),
+  ];
+
+  @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final state = context.watch<AppState>();
+    final matches = <(String, String, String, Product?)>[];
+    for (final item in _requested) {
+      Product? match;
+      for (final product in state.products) {
+        if (product.name == item.$1) {
+          match = product;
+          break;
+        }
+      }
+      matches.add((item.$1, item.$2, item.$3, match));
+    }
+    final total = matches.fold<double>(
+        0, (sum, item) => sum + (item.$4?.price ?? 0));
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('مراجعة الوصفات',
-            style: TextStyle(color: colorScheme.onBackground)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: colorScheme.onBackground),
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Header
-            _buildPrescriptionHeader(context, colorScheme),
-            const SizedBox(height: 24),
-
-  // قائمة الأدوية الموجودة في الوصفة
-            _buildMedicineList(context),
-            const SizedBox(height: 32),
-
-  // Instructions
-            _buildInstructionsSection(context, colorScheme),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPrescriptionHeader(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Color(0xFFE8F2FF),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      appBar: AppBar(title: const Text('مراجعة الوصفة')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
         children: [
-          // Prescription ID
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Text(
-                  'Rx-2026-8847',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1C6090),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              // Status
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 12),
-                decoration: BoxDecoration(
-                  color: Color(0xFF1C6090).withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Color(0xFF1C6090)),
-                ),
-                child: Text(
-                  'مفعل',
-                  style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF1C6090),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-  // Doctor info
-          Row(
-            children: [
-              Icon(
-                Icons.star,
-                size: 16,
-                color: Color(0xFFFF7A59),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'د. سارة محمد - الصيدلي المشرف',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF161C23),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMedicineList(BuildContext context) {
-    // Sample medicines from prescription
-    final List<Map<String, dynamic>> medicines = [
-      {'name': 'أسيتامينوفن 500 مجم', 'quantity': '10 tabs', 'instructions': 'بعد الأكل'},
-      {'name': 'إيبوبروفين 400 مجم', 'quantity': '5 tabs', 'instructions': 'عند الحاجة'},
-      {'name': 'أموكسيسيلين 250 مجم', 'quantity': '10 caps', 'instructions': 'كل 8 ساعات'},
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: List.generate(medicines.length, (index) => _buildMedicineItem(context, medicines[index])),
-    );
-  }
-
-  Widget _buildMedicineItem(BuildContext context, Map<String, dynamic> medicine) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          // أيقونة الدواء
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Color(0xFF1C6090).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
+              color: AppColors.warningSoft,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFF2DFAE)),
             ),
-            child: Icon(
-              Icons.medication,
-              color: Color(0xFF1C6090),
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 16),
-
-  // Medicine details
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text(
-                  medicine['name'],
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF161C23),
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
                   ),
+                  child: const Icon(Icons.hourglass_top_rounded,
+                      color: AppColors.warning, size: 22),
                 ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Text(
-                      '${medicine['quantity']} - ',
-                      style: TextStyle(fontSize: 11, color: Color(0xFF717880)),
-                    ),
-                    Text(
-                      medicine['instructions'],
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Color(0xFF1C6090),
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  ],
+                const SizedBox(width: 11),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('وصفتك قيد المراجعة',
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.warning)),
+                      SizedBox(height: 2),
+                      Text('يراجعها الآن د. سارة الحميري • الوقت المتوقع 5 دقائق',
+                          style: TextStyle(
+                              fontSize: 10.5,
+                              color: AppColors.warning)),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-
-          // Take button
-          ElevatedButton(
-            onPressed: () {},
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Color(0xFF1C6090),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
+          const SizedBox(height: 16),
+          AppCard(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                Container(
+                  width: 64,
+                  height: 74,
+                  decoration: BoxDecoration(
+                    color: AppColors.ice,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: const Icon(Icons.description_rounded,
+                      size: 32, color: AppColors.primary),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('وصفة_طبية.jpg',
+                          style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 3),
+                      const Text('تم الرفع اليوم • 1.2 ميجابايت',
+                          style: TextStyle(
+                              fontSize: 10,
+                              color: AppColors.grayLight)),
+                      const SizedBox(height: 5),
+                      const Pill(
+                        text: 'تم استلامها',
+                        icon: Icons.check_circle_rounded,
+                        color: AppColors.success,
+                        background: AppColors.successSoft,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const SectionHeader(title: 'الأدوية المقترحة'),
+          ...matches.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: AppCard(
+                padding: const EdgeInsets.all(11),
+                border: BorderSide(
+                    color: item.$4 == null
+                        ? AppColors.line
+                        : AppColors.iceDeep),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: AppColors.ice,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.medication_rounded,
+                          color: AppColors.primary, size: 20),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(item.$1,
+                              style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600)),
+                          Text('${item.$2} • ${item.$3}',
+                              style: const TextStyle(
+                                  fontSize: 10,
+                                  color: AppColors.grayLight)),
+                        ],
+                      ),
+                    ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          item.$4 == null
+                              ? 'غير متوفر'
+                              : formatMoney(item.$4!.price),
+                          style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: item.$4 == null
+                                  ? AppColors.danger
+                                  : AppColors.primary),
+                        ),
+                        const SizedBox(height: 2),
+                        Text('الكمية: ${item.$3}',
+                            style: const TextStyle(
+                                fontSize: 8.5,
+                                color: AppColors.grayLight)),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
-            child: Text('تناول',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                )),
+          ),
+          const SizedBox(height: 12),
+          AppCard(
+            color: AppColors.ice,
+            border: const BorderSide(color: AppColors.iceDeep),
+            child: const Row(
+              children: [
+                Icon(Icons.notes_rounded,
+                    color: AppColors.primary, size: 20),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'ملاحظة الصيدلاني: يُرجى الالتزام بالجرعات المحددة وعدم مشاركة المضاد الحيوي مع الآخرين.',
+                    style: TextStyle(
+                        fontSize: 11,
+                        height: 1.6,
+                        color: AppColors.primary),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              const Text('الإجمالي التقديري',
+                  style: TextStyle(fontSize: 13, color: AppColors.gray)),
+              const Spacer(),
+              Text(formatMoney(total),
+                  style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          PrimaryButton(
+            label: 'أضف الأدوية للسلة',
+            icon: Icons.add_shopping_cart_rounded,
+            loading: _adding,
+            onPressed: matches.any((item) => item.$4 != null)
+                ? () => _addAll(context, matches)
+                : null,
+          ),
+          const SizedBox(height: 9),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                  builder: (_) => const PharmacistChatScreen()),
+            ),
+            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+            label: const Text('استفسر من الصيدلاني'),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildInstructionsSection(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Color(0xFFF8F9FE),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Icon(
-                Icons.description,
-                size: 20,
-                color: Color(0xFF1C6090),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'تعليمات الاستخدام',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF161C23),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            '• تناول الدواء مع الطعام إن أمكن\n• لا تتجاوز الجرعة الموصوفة\n• استشر الطبيب إذا استمرت الأعراض لأكثر من 3 أيام',
-            style: TextStyle(
-              fontSize: 12,
-              color: Color(0xFF161C23),
-              height: 1.5,
-            ),
-          ),
-        ],
-      ),
+  Future<void> _addAll(
+      BuildContext context,
+      List<(String, String, String, Product?)> matches) async {
+    final state = context.read<AppState>();
+    setState(() => _adding = true);
+    var added = 0;
+    for (final item in matches) {
+      if (item.$4 == null) continue;
+      final ok = await state.addToCart(item.$4!);
+      if (ok) added++;
+    }
+    if (!mounted) return;
+    setState(() => _adding = false);
+    if (added == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر إضافة الأدوية للسلة')),
+      );
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CartScreen()),
     );
   }
 }

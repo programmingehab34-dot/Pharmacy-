@@ -1,227 +1,286 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-class AdminInventoryScreen extends StatelessWidget {
+import '../core/app_theme.dart';
+import '../models/models.dart';
+import '../state/app_state.dart';
+import '../widgets/app_widgets.dart';
+
+class AdminInventoryScreen extends StatefulWidget {
   const AdminInventoryScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+  State<AdminInventoryScreen> createState() => _AdminInventoryScreenState();
+}
 
-    // Sample medicines data
-    final List<Map<String, dynamic>> medicines = [
-      {
-        'name': 'أسيتامينوفن 500 مجم',
-        'quantity': 120,
-        'minQuantity': 30,
-        'status': 'good',
-      },
-      {
-        'name': 'إيبوبروفين 400 مجم',
-        'quantity': 15,
-        'minQuantity': 20,
-        'status': 'low',
-      },
-      {
-        'name': 'أموكسيسيلين 250 مجم',
-        'quantity': 85,
-        'minQuantity': 25,
-        'status': 'good',
-      },
-    ];
+class _AdminInventoryScreenState extends State<AdminInventoryScreen> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final products = state.products
+        .where((product) =>
+            product.name.contains(_query.trim()) ||
+            product.category.contains(_query.trim()))
+        .toList();
+    final lowStock =
+        state.products.where((product) => product.stock <= 5).length;
+    final outOfStock =
+        state.products.where((product) => product.stock == 0).length;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('المخزون',
-            style: TextStyle(color: colorScheme.onBackground)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: colorScheme.onBackground),
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // إحصائيات سريعة
-            Row(
-              children: [
-                _buildStatBox(context, 'إجمالي الأصناف', '45', Color(0xFF1C6090)),
-                const SizedBox(width: 12),
-                _buildStatBox(context, 'مخزون منخفض', '8', Color(0xFFBA1A1A)),
-              ],
-            ),
-            const SizedBox(height: 24),
-
-  // قائمة الأدوية
-            Text(
-              'قائمة الأدوية',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onBackground,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            ...medicines.map((medicine) {
-              final bool isLow = medicine['status'] == 'low';
-              final Color color =
-                  isLow ? const Color(0xFFBA1A1A) : const Color(0xFF1C6090);
-              return _buildMedicineCard(
-                context,
-                medicine['name'] as String,
-                '${medicine['quantity']}',
-                '${medicine['minQuantity']}',
-                medicine['status'] as String,
-                color,
-              );
-            }),
-
-            const SizedBox(height: 32),
-
-            // زر إعادة ordering
-            ElevatedButton(
-              onPressed: () {
-                // TODO: Handle reorder
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xFF1C6090),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+      appBar: AppBar(title: const Text('إدارة المخزون')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _StatCard(
+                  icon: Icons.inventory_2_rounded,
+                  label: 'إجمالي المنتجات',
+                  value: '${state.products.length}',
+                  color: AppColors.primary,
                 ),
               ),
-              child: const Text('طلب جديد',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  )),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _StatCard(
+                  icon: Icons.warning_amber_rounded,
+                  label: 'مخزون منخفض',
+                  value: '$lowStock',
+                  color: AppColors.warning,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _StatCard(
+                  icon: Icons.remove_shopping_cart_rounded,
+                  label: 'نفد المخزون',
+                  value: '$outOfStock',
+                  color: AppColors.danger,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          AppSearchField(
+            hint: 'ابحث عن منتج أو قسم...',
+            onChanged: (value) => setState(() => _query = value),
+          ),
+          const SizedBox(height: 16),
+          if (products.isEmpty)
+            const EmptyState(
+              icon: Icons.inventory_2_outlined,
+              title: 'لا توجد منتجات',
+              subtitle: 'لم نجد منتجات تطابق بحثك.',
+            )
+          else
+            ...products.map(
+              (product) => Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: _InventoryTile(product: product),
+              ),
             ),
-          ],
-        ),
+        ],
       ),
     );
   }
+}
 
-  Widget _buildStatBox(BuildContext context, String label, String value, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-      ),
+class _StatCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color color;
+
+  const _StatCard({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.all(11),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Color(0xFF717880),
-            ),
-          ),
+          Icon(icon, size: 19, color: color),
+          const SizedBox(height: 7),
+          Text(value,
+              style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink)),
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  fontSize: 8.5, color: AppColors.grayLight)),
         ],
       ),
     );
   }
+}
 
-  Widget _buildMedicineCard(BuildContext context, String name, String quantity, String minQuantity, String status, Color color) {
-    bool isLow = status == 'low';
-    
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
+class _InventoryTile extends StatelessWidget {
+  final Product product;
+
+  const _InventoryTile({required this.product});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final stock = product.stock;
+    final color = stock == 0
+        ? AppColors.danger
+        : stock <= 5
+            ? AppColors.warning
+            : AppColors.success;
+
+    return AppCard(
+      padding: const EdgeInsets.all(11),
       child: Row(
         children: [
-          // أيقونة الدواء
           Container(
-            padding: const EdgeInsets.all(10),
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
+              color: AppColors.ice,
+              borderRadius: BorderRadius.circular(11),
             ),
-            child: Icon(
-              Icons.medication,
-              color: color,
-              size: 24,
-            ),
+            child: Icon(AppCategories.iconFor(product.category),
+                size: 21, color: AppColors.primary),
           ),
-          const SizedBox(width: 16),
-
-          // معلومات الدواء
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF161C23),
-                  ),
-                ),
-                const SizedBox(height: 4),
+                Text(product.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink)),
+                const SizedBox(height: 2),
                 Row(
                   children: [
-                    Text(
-                      'الكمية: ',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF717880)),
-                    ),
-                    Text(
-                      '$quantity',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isLow ? Color(0xFFBA1A1A) : Color(0xFF1C6090),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    Text(product.category,
+                        style: const TextStyle(
+                            fontSize: 9.5, color: AppColors.grayLight)),
+                    const SizedBox(width: 6),
+                    Text('• ${formatMoney(product.price)}',
+                        style: const TextStyle(
+                            fontSize: 9.5, color: AppColors.grayLight)),
                   ],
                 ),
-                if (isLow)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      'تنبيه: مخزون منخفض',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Color(0xFFBA1A1A),
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
+                const SizedBox(height: 4),
+                Pill(
+                  text: '$stock عبوة متوفرة',
+                  icon: Icons.inventory_rounded,
+                  color: color,
+                  background: color.withOpacity(0.1),
+                ),
               ],
             ),
           ),
-
-          // زر actions
+          const SizedBox(width: 6),
+          Row(
+            children: [
+              _stepButton(
+                Icons.remove_rounded,
+                stock > 0
+                    ? () => state.updateProductStock(product, stock - 1)
+                    : null,
+              ),
+              SizedBox(
+                width: 34,
+                child: Text('$stock',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: color)),
+              ),
+              _stepButton(
+                Icons.add_rounded,
+                () => state.updateProductStock(product, stock + 1),
+              ),
+            ],
+          ),
           IconButton(
-            onPressed: () {},
-            icon: Icon(Icons.edit, size: 20, color: Color(0xFF1C6090)),
-            tooltip: 'Edit',
+            onPressed: () => _editStock(context, state),
+            icon: const Icon(Icons.edit_outlined,
+                size: 18, color: AppColors.primary),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _stepButton(IconData icon, VoidCallback? onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        width: 27,
+        height: 27,
+        decoration: BoxDecoration(
+          color: onTap == null ? AppColors.bg : AppColors.ice,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Icon(icon,
+            size: 15,
+            color: onTap == null
+                ? AppColors.grayLight
+                : AppColors.primary),
+      ),
+    );
+  }
+
+  Future<void> _editStock(BuildContext context, AppState state) async {
+    final controller =
+        TextEditingController(text: '${product.stock}');
+    final result = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('تعديل مخزون ${product.name}',
+            style: const TextStyle(fontSize: 16)),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.number,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'الكمية المتوفرة',
+            prefixIcon: Icon(Icons.inventory_2_outlined, size: 20),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext)
+                .pop(int.tryParse(controller.text.trim()) ?? product.stock),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (result == null) return;
+    await state.updateProductStock(product, result < 0 ? 0 : result);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('تم تحديث مخزون ${product.name}')),
     );
   }
 }

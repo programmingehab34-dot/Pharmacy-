@@ -1,219 +1,280 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../core/app_theme.dart';
+import '../models/models.dart';
+import '../state/app_state.dart';
+import '../widgets/app_widgets.dart';
+import 'checkout_screen.dart';
+import 'login_screen.dart';
+import 'product_showcase_screen.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
-
-    // Sample cart items
-    final List<Map<String, dynamic>> cartItems = [
-      {
-        'name': 'أسيتامينوفن 500 مجم',
-        'quantity': 2,
-        'price': 15.50,
-      },
-      {
-        'name': 'إيبوبروفين 400 مجم',
-        'quantity': 1,
-        'price': 22.00,
-      },
-    ];
-
-    final double total = cartItems.fold(
-      0.0,
-      (sum, item) =>
-          sum +
-          (item['price'] as num).toDouble() * (item['quantity'] as int),
-    );
+    final state = context.watch<AppState>();
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('عربة التسوق',
-            style: TextStyle(color: colorScheme.onBackground)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: colorScheme.onBackground),
+        title: Text('سلة التسوق${state.cartCount > 0 ? ' (${state.cartCount})' : ''}'),
+        actions: [
+          if (state.cart.isNotEmpty)
+            TextButton(
+              onPressed: () => _confirmClear(context, state),
+              child: const Text('تفريغ',
+                  style:
+                      TextStyle(fontSize: 12.5, color: AppColors.danger)),
+            ),
+          const SizedBox(width: 8),
+        ],
       ),
-      body: Padding(
-        padding: EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // إذا كانت العربة فارغة أو تحتوي منتجات
-            Expanded(
-              child: cartItems.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.shopping_cart_outlined,
-                            size: 80,
-                            color: Color(0xFFC1C7D0),
+      body: state.cart.isEmpty
+          ? EmptyState(
+              icon: Icons.shopping_bag_outlined,
+              title: 'سلتك فارغة',
+              subtitle:
+                  'لم تقم بإضافة أي منتج بعد. تصفح الأقسام وأضف ما تحتاجه من أدوية ومنتجات العناية.',
+              actionText: 'تسوق الآن',
+              onAction: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => const ProductShowcaseScreen()),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
+              children: [
+                if (state.cartSubtotal < 10000)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 14),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.warningSoft,
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(color: const Color(0xFFF2DFAE)),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.local_shipping_rounded,
+                            size: 20, color: AppColors.warning),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'أضف بقيمة ${formatMoney(10000 - state.cartSubtotal)} للحصول على توصيل مجاني',
+                            style: const TextStyle(
+                                fontSize: 11.5, color: AppColors.warning),
                           ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'العربة فارغة',
+                        ),
+                      ],
+                    ),
+                  ),
+                ...state.cart.map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.only(bottom: 11),
+                    child: _CartTile(item: item),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const ProductShowcaseScreen()),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('أضف منتجات أخرى'),
+                ),
+              ],
+            ),
+      bottomNavigationBar: state.cart.isEmpty
+          ? null
+          : SafeArea(
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  border: Border(top: BorderSide(color: AppColors.line)),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _totalRow('المجموع الفرعي', formatMoney(state.cartSubtotal)),
+                    _totalRow(
+                      'التوصيل',
+                      state.deliveryFee == 0
+                          ? 'مجاني'
+                          : formatMoney(state.deliveryFee),
+                      valueColor: state.deliveryFee == 0
+                          ? AppColors.success
+                          : null,
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Divider(),
+                    ),
+                    Row(
+                      children: [
+                        const Text('الإجمالي',
                             style: TextStyle(
-                              fontSize: 18,
-                              color: Color(0xFF717880),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'ابدأ بإضافة منتجات',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Color(0xFF717880),
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : ListView.builder(
-                      itemCount: cartItems.length,
-                      itemBuilder: (context, index) {
-                        final item = cartItems[index];
-                        final double price =
-                            (item['price'] as num).toDouble();
-                        final int quantity = item['quantity'] as int;
-                        return Container(
-                          margin: const EdgeInsets.only(bottom: 12),
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withOpacity(0.04),
-                                blurRadius: 6,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF1C6090)
-                                      .withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: const Icon(
-                                  Icons.medication,
-                                  color: Color(0xFF1C6090),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  item['name'] as String,
-                                  style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.bold,
-                                    color: Color(0xFF161C23),
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                '$quantity × \$${price.toStringAsFixed(2)}',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Color(0xFF1C6090),
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink)),
+                        const Spacer(),
+                        Text(formatMoney(state.cartTotal),
+                            style: const TextStyle(
+                                fontSize: 19,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primary)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    PrimaryButton(
+                      label: 'متابعة إتمام الطلب',
+                      icon: Icons.arrow_back_rounded,
+                      onPressed: () {
+                        if (!state.isLoggedIn) {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) => const LoginScreen()),
+                          );
+                          return;
+                        }
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const CheckoutScreen()),
                         );
                       },
                     ),
-            ),
-            
-            // مجموع السعر
-            Container(
-              padding: EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 4,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'المجموع',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onBackground,
-                    ),
-                  ),
-                  Text(
-                    '\$${total.toStringAsFixed(2)}',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1C6090),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // زر الخروج
-            ElevatedButton(
-              onPressed: () {
-                // TODO: Handle checkout
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xFF1C6090),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  ],
                 ),
               ),
-              child: const Text(' الخروج',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  )),
             ),
-          ],
-        ),
+    );
+  }
+
+  Widget _totalRow(String label, String value, {Color? valueColor}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Text(label,
+              style: const TextStyle(fontSize: 12.5, color: AppColors.gray)),
+          const Spacer(),
+          Text(value,
+              style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: valueColor ?? AppColors.ink)),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmClear(BuildContext context, AppState state) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تفريغ السلة'),
+        content: const Text('هل تريد إزالة كل المنتجات من السلة؟'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('تفريغ',
+                style: TextStyle(color: AppColors.danger)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) {
+      await state.clearCart();
+    }
+  }
+}
+
+class _CartTile extends StatelessWidget {
+  final CartItem item;
+
+  const _CartTile({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    return AppCard(
+      padding: const EdgeInsets.all(11),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 74,
+            height: 74,
+            decoration: BoxDecoration(
+              color: AppColors.ice,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(AppCategories.iconFor(item.product.category),
+                size: 33, color: AppColors.primary),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(item.product.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 13.5,
+                              height: 1.35,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.ink)),
+                    ),
+                    InkWell(
+                      onTap: () => state.removeCartItem(item),
+                      borderRadius: BorderRadius.circular(8),
+                      child: const Padding(
+                        padding: EdgeInsets.all(3),
+                        child: Icon(Icons.delete_outline_rounded,
+                            size: 18, color: AppColors.grayLight),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 3),
+                Text(item.product.category,
+                    style: const TextStyle(
+                        fontSize: 10.5, color: AppColors.grayLight)),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(formatMoney(item.lineTotal),
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary)),
+                    const Spacer(),
+                    QuantityStepper(
+                      small: true,
+                      value: item.quantity,
+                      onMinus: () => state.setCartQuantity(
+                          item, item.quantity - 1),
+                      onPlus: () => state.setCartQuantity(
+                          item, item.quantity + 1),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
-
-// Widget for cart item (commented out for now)
-// Widget _CartItemCard({
-//   required String name,
-//   required int quantity,
-//   required double price,
-// }) {
-//   return Card(
-//     margin: EdgeInsets.only(bottom: 12),
-//     child: Padding(
-//     padding: EdgeInsets.all(12),
-//     child: Row(
-//       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-//       children: [
-//         Text(name),
-//         Text('${quantity} × \$${price.toStringAsFixed(2)}'),
-//       ],
-//     ),
-//   ),
-//   );
-// }

@@ -1,147 +1,245 @@
 import 'package:flutter/material.dart';
 
-class AdminConsultsScreen extends StatelessWidget {
+import '../core/app_theme.dart';
+import '../widgets/app_widgets.dart';
+import 'pharmacist_chat_screen.dart';
+
+class AdminConsultsScreen extends StatefulWidget {
   const AdminConsultsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+  State<AdminConsultsScreen> createState() => _AdminConsultsScreenState();
+}
 
-    // Sample consults data
-    final List<Map<String, dynamic>> consults = [
-      {
-        'patient': 'أحمد محمد',
-        'date': '2026-12-07',
-        'time': '14:30',
-        'issue': 'ارتفاع الحرارة',
-        'status': 'pending',
-      },
-      {
-        'patient': 'فاطمة علي',
-        'date': '2026-12-06',
-        'time': '10:15',
-        'issue': 'سعال مزمن',
-        'status': 'answered',
-      },
-      {
-        'patient': 'محمد سالم',
-        'date': '2026-12-05',
-        'time': '09:00',
-        'issue': 'صداع نصفي',
-        'status': 'pending',
-      },
-    ];
+class _AdminConsultsScreenState extends State<AdminConsultsScreen> {
+  String _filter = 'all';
+
+  final _consults = <_Consult>[
+    _Consult('أحمد محمد', 'ارتفاع الحرارة منذ يومين', 'منذ 10 دقائق', 'pending'),
+    _Consult('فاطمة علي', 'سعال مزمن وجفاف في الحلق', 'منذ 25 دقيقة', 'pending'),
+    _Consult('محمد سالم', 'صداع نصفي متكرر', 'منذ ساعة', 'answered'),
+    _Consult('ريم عبدالله', 'استفسار عن جرعة فيتامين د للأطفال', 'منذ ساعتين', 'answered'),
+    _Consult('خالد ناصر', 'تفاعل بين دواء الضغط والمسكن', 'أمس', 'closed'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final filtered = _filter == 'all'
+        ? _consults
+        : _consults.where((consult) => consult.status == _filter).toList();
+    final pending =
+        _consults.where((consult) => consult.status == 'pending').length;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('الاستشارات',
-            style: TextStyle(color: colorScheme.onBackground)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: colorScheme.onBackground),
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'استشارات Pharmacist',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onBackground,
+      appBar: AppBar(title: const Text('الاستشارات')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
+        children: [
+          AppCard(
+            color: AppColors.primaryDark,
+            border: const BorderSide(color: AppColors.primaryDark),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.15),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const Icon(Icons.support_agent_rounded,
+                      color: Colors.white, size: 24),
+                ),
+                const SizedBox(width: 11),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('استشارات بانتظار الرد',
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Text(
+                        '$pending استشارة جديدة من المرضى',
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 10.5),
+                      ),
+                    ],
+                  ),
+                ),
+                Pill(
+                  text: '$pending',
+                  color: AppColors.primaryDark,
+                  background: Colors.white,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 42,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                _chip('all', 'الكل'),
+                _chip('pending', 'بانتظار الرد'),
+                _chip('answered', 'تم الرد'),
+                _chip('closed', 'مغلقة'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (filtered.isEmpty)
+            const EmptyState(
+              icon: Icons.forum_outlined,
+              title: 'لا توجد استشارات',
+              subtitle: 'لا توجد استشارات في هذه الحالة حالياً.',
+            )
+          else
+            ...filtered.map(
+              (consult) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _ConsultCard(
+                  consult: consult,
+                  onOpen: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            const PharmacistChatScreen(),
+                      ),
+                    );
+                    if (!mounted) return;
+                    setState(() => consult.status = 'answered');
+                  },
+                  onClose: () => setState(() => consult.status = 'closed'),
+                ),
               ),
             ),
-            const SizedBox(height: 24),
-
-            // List of consults
-            ...consults.map((consult) => _buildConsultCard(context, consult)).toList(),
-          ],
-        ),
+        ],
       ),
     );
   }
 
-  Widget _buildConsultCard(BuildContext context, Map<String, dynamic> consult) {
-    final colorScheme = Theme.of(context).colorScheme;
-    Color statusColor;
-    switch (consult['status']) {
-      case 'pending':
-        statusColor = Color(0xFFFF7A59); // coral
-        break;
-      case 'answered':
-        statusColor = Color(0xFF1C6090); // emerald
-        break;
-      default:
-        statusColor = Color(0xFF717880);
-    }
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
+  Widget _chip(String value, String label) {
+    final selected = _filter == value;
+    return Padding(
+      padding: const EdgeInsets.only(left: 7),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => setState(() => _filter = value),
+        showCheckmark: false,
+        labelStyle: TextStyle(
+          fontSize: 11.5,
+          fontWeight: FontWeight.w600,
+          color: selected ? Colors.white : AppColors.ink,
+        ),
+        selectedColor: AppColors.primary,
       ),
-      child: Row(
+    );
+  }
+}
+
+class _Consult {
+  final String patient;
+  final String issue;
+  final String time;
+  String status;
+
+  _Consult(this.patient, this.issue, this.time, this.status);
+}
+
+class _ConsultCard extends StatelessWidget {
+  final _Consult consult;
+  final VoidCallback onOpen;
+  final VoidCallback onClose;
+
+  const _ConsultCard({
+    required this.consult,
+    required this.onOpen,
+    required this.onClose,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, color, soft) = switch (consult.status) {
+      'pending' => ('بانتظار الرد', AppColors.coral, AppColors.coralSoft),
+      'answered' => ('تم الرد', AppColors.success, AppColors.successSoft),
+      _ => ('مغلقة', AppColors.gray, AppColors.bg),
+    };
+
+    return AppCard(
+      child: Column(
         children: [
-          // Patient info column
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'مريض: ${consult['patient']}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onBackground,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'التاريخ: ${consult['date']} - ${consult['time']}',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF717880),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'الشكوى: ${consult['issue']}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF161C23),
-                  ),
-                ),
-              ],
-            ),
-            ),
-            // Status badge
-            Container(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-              decoration: BoxDecoration(
-                color: statusColor.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: statusColor),
-              ),
-              child: Text(
-                ' ${consult['status']}',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: statusColor,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppAvatar(name: consult.patient, size: 44),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(consult.patient,
+                              style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.ink)),
+                        ),
+                        Pill(
+                            text: label, color: color, background: soft),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(consult.time,
+                        style: const TextStyle(
+                            fontSize: 9.5, color: AppColors.grayLight)),
+                    const SizedBox(height: 6),
+                    Text(consult.issue,
+                        style: const TextStyle(
+                            fontSize: 11.5,
+                            height: 1.55,
+                            color: AppColors.gray)),
+                  ],
                 ),
               ),
-            ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: consult.status == 'closed' ? null : onClose,
+                  icon: const Icon(Icons.close_rounded, size: 16),
+                  label: const Text('إغلاق'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(36),
+                    textStyle: const TextStyle(fontSize: 11),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                flex: 2,
+                child: FilledButton.icon(
+                  onPressed: consult.status == 'closed' ? null : onOpen,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded,
+                      size: 16),
+                  label: const Text('فتح المحادثة'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(36),
+                    textStyle: const TextStyle(fontSize: 11),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

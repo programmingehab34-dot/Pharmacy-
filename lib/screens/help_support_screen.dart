@@ -1,277 +1,356 @@
 import 'package:flutter/material.dart';
 
-class HelpSupportScreen extends StatelessWidget {
+import '../core/app_theme.dart';
+import '../widgets/app_widgets.dart';
+import 'pharmacist_chat_screen.dart';
+
+class HelpSupportScreen extends StatefulWidget {
   const HelpSupportScreen({super.key});
 
   @override
+  State<HelpSupportScreen> createState() => _HelpSupportScreenState();
+}
+
+class _HelpSupportScreenState extends State<HelpSupportScreen> {
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _message = TextEditingController();
+  bool _sending = false;
+
+  static const _faqs = <(String, String)>[
+    (
+      'كيف يمكنني إعادة ضبط كلمة المرور؟',
+      'استخدم خيار "نسيت كلمة المرور" في صفحة الدخول، وأدخل بريدك الإلكتروني أو رقم جوالك لتعيين كلمة مرور جديدة.'
+    ),
+    (
+      'كيف ألغي الطلب؟',
+      'يمكنك إلغاء الطلب خلال 30 دقيقة من إنشائه من قسم "طلباتي" بشرط ألا يكون قد خرج للتوصيل.'
+    ),
+    (
+      'ما هي طرق الدفع المتاحة؟',
+      'نقبل الدفع النقدي عند الاستلام، وبطاقات مدى/فيزا/ماستركارد، والمحفظة الإلكترونية.'
+    ),
+    (
+      'ما مدة التوصيل؟',
+      'داخل صنعاء من 30 إلى 45 دقيقة. للمحافظات الأخرى من 1 إلى 3 أيام عمل.'
+    ),
+    (
+      'هل يمكنني إرجاع دواء؟',
+      'يمكن إرجاع الأدوية المغلقة وغير المستخدمة خلال 7 أيام مع الفاتورة، عدا الأدوية التي تتطلب حفظاً خاصاً.'
+    ),
+  ];
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _message.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
-
     return Scaffold(
-      appBar: AppBar(
-        title: Text('المساعدة والدعم',
-            style: TextStyle(color: colorScheme.onBackground)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: colorScheme.onBackground),
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'مركز المساعدة',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onBackground,
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Quick contacts
-            _buildQuickContact(context, colorScheme),
-            const SizedBox(height: 32),
-
-            // FAQ categories
-            _buildFAQSection(context, colorScheme),
-            const SizedBox(height: 32),
-
-            // Contact form
-            _buildContactForm(context, colorScheme),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildQuickContact(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Color(0xFFE8F2FF),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _buildQuickContactItem(context, Icons.phone, 'اتصال مباشر',
-              'اتصال بالطوارئ: 920001234', Color(0xFF1C6090)),
-          const Divider(height: 32),
-          _buildQuickContactItem(context, Icons.chat, 'чат حي',
-              'رسالة فورية مع الدعم', Color(0xFFFF7A59)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuickContactItem(
-      BuildContext context, IconData icon, String title, String subtitle, Color color) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: () {},
-      borderRadius: BorderRadius.circular(12),
-      child: Row(
+      appBar: AppBar(title: const Text('المساعدة والدعم')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [AppColors.primaryLight, AppColors.primaryDark],
+              ),
             ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.onBackground,
+                const Text('كيف نقدر نساعدك؟',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700)),
+                const SizedBox(height: 4),
+                const Text('فريق العلا فارما متاح لخدمتك كل يوم من 8 صباحاً حتى 11 مساءً.',
+                    style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 11.5,
+                        height: 1.6)),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) =>
+                                  const PharmacistChatScreen()),
+                        ),
+                        icon: const Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            size: 17),
+                        label: const Text('محادثة فورية'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: AppColors.primaryDark,
+                          minimumSize: const Size.fromHeight(42),
+                          textStyle: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _toast(
+                            'سيتم الاتصال بك على الرقم 920001234'),
+                        icon: const Icon(Icons.call_rounded, size: 17),
+                        label: const Text('اتصال'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: BorderSide(
+                              color: Colors.white.withOpacity(0.4)),
+                          minimumSize: const Size.fromHeight(42),
+                          textStyle: const TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          const SectionHeader(title: 'تواصل سريع'),
+          Row(
+            children: [
+              Expanded(
+                child: _ContactTile(
+                  icon: Icons.call_outlined,
+                  title: 'اتصال هاتفي',
+                  subtitle: '920001234',
+                  color: AppColors.primary,
+                  onTap: () => _toast('جاري الاتصال بالدعم...'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ContactTile(
+                  icon: Icons.chat_outlined,
+                  title: 'واتساب',
+                  subtitle: '0554829103',
+                  color: AppColors.success,
+                  onTap: () => _toast('جاري فتح واتساب...'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _ContactTile(
+                  icon: Icons.mail_outline_rounded,
+                  title: 'بريد',
+                  subtitle: 'care@alola.com',
+                  color: AppColors.coral,
+                  onTap: () => _toast('care@alola.com'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          const SectionHeader(title: 'الأسئلة الشائعة'),
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            child: Column(
+              children: [
+                for (var i = 0; i < _faqs.length; i++) ...[
+                  if (i > 0) const Divider(),
+                  _FAQItem(
+                    question: _faqs[i].$1,
+                    answer: _faqs[i].$2,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+          const SectionHeader(title: 'أرسل لنا رسالة'),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _name,
+                  decoration: const InputDecoration(
+                    hintText: 'اسمك الكامل',
+                    prefixIcon:
+                        Icon(Icons.person_outline_rounded, size: 20),
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF717880),
+                const SizedBox(height: 11),
+                TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    hintText: 'البريد الإلكتروني أو رقم الجوال',
+                    prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
+                  ),
+                ),
+                const SizedBox(height: 11),
+                TextField(
+                  controller: _message,
+                  maxLines: 4,
+                  decoration: const InputDecoration(
+                    hintText: 'اكتب استفسارك أو مشكلتك بالتفصيل...',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                PrimaryButton(
+                  label: 'إرسال الرسالة',
+                  icon: Icons.send_rounded,
+                  loading: _sending,
+                  onPressed: _send,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          AppCard(
+            color: AppColors.ice,
+            border: const BorderSide(color: AppColors.iceDeep),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.location_on_outlined,
+                    size: 19, color: AppColors.primary),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('فرعنا الرئيسي',
+                          style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primaryDark)),
+                      SizedBox(height: 3),
+                      Text(
+                        'صنعاء - شارع حدة - أمام مستشفى السعودي الألماني\nالسبت إلى الخميس: 8:00 ص - 11:00 م',
+                        style: TextStyle(
+                            fontSize: 11,
+                            height: 1.65,
+                            color: AppColors.primary),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFFC1C7D0)),
         ],
       ),
     );
   }
 
-  Widget _buildFAQSection(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Color(0xFFF8F9FE),
-        borderRadius: BorderRadius.circular(16),
-      ),
+  void _toast(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _send() async {
+    if (_name.text.trim().isEmpty || _message.text.trim().isEmpty) {
+      _toast('يرجى إدخال اسمك ورسالتك');
+      return;
+    }
+    setState(() => _sending = true);
+    await Future.delayed(const Duration(milliseconds: 600));
+    if (!mounted) return;
+    setState(() => _sending = false);
+    _name.clear();
+    _email.clear();
+    _message.clear();
+    _toast('تم إرسال رسالتك، وسنرد عليك خلال 24 ساعة');
+  }
+}
+
+class _ContactTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _ContactTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      onTap: onTap,
+      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'أسئلة شائعة',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF161C23),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(11),
             ),
+            child: Icon(icon, color: color, size: 20),
           ),
-          const SizedBox(height: 16),
-          
-          // FAQ items
-          _FAQItem(
-            question: 'كيف يمكنني إعادة ضبط كلمة المرور؟',
-            answer: 'يمكنك استخدام خيار "نسيت كلمة المرور" في صفحة الدخول.',
-          ),
-          _FAQItem(
-            question: 'كيف أقوم بإلغاء الطلب؟',
-            answer: 'يمكنك إلغاء الطلب خلال 30 دقيقة من إنشائه من قسم "طلباتي".',
-          ),
-          _FAQItem(
-            question: 'ما هي طرق الدفع المتاحة؟',
-            answer: 'نقبل الدفع النقدي عند التسليم والتحويل البنكي.',
-          ),
+          const SizedBox(height: 7),
+          Text(title,
+              style: const TextStyle(
+                  fontSize: 11.5, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 1),
+          Text(subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                  fontSize: 8.5, color: AppColors.grayLight)),
         ],
-      ),
-    );
-  }
-
-  Widget _buildContactForm(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Color(0xFFF8F9FE),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'تواصل معنا',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF161C23),
-            ),
-          ),
-          const SizedBox(height: 16),
-          
-          // Name field
-          _buildFormField(context, label: 'اسمك', hint: 'اسمك الكامل', icon: Icons.person),
-          const SizedBox(height: 12),
-          
-          // Email field
-          _buildFormField(context, label: 'البريد الإلكتروني', hint: 'example@email.com', icon: Icons.email),
-          const SizedBox(height: 12),
-          
-          // Subject field
-          _buildFormField(context, label: 'الموضوع', hint: 'نوع المشكلة', icon: Icons.subject),
-          const SizedBox(height: 12),
-          
-          // Message field
-          _buildFormField(context, label: 'الوصف', hint: 'تفصيل المشكلة', icon: Icons.description, maxLines: 4),
-          const SizedBox(height: 24),
-          
-          // Send button
-          ElevatedButton(
-            onPressed: () {
-              // TODO: Send message
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Color(0xFF1C6090),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text('إرسال الرسالة',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                )),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFormField(BuildContext context, {
-    required String label,
-    required String hint,
-    required IconData icon,
-    int maxLines = 1,
-  }) {
-    return TextField(
-      maxLines: maxLines,
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(color: Color(0xFF717880)),
-        hintText: hint,
-        hintStyle: TextStyle(color: Color(0xFF717880)),
-        prefixIcon: Icon(icon, color: Color(0xFF1C6090)),
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
       ),
     );
   }
 }
 
-// FAQ helper widget
 class _FAQItem extends StatelessWidget {
   final String question;
   final String answer;
+
   const _FAQItem({required this.question, required this.answer});
 
   @override
   Widget build(BuildContext context) {
-    return ExpansionTile(
-      title: Text(
-        question,
-        style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
-          color: Color(0xFF161C23),
-        ),
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding:
+            const EdgeInsets.only(bottom: 10, left: 6, right: 6),
+        iconColor: AppColors.primary,
+        collapsedIconColor: AppColors.grayLight,
+        title: Text(question,
+            style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink)),
+        children: [
+          Text(answer,
+              style: const TextStyle(
+                  fontSize: 11.5,
+                  height: 1.7,
+                  color: AppColors.gray)),
+        ],
       ),
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 16, top: 8),
-          child: Text(
-            answer,
-            style: TextStyle(
-              fontSize: 12,
-              color: Color(0xFF717880),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }

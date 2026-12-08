@@ -1,476 +1,638 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../core/app_theme.dart';
+import '../models/models.dart';
+import '../state/app_state.dart';
+import '../widgets/app_widgets.dart';
 import 'cart_screen.dart';
-import 'menu_screen.dart';
+import 'categories_screen.dart';
+import 'consult_setup_screen.dart';
+import 'med_reminders_screen.dart';
+import 'notifications_screen.dart';
 import 'order_tracking_screen.dart';
-import 'pharmacist_call_screen.dart';
+import 'pharmacist_chat_screen.dart';
+import 'product_detail_screen.dart';
 import 'product_showcase_screen.dart';
-import 'profile_screen.dart';
-import 'specialists_screen.dart';
+import 'search_results_screen.dart';
+import 'upload_prescription_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final state = context.watch<AppState>();
+    final user = state.user;
+    final featured = state.products.take(8).toList();
+    final currentOrder =
+        state.currentOrders.isEmpty ? null : state.currentOrders.first;
 
     return Scaffold(
-      extendBody: true,
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              colorScheme.background,
-              colorScheme.surface,
+      body: SafeArea(
+        bottom: false,
+        child: RefreshIndicator(
+          onRefresh: state.refreshAll,
+          color: AppColors.primary,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 28),
+            children: [
+              _Header(state: state, userName: user?.name ?? 'زائر'),
+              const SizedBox(height: 16),
+              AppSearchField(
+                readOnly: true,
+                onTap: () => _push(context, const SearchResultsScreen()),
+              ),
+              const SizedBox(height: 18),
+              _HeroBanner(
+                onTap: () =>
+                    _push(context, const ProductShowcaseScreen()),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: _QuickAction(
+                      icon: Icons.upload_file_rounded,
+                      label: 'ارفع روشتتك',
+                      color: AppColors.coral,
+                      background: AppColors.coralSoft,
+                      onTap: () => _push(
+                          context, const UploadPrescriptionScreen()),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _QuickAction(
+                      icon: Icons.support_agent_rounded,
+                      label: 'استشر الصيدلاني',
+                      color: AppColors.primary,
+                      background: AppColors.ice,
+                      onTap: () =>
+                          _push(context, const ConsultSetupScreen()),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _QuickAction(
+                      icon: Icons.alarm_rounded,
+                      label: 'تذكير الأدوية',
+                      color: AppColors.success,
+                      background: AppColors.successSoft,
+                      onTap: () =>
+                          _push(context, const MedRemindersScreen()),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _QuickAction(
+                      icon: Icons.local_shipping_rounded,
+                      label: 'تتبع طلبك',
+                      color: AppColors.warning,
+                      background: AppColors.warningSoft,
+                      onTap: () =>
+                          _push(context, const OrderTrackingScreen()),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              SectionHeader(
+                title: 'تسوق حسب القسم',
+                actionText: 'عرض الكل',
+                onAction: () => _push(context, const CategoriesScreen()),
+              ),
+              SizedBox(
+                height: 104,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: AppCategories.list.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (context, index) {
+                    final category = AppCategories.list[index];
+                    return SizedBox(
+                      width: 92,
+                      child: CategoryTile(
+                        category: category,
+                        onTap: () => _push(
+                          context,
+                          ProductShowcaseScreen(category: category),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 24),
+              SectionHeader(
+                title: 'الأكثر مبيعاً',
+                actionText: 'كل المنتجات',
+                onAction: () =>
+                    _push(context, const ProductShowcaseScreen()),
+              ),
+              SizedBox(
+                height: 252,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: featured.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final product = featured[index];
+                    return SizedBox(
+                      width: 164,
+                      child: ProductCard(
+                        product: product,
+                        onTap: () => _push(
+                          context,
+                          ProductDetailScreen(product: product),
+                        ),
+                        onAdd: () => _addToCart(context, product),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 22),
+              const _OfferBanner(),
+              if (currentOrder != null) ...[
+                const SizedBox(height: 24),
+                SectionHeader(
+                  title: 'طلبك الحالي',
+                  actionText: 'التفاصيل',
+                  onAction: () =>
+                      _push(context, const OrderTrackingScreen()),
+                ),
+                AppCard(
+                  onTap: () => _push(context, const OrderTrackingScreen()),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: AppColors.ice,
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(
+                                Icons.local_shipping_rounded,
+                                color: AppColors.primary),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('طلب #${currentOrder.id}',
+                                    style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 2),
+                                Text(
+                                    '${currentOrder.itemCount} منتجات • ${formatMoney(currentOrder.total)}',
+                                    style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: AppColors.gray)),
+                              ],
+                            ),
+                          ),
+                          StatusChip(
+                              status: currentOrder.status, compact: true),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      const _MiniTracker(),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 24),
+              AppCard(
+                color: AppColors.primaryDark,
+                border: const BorderSide(color: AppColors.primaryDark),
+                padding: const EdgeInsets.all(18),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: const Icon(Icons.medical_services_rounded,
+                          color: Colors.white, size: 26),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('صيدلاني متاح الآن',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700)),
+                          SizedBox(height: 3),
+                          Text('استشارة مجانية وسريعة عبر المحادثة',
+                              style: TextStyle(
+                                  color: Colors.white70, fontSize: 11.5)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () =>
+                          _push(context, const PharmacistChatScreen()),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.primaryDark,
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        textStyle: const TextStyle(
+                            fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                      child: const Text('محادثة'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: const [
+                  Icon(Icons.verified_user_rounded,
+                      size: 15, color: AppColors.grayLight),
+                  SizedBox(width: 6),
+                  Text('منتجات أصلية 100% • توصيل سريع • دفع آمن',
+                      style:
+                          TextStyle(fontSize: 10.5, color: AppColors.grayLight)),
+                ],
+              ),
             ],
           ),
         ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // شعار وبحث
-                _buildHeader(context, colorScheme),
-                const SizedBox(height: 24),
+      ),
+    );
+  }
 
-                // عنوان الأقسام
-                _buildSectionTitle(context, 'التصنيفات'),
-                const SizedBox(height: 12),
-
-                // شبكة التصنيفات
-                _buildCategoriesGrid(context),
-                const SizedBox(height: 24),
-
-                // عنوان الخدمات
-                _buildSectionTitle(context, 'خدماتنا'),
-                const SizedBox(height: 12),
-
-                //services
-                _buildServicesSection(context),
-                const SizedBox(height: 24),
-
-                // إجراءات سريعة
-                _buildQuickActions(context),
-                const SizedBox(height: 40),
-              ],
-            ),
-          ),
+  static Future<void> _addToCart(BuildContext context, Product product) async {
+    final state = context.read<AppState>();
+    final ok = await state.addToCart(product);
+    if (!context.mounted) return;
+    if (!ok && !product.inStock) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('هذا المنتج غير متوفر حالياً')),
+      );
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('تمت إضافة ${product.name} إلى السلة'),
+        action: SnackBarAction(
+          label: 'عرض السلة',
+          textColor: AppColors.ice,
+          onPressed: () => _push(context, const CartScreen()),
         ),
       ),
-
-      // Floating cart button
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const CartScreen()),
-          );
-        },
-        backgroundColor: const Color(0xFF1C6090),
-        child: const Icon(Icons.shopping_cart, color: Colors.white),
-        elevation: 4,
-      ),
     );
   }
 
-  Widget _buildHeader(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Color(0xFFE8F2FF),
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.medical_services,
-              color: Color(0xFF1C6090),
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: TextField(
-              decoration: InputDecoration(
-                hintText: 'ابحث عن دواء أو منتج',
-                hintStyle: TextStyle(color: Color(0xFF717880)),
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                  borderSide: BorderSide.none,
-                ),
-                prefixIcon: const Icon(Icons.search, color: Color(0xFF717880)),
-                contentPadding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'كل الشاشات',
-            icon: const Icon(Icons.apps, color: Color(0xFF1C6090)),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const MenuScreen()),
-              );
-            },
-          ),
-        ],
-      ),
+  static void _push(BuildContext context, Widget screen) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => screen),
     );
   }
+}
 
-  Widget _buildSectionTitle(BuildContext context, String title) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-        color: Color(0xFF161C23),
-      ),
-    );
-  }
+class _Header extends StatelessWidget {
+  final AppState state;
+  final String userName;
 
-  Widget _buildCategoriesGrid(BuildContext context) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
-        childAspectRatio: 1,
-      ),
-      itemCount: 6,
-      itemBuilder: (context, index) => _buildCategoryCard(
-        context,
-        icon: _getCategoryIcon(index),
-        label: _getCategoryLabel(index),
-        color: _getCategoryColor(index),
-      ),
-    );
-  }
+  const _Header({required this.state, required this.userName});
 
-  IconData _getCategoryIcon(int index) {
-    switch (index) {
-      case 0:
-        return Icons.local_pharmacy;
-      case 1:
-        return Icons.health_and_safety;
-      case 2:
-        return Icons.schedule;
-      case 3:
-        return Icons.chat;
-      case 4:
-        return Icons.local_hospital;
-      case 5:
-        return Icons.medication;
-      default:
-        return Icons.medical_services;
-    }
-  }
-
-  String _getCategoryLabel(int index) {
-    switch (index) {
-      case 0:
-        return 'الصيدليات';
-      case 1:
-        return 'الأمان الصحي';
-      case 2:
-        return 'المواعيد';
-      case 3:
-        return 'الدردشة';
-      case 4:
-        return 'المستشفيات';
-      case 5:
-        return 'الأدوية';
-      default:
-        return 'الصيدليات';
-    }
-  }
-
-  Color _getCategoryColor(int index) {
-    switch (index) {
-      case 0:
-        return Color(0xFF1C6090);
-      case 1:
-        return Color(0xFF004A75);
-      case 2:
-        return Color(0xFFE8F2FF);
-      case 3:
-        return Color(0xFFFF7A59);
-      case 4:
-        return Color(0xFF1C6090);
-      case 5:
-        return Color(0xFFA7391E);
-      default:
-        return Color(0xFF1C6090);
-    }
-  }
-
-  Widget _buildCategoryCard(
-      BuildContext context, {
-        required IconData icon,
-        required String label,
-        required Color color,
-      }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: color,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildServicesSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: List.generate(4, (index) => _buildServiceItem(context, index)),
-    );
-  }
-
-  Widget _buildServiceItem(BuildContext context, int index) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () {
-        switch (index) {
-          case 0:
-            Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => const ProductShowcaseScreen()));
-            break;
-          case 1:
-            Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const SpecialistsScreen()));
-            break;
-          case 2:
-            Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => const PharmacistCallScreen()));
-            break;
-          case 3:
-            Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => const OrderTrackingScreen()));
-            break;
-        }
-      },
-      child: Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Color(0xFF1C6090).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              _getServiceIcon(index),
-              color: Color(0xFF1C6090),
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _getServiceTitle(index),
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF161C23),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _getServiceDescription(index),
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF717880),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Icon(
-            Icons.arrow_forward_ios,
-            size: 12,
-            color: Color(0xFFC1C7D0),
-          ),
-        ],
-      ),
-      ),
-    );
-  }
-
-  IconData _getServiceIcon(int index) {
-    switch (index) {
-      case 0:
-        return Icons.local_pharmacy;
-      case 1:
-        return Icons.calendar_today;
-      case 2:
-        return Icons.chat;
-      case 3:
-        return Icons.local_shipping;
-      default:
-        return Icons.medical_services;
-    }
-  }
-
-  String _getServiceTitle(int index) {
-    switch (index) {
-      case 0:
-        return 'طلب دواء';
-      case 1:
-        return 'المواعيد الطبية';
-      case 2:
-        return 'استشارة صيدلي';
-      case 3:
-        return 'تتبع الطلب';
-      default:
-        return 'طلب دواء';
-    }
-  }
-
-  String _getServiceDescription(int index) {
-    switch (index) {
-      case 0:
-        return 'احجز دوائك واستلمه في المنزل';
-      case 1:
-        return 'اختصر وقتك وحجز موعد';
-      case 2:
-        return 'تحدث مع صيدلي الآن';
-      case 3:
-        return 'متابعة حالة الطلب';
-      default:
-        return 'احجز دوائك';
-    }
-  }
-
-  Widget _buildQuickActions(BuildContext context) {
+  @override
+  Widget build(BuildContext context) {
+    final hour = DateTime.now().hour;
+    final greeting = hour < 12
+        ? 'صباح الخير'
+        : hour < 17
+            ? 'مساء الخير'
+            : 'مساء النور';
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _buildQuickActionItem(
-          context,
-          icon: Icons.local_pharmacy,
-          label: 'الصيدليات',
-          color: const Color(0xFF1C6090),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const MenuScreen()),
+        const AppLogo(size: 42, showText: false),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('$greeting 👋',
+                  style: const TextStyle(
+                      fontSize: 11.5, color: AppColors.gray)),
+              Text(userName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink)),
+            ],
           ),
         ),
-        _buildQuickActionItem(
-          context,
-          icon: Icons.person,
-          label: 'حسابي',
-          color: const Color(0xFFA7391E),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const ProfileScreen()),
-          ),
+        SoftButton(
+          icon: Icons.notifications_none_rounded,
+          badge: state.unreadNotifications,
+          onPressed: () => HomeScreen._push(
+              context, const NotificationsScreen()),
+        ),
+        const SizedBox(width: 8),
+        SoftButton(
+          icon: Icons.shopping_bag_outlined,
+          badge: state.cartCount,
+          onPressed: () => HomeScreen._push(context, const CartScreen()),
         ),
       ],
     );
   }
+}
 
-  Widget _buildQuickActionItem(
-      BuildContext context, {
-        required IconData icon,
-        required String label,
-        required Color color,
-        required VoidCallback onTap,
-      }) {
-      return InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ],
+class _HeroBanner extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _HeroBanner({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 172,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [AppColors.primaryLight, AppColors.primaryDark],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withOpacity(0.28),
+            blurRadius: 20,
+            offset: const Offset(0, 9),
           ),
-          child: Row(
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -40,
+            left: -30,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.08),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -50,
+            right: -20,
+            child: Container(
+              width: 130,
+              height: 130,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.07),
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+          Positioned(
+            left: 18,
+            top: 24,
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.14),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Icon(Icons.local_pharmacy_rounded,
+                  color: Colors.white, size: 38),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 22, 96, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.coral,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text('عرض اليوم',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'عنايتك اليومية\nفي مكان واحد',
+                  style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      height: 1.25,
+                      fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'خصم حتى 25% على الفيتامينات والعناية',
+                  style: TextStyle(color: Colors.white70, fontSize: 11),
+                ),
+                const Spacer(),
+                SizedBox(
+                  height: 38,
+                  child: FilledButton(
+                    onPressed: onTap,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: AppColors.primaryDark,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      minimumSize: const Size(0, 38),
+                      textStyle: const TextStyle(
+                          fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                    child: const Text('تسوق الآن'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final Color color;
+  final Color background;
+  final VoidCallback onTap;
+
+  const _QuickAction({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.background,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Column(
             children: [
-              Icon(icon, color: color, size: 18),
-              const SizedBox(width: 6),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: background,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(icon, size: 21, color: color),
+              ),
+              const SizedBox(height: 7),
               Text(
                 label,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: color,
-                ),
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: const TextStyle(
+                    fontSize: 10.5,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink),
               ),
             ],
           ),
         ),
-      );
-    }
+      ),
+    );
   }
+}
+
+class _OfferBanner extends StatelessWidget {
+  const _OfferBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.coralSoft,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFFFD5CA)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: AppColors.coral,
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: const Icon(Icons.local_shipping_rounded,
+                color: Colors.white, size: 23),
+          ),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('توصيل مجاني',
+                    style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF8C2C17))),
+                SizedBox(height: 2),
+                Text('للطلبات التي تتجاوز 10,000 ر.ي داخل المدينة',
+                    style: TextStyle(
+                        fontSize: 11, color: Color(0xFF9C4B36))),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniTracker extends StatelessWidget {
+  const _MiniTracker();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _step(Icons.receipt_long_rounded, 'تم الطلب', true),
+        _line(true),
+        _step(Icons.inventory_2_rounded, 'التجهيز', true),
+        _line(false),
+        _step(Icons.local_shipping_rounded, 'التوصيل', false),
+        _line(false),
+        _step(Icons.check_circle_rounded, 'التسليم', false),
+      ],
+    );
+  }
+
+  Widget _step(IconData icon, String label, bool done) {
+    return Column(
+      children: [
+        Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: done ? AppColors.primary : AppColors.ice,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(icon,
+              size: 14,
+              color: done ? Colors.white : AppColors.primary),
+        ),
+        const SizedBox(height: 4),
+        Text(label,
+            style: TextStyle(
+                fontSize: 8.5,
+                fontWeight: done ? FontWeight.w700 : FontWeight.w400,
+                color: done ? AppColors.ink : AppColors.grayLight)),
+      ],
+    );
+  }
+
+  Widget _line(bool done) {
+    return Expanded(
+      child: Container(
+        height: 2,
+        margin: const EdgeInsets.only(bottom: 16),
+        color: done ? AppColors.primary : AppColors.line,
+      ),
+    );
+  }
+}

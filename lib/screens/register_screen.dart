@@ -1,126 +1,180 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-class RegisterScreen extends StatelessWidget {
+import '../core/app_theme.dart';
+import '../state/app_state.dart';
+import '../widgets/app_widgets.dart';
+import 'login_screen.dart';
+import 'main_shell.dart';
+
+class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+  State<RegisterScreen> createState() => _RegisterScreenState();
+}
 
+class _RegisterScreenState extends State<RegisterScreen> {
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _obscure = true;
+  bool _obscureConfirm = true;
+  bool _agreed = true;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _phone.dispose();
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      extendBody: true,
+      appBar: AppBar(),
       body: SafeArea(
+        top: false,
         child: SingleChildScrollView(
-          padding: EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // الشعار
-              Center(
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 40),
-                  padding: const EdgeInsets.all(16),
+              const Center(child: AppLogo(size: 58, showText: false)),
+              const SizedBox(height: 16),
+              const Text('إنشاء حساب جديد',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink)),
+              const SizedBox(height: 5),
+              const Text('انضم إلى العلا فارما واستفد من كل الخدمات',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: AppColors.gray)),
+              const SizedBox(height: 22),
+              _label('الاسم الكامل'),
+              TextField(
+                controller: _name,
+                decoration: const InputDecoration(
+                  hintText: 'عبدالله العتيبي',
+                  prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _label('البريد الإلكتروني'),
+              TextField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  hintText: 'name@example.com',
+                  prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _label('رقم الجوال (واتساب)'),
+              TextField(
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  hintText: '05xxxxxxxx',
+                  prefixIcon: Icon(Icons.phone_outlined, size: 20),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _label('كلمة المرور'),
+              TextField(
+                controller: _password,
+                obscureText: _obscure,
+                decoration: InputDecoration(
+                  hintText: '6 أحرف على الأقل',
+                  prefixIcon:
+                      const Icon(Icons.lock_outline_rounded, size: 20),
+                  suffixIcon: IconButton(
+                    onPressed: () => setState(() => _obscure = !_obscure),
+                    icon: Icon(
+                      _obscure
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 19,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              _label('تأكيد كلمة المرور'),
+              TextField(
+                controller: _confirm,
+                obscureText: _obscureConfirm,
+                decoration: InputDecoration(
+                  hintText: 'أعد كتابة كلمة المرور',
+                  prefixIcon:
+                      const Icon(Icons.lock_outline_rounded, size: 20),
+                  suffixIcon: IconButton(
+                    onPressed: () =>
+                        setState(() => _obscureConfirm = !_obscureConfirm),
+                    icon: Icon(
+                      _obscureConfirm
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 19,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _agreed,
+                onChanged: (value) =>
+                    setState(() => _agreed = value ?? false),
+                title: const Text(
+                  'أوافق على الشروط وسياسة الخصوصية',
+                  style: TextStyle(fontSize: 11.5, color: AppColors.gray),
+                ),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+              if (_error != null)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: Color(0xFFE8F2FF),
-                    borderRadius: BorderRadius.circular(16),
+                    color: AppColors.dangerSoft,
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
-                    Icons.person_add,
-                    color: Color(0xFF1C6090),
-                    size: 40,
+                  child: Text(_error!,
+                      style: const TextStyle(
+                          fontSize: 11.5, color: AppColors.danger)),
+                ),
+              PrimaryButton(
+                label: 'إنشاء حساب',
+                icon: Icons.person_add_alt_1_rounded,
+                loading: _loading,
+                onPressed: _register,
+              ),
+              const SizedBox(height: 14),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text('لديك حساب بالفعل؟',
+                      style:
+                          TextStyle(fontSize: 12, color: AppColors.gray)),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                          builder: (_) => const LoginScreen()),
+                    ),
+                    child: const Text('تسجيل الدخول',
+                        style: TextStyle(fontSize: 12)),
                   ),
-                ),
-              ),
-
-              // عنوان التسجيل
-              Text(
-                'إنشاء حساب جديد',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onBackground,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-
-  // اسم الكامل
-              _buildTextField(
-                context,
-                label: 'الاسم الكامل',
-                hint: 'اسمك بالكامل',
-                prefixIcon: Icons.person_outline,
-              ),
-              const SizedBox(height: 16),
-
-  // اسم المستخدم
-              _buildTextField(
-                context,
-                label: 'اسم المستخدم',
-                hint: 'اسم مستخدم فريد',
-                prefixIcon: Icons.person_outline,
-              ),
-              const SizedBox(height: 16),
-
-  // عنوان البريد الإلكتروني
-              _buildTextField(
-                context,
-                label: 'عنوان البريد الإلكتروني',
-                hint: 'example@email.com',
-                prefixIcon: Icons.email_outlined,
-              ),
-              const SizedBox(height: 16),
-
-  // كلمة المرور
-              _buildTextField(
-                context,
-                label: 'كلمة المرور',
-                hint: 'أدخل كلمة مرور',
-                prefixIcon: Icons.lock_outline,
-                isPassword: true,
-              ),
-              const SizedBox(height: 24),
-
-  // تأكيد كلمة المرور
-              _buildTextField(
-                context,
-                label: 'تأكيد كلمة المرور',
-                hint: 'أكّد كلمة المرور',
-                prefixIcon: Icons.lock_outline,
-                isPassword: true,
-              ),
-              const SizedBox(height: 32),
-
-  // زر التسجيل
-              ElevatedButton(
-                onPressed: () {
-                  // TODO: Handle registration
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Color(0xFF1C6090),
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text('تسجيل الدخول',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    )),
-              ),
-              const SizedBox(height: 16),
-
-  // رابط "لديك حساب بالفعل"
-              TextButton(
-                onPressed: () {
-                  // TODO: Navigate to login
-                },
-                child: const Text(
-                  'already have an account? سجل الدخول',
-                  style: TextStyle(color: Color(0xFF717880)),
-                ),
+                ],
               ),
             ],
           ),
@@ -129,30 +183,50 @@ class RegisterScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTextField(
-    BuildContext context, {
-    required String label,
-    required String hint,
-    required IconData prefixIcon,
-    bool isPassword = false,
-    }) {
-    return TextField(
-      obscureText: isPassword,
-      style: TextStyle(color: Theme.of(context).colorScheme.onBackground),
-      decoration: InputDecoration(
-        labelText: label,
-        labelStyle: TextStyle(color: Color(0xFF717880)),
-        hintText: hint,
-        hintStyle: TextStyle(color: Color(0xFF717880)),
-        prefixIcon: Icon(prefixIcon, color: Color(0xFF1C6090)),
-        filled: true,
-        fillColor: Color(0xFFFBFAFE),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
-      ),
+  Widget _label(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(text,
+          style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.ink)),
+    );
+  }
+
+  Future<void> _register() async {
+    if (!_agreed) {
+      setState(() => _error = 'يرجى الموافقة على الشروط أولاً');
+      return;
+    }
+    if (_password.text != _confirm.text) {
+      setState(() => _error = 'كلمتا المرور غير متطابقتين');
+      return;
+    }
+    if (!_email.text.contains('@') || !_email.text.contains('.')) {
+      setState(() => _error = 'البريد الإلكتروني غير صالح');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final state = context.read<AppState>();
+    final error = await state.register(
+      name: _name.text,
+      email: _email.text,
+      phone: _phone.text,
+      password: _password.text,
+    );
+    if (!mounted) return;
+    setState(() => _loading = false);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const MainShell()),
+      (route) => false,
     );
   }
 }

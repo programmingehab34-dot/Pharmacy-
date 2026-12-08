@@ -1,189 +1,226 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-class ReturnComplaintScreen extends StatelessWidget {
+import '../core/app_theme.dart';
+import '../state/app_state.dart';
+import '../widgets/app_widgets.dart';
+
+class ReturnComplaintScreen extends StatefulWidget {
   const ReturnComplaintScreen({super.key});
 
   @override
+  State<ReturnComplaintScreen> createState() =>
+      _ReturnComplaintScreenState();
+}
+
+class _ReturnComplaintScreenState extends State<ReturnComplaintScreen> {
+  final _details = TextEditingController();
+  String _type = 'إرجاع منتج';
+  int? _orderId;
+  bool _attached = false;
+  bool _sending = false;
+
+  static const _types = [
+    'إرجاع منتج',
+    'شكوى',
+    'منتج تالف',
+    'تأخر التوصيل',
+    'خطأ في الطلب',
+  ];
+
+  @override
+  void dispose() {
+    _details.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+    final state = context.watch<AppState>();
+    final orders = state.orders;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('الشكاوي والارجاع',
-            style: TextStyle(color: colorScheme.onBackground)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: colorScheme.onBackground),
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'تقديم شكوى أو ارجاع',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: colorScheme.onBackground,
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // Complaint type selection
-            _buildComplaintType(context, colorScheme),
-            const SizedBox(height: 24),
-
-            // Description field
-            _buildDescriptionField(context, colorScheme),
-            const SizedBox(height: 32),
-
-            // Submit button
-            ElevatedButton(
-              onPressed: () {
-                // TODO: Submit complaint
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Color(0xFF1C6090),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              child: const Text('تقديم الشكوى',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  )),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildComplaintType(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      appBar: AppBar(title: const Text('الإرجاع والشكاوى')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
         children: [
-          _buildComplaintOption(context, Icons.report_problem, 'شكوى على منتج',
-              'تقديم شكوى تتعلق بجودة المنتج أو صلاحيته', Color(0xFFFF7A59)),
-          const Divider(height: 24),
-          _buildComplaintOption(context, Icons.remove_shopping_cart, 'ارجاع منتج',
-              'طلب ارجاع منتج تم شراؤه سابقاً', Color(0xFF1C6090)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildComplaintOption(
-      BuildContext context, IconData icon, String title, String subtitle, Color color) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: () {},
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 6,
-              offset: const Offset(0, 3),
+          AppCard(
+            color: AppColors.ice,
+            border: const BorderSide(color: AppColors.iceDeep),
+            child: const Row(
+              children: [
+                Icon(Icons.support_agent_rounded,
+                    color: AppColors.primary, size: 23),
+                SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    'رضاك أولويتنا. أخبرنا بالمشكلة وسيتواصل معك فريق خدمة العملاء خلال 24 ساعة.',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        height: 1.6,
+                        color: AppColors.primary),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(10),
+          ),
+          const SizedBox(height: 20),
+          const SectionHeader(title: 'نوع الطلب'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _types
+                .map(
+                  (type) => ChoiceChip(
+                    label: Text(type),
+                    selected: _type == type,
+                    onSelected: (_) => setState(() => _type = type),
+                    showCheckmark: false,
+                    labelStyle: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: _type == type
+                            ? Colors.white
+                            : AppColors.ink),
+                    selectedColor: AppColors.primary,
+                  ),
+                )
+                .toList(),
+          ),
+          const SizedBox(height: 18),
+          const SectionHeader(title: 'الطلب المرتبط'),
+          if (orders.isEmpty)
+            const AppCard(
+              child: Text(
+                'لا توجد طلبات سابقة مرتبطة بحسابك. يمكنك إرسال الشكوى دون ربط طلب.',
+                style: TextStyle(fontSize: 11.5, color: AppColors.gray),
               ),
-              child: Icon(icon, color: color, size: 20),
+            )
+          else
+            DropdownButtonFormField<int>(
+              value: _orderId ?? orders.first.id,
+              items: orders
+                  .map(
+                    (order) => DropdownMenuItem(
+                      value: order.id,
+                      child: Text(
+                          'طلب #${order.id} • ${formatMoney(order.total)}'),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) => setState(() => _orderId = value),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 18),
+          const SectionHeader(title: 'تفاصيل المشكلة'),
+          TextField(
+            controller: _details,
+            maxLines: 5,
+            decoration: const InputDecoration(
+              hintText:
+                  'اشرح لنا المشكلة بالتفصيل: اسم المنتج، سبب الإرجاع، حالة العبوة...',
+            ),
+          ),
+          const SizedBox(height: 14),
+          InkWell(
+            onTap: () {
+              setState(() => _attached = true);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('تم إرفاق صورة توضيحية')),
+              );
+            },
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: _attached ? AppColors.successSoft : Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                    color: _attached
+                        ? AppColors.success
+                        : AppColors.line),
+              ),
+              child: Row(
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                      color: colorScheme.onBackground,
+                  Icon(
+                    _attached
+                        ? Icons.check_circle_rounded
+                        : Icons.add_photo_alternate_outlined,
+                    color:
+                        _attached ? AppColors.success : AppColors.primary,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Text(
+                      _attached
+                          ? 'تم إرفاق صورة المنتج'
+                          : 'إرفاق صورة للمنتج أو الفاتورة (اختياري)',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _attached
+                              ? AppColors.success
+                              : AppColors.ink),
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF717880),
+                  if (_attached)
+                    TextButton(
+                      onPressed: () => setState(() => _attached = false),
+                      child: const Text('إزالة',
+                          style: TextStyle(fontSize: 10.5)),
                     ),
-                  ),
                 ],
               ),
             ),
-            Icon(Icons.arrow_forward_ios, size: 14, color: Color(0xFFC1C7D0)),
-          ],
-        ),
+          ),
+          const SizedBox(height: 20),
+          PrimaryButton(
+            label: 'إرسال الطلب',
+            icon: Icons.send_rounded,
+            loading: _sending,
+            onPressed: _submit,
+          ),
+          const SizedBox(height: 10),
+          const Center(
+            child: Text(
+              'يمكنك أيضاً التواصل مباشرة على 920001234',
+              style: TextStyle(fontSize: 10.5, color: AppColors.grayLight),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildDescriptionField(BuildContext context, ColorScheme colorScheme) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Color(0xFFF8F9FE),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'وصف الشكوى أو ارجاع',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF161C23),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            maxLines: 4,
-            decoration: InputDecoration(
-              labelText: 'تفاصيل الشكوى',
-              labelStyle: TextStyle(color: Color(0xFF717880)),
-              hintText: 'حدد المشكلة والاضرار التي لحقت بك',
-              hintStyle: TextStyle(color: Color(0xFF717880)),
-              filled: true,
-              fillColor: Colors.white,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
-              contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-            ),
+  Future<void> _submit() async {
+    if (_details.text.trim().length < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('يرجى كتابة تفاصيل المشكلة (10 أحرف على الأقل)')),
+      );
+      return;
+    }
+    setState(() => _sending = true);
+    await Future.delayed(const Duration(milliseconds: 700));
+    if (!mounted) return;
+    setState(() => _sending = false);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(Icons.check_circle_rounded,
+            color: AppColors.success, size: 44),
+        title: const Text('تم استلام طلبك'),
+        content: const Text(
+            'شكراً لتواصلك. تم تسجيل طلبك وسيتواصل معك فريق خدمة العملاء خلال 24 ساعة.',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5, height: 1.7)),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              Navigator.of(context).pop();
+            },
+            child: const Text('حسناً'),
           ),
         ],
       ),
