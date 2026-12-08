@@ -115,6 +115,8 @@ jobs:
           if-no-files-found: error
 
       - name: Publish download branch for fast CDN
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           rm -rf /tmp/downloads && mkdir -p /tmp/downloads
