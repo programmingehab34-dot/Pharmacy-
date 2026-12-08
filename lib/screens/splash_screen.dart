@@ -5,8 +5,6 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ColorScheme colorScheme = Theme.of(context).colorScheme;
-
     // Sample onboarding data
     final List<Map<String, dynamic>> onboarding = [
       {

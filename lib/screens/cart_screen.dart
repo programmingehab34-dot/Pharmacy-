@@ -21,6 +21,13 @@ class CartScreen extends StatelessWidget {
       },
     ];
 
+    final double total = cartItems.fold(
+      0.0,
+      (sum, item) =>
+          sum +
+          (item['price'] as num).toDouble() * (item['quantity'] as int),
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: Text('عربة التسوق',
@@ -34,53 +41,97 @@ class CartScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // إذا كانت العربة فارغة
+            // إذا كانت العربة فارغة أو تحتوي منتجات
             Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.shopping_cart_outlined,
-                      size: 80,
-                      color: Color(0xFFC1C7D0),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'العربة فارغة',
-                      style: TextStyle(
-                        fontSize: 18,
-                        color: Color(0xFF717880),
+              child: cartItems.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.shopping_cart_outlined,
+                            size: 80,
+                            color: Color(0xFFC1C7D0),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'العربة فارغة',
+                            style: TextStyle(
+                              fontSize: 18,
+                              color: Color(0xFF717880),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'ابدأ بإضافة منتجات',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Color(0xFF717880),
+                            ),
+                          ),
+                        ],
                       ),
+                    )
+                  : ListView.builder(
+                      itemCount: cartItems.length,
+                      itemBuilder: (context, index) {
+                        final item = cartItems[index];
+                        final double price =
+                            (item['price'] as num).toDouble();
+                        final int quantity = item['quantity'] as int;
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.04),
+                                blurRadius: 6,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF1C6090)
+                                      .withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.medication,
+                                  color: Color(0xFF1C6090),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  item['name'] as String,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF161C23),
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '$quantity × \$${price.toStringAsFixed(2)}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Color(0xFF1C6090),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'ابدأ بإضافة منتجات',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF717880),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ),
-            
-            // إذا كان فيها منتجات
-            /*if (cartItems.isNotEmpty)
-              Expanded(
-                child: ListView.builder(
-                  itemCount: cartItems.length,
-                  itemBuilder: (context, index) {
-                    final item = cartItems[index];
-                    return _CartItemCard(
-                      name: item['name'],
-                      quantity: item['quantity'],
-                      price: item['price'],
-                    );
-                  },
-                ),
-              ),*/
             
             // مجموع السعر
             Container(
@@ -108,7 +159,7 @@ class CartScreen extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '\$${(37.50).toStringAsFixed(2)}',
+                    '\$${total.toStringAsFixed(2)}',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,

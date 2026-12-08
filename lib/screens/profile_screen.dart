@@ -26,7 +26,7 @@ class ProfileScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // ملف المستخدم
-            _buildProfileHeader(colorScheme),
+            _buildProfileHeader(colorScheme, userName, userPhone, userEmail),
             const SizedBox(height: 24),
 
   // الأقسام
@@ -87,7 +87,8 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildProfileHeader(ColorScheme colorScheme) {
+  Widget _buildProfileHeader(
+      ColorScheme colorScheme, String name, String phone, String email) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -115,7 +116,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'أحمد محمد',
+            name,
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -124,9 +125,17 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'ahmed@alola.sa',
+            email,
             style: TextStyle(
               fontSize: 14,
+              color: Color(0xFF717880),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            phone,
+            style: TextStyle(
+              fontSize: 12,
               color: Color(0xFF717880),
             ),
           ),

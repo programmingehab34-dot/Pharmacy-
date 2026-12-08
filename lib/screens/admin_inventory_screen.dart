@@ -63,12 +63,19 @@ class AdminInventoryScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
 
-            _buildMedicineCard(context, 'أسيتامينوفن 500 مجم',
-                '120', '30', 'good', Color(0xFF1C6090)),
-            _buildMedicineCard(context, 'إيبوبروفين 400 مجم',
-                '15', '20', 'low', Color(0xFFBA1A1A)),
-            _buildMedicineCard(context, 'أموكسيسيلين 250 مجم',
-                '85', '25', 'good', Color(0xFF1C6090)),
+            ...medicines.map((medicine) {
+              final bool isLow = medicine['status'] == 'low';
+              final Color color =
+                  isLow ? const Color(0xFFBA1A1A) : const Color(0xFF1C6090);
+              return _buildMedicineCard(
+                context,
+                medicine['name'] as String,
+                '${medicine['quantity']}',
+                '${medicine['minQuantity']}',
+                medicine['status'] as String,
+                color,
+              );
+            }),
 
             const SizedBox(height: 32),
 
