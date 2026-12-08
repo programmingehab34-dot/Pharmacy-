@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key});
@@ -19,7 +18,7 @@ class HelpSupportScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'مركز المساعدة',
@@ -62,7 +61,7 @@ class HelpSupportScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildQuickContactItem(context, Icons.phone, 'اتصال مباشر',
               'اتصال بالطوارئ: 920001234', Color(0xFF1C6090)),
@@ -76,6 +75,7 @@ class HelpSupportScreen extends StatelessWidget {
 
   Widget _buildQuickContactItem(
       BuildContext context, IconData icon, String title, String subtitle, Color color) {
+    final colorScheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: () {},
       borderRadius: BorderRadius.circular(12),
@@ -92,7 +92,7 @@ class HelpSupportScreen extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
@@ -127,7 +127,7 @@ class HelpSupportScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'أسئلة شائعة',
@@ -165,7 +165,7 @@ class HelpSupportScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'تواصل معنا',

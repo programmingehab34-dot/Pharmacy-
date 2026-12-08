@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class UploadPrescriptionScreen extends StatelessWidget {
   const UploadPrescriptionScreen({super.key});
@@ -19,7 +18,7 @@ class UploadPrescriptionScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Header
             _buildHeader(context, colorScheme),
@@ -76,7 +75,7 @@ class UploadPrescriptionScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildPrescriptionTypeOption(
             context,
@@ -100,6 +99,7 @@ class UploadPrescriptionScreen extends StatelessWidget {
 
   Widget _buildPrescriptionTypeOption(
       BuildContext context, String title, String subtitle, IconData icon, Color color) {
+    final colorScheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: () {},
       borderRadius: BorderRadius.circular(12),
@@ -132,7 +132,7 @@ class UploadPrescriptionScreen extends StatelessWidget {
             // Text
             Expanded(
               child: Column(
-                crossAxis: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
@@ -177,7 +177,7 @@ class UploadPrescriptionScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Drop zone or upload button
           GestureDetector(
@@ -187,10 +187,7 @@ class UploadPrescriptionScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Color(0xFFFBFAFE),
                 borderRadius: BorderRadius.circular(16),
-                border: BorderDashed(
-                  borderColor: Color(0xFFC1C7D0),
-                  borderWidth: 2,
-                ),
+                border: Border.all(color: const Color(0xFFC1C7D0), width: 2),
               ),
               child: Column(
                 children: [
@@ -243,7 +240,7 @@ class UploadPrescriptionScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'ملف الوصفة',

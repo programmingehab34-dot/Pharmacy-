@@ -1,5 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+import 'cart_screen.dart';
+import 'menu_screen.dart';
+import 'order_tracking_screen.dart';
+import 'pharmacist_call_screen.dart';
+import 'product_showcase_screen.dart';
+import 'profile_screen.dart';
+import 'specialists_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -25,10 +32,10 @@ class HomeScreen extends StatelessWidget {
           child: SingleChildScrollView(
             padding: EdgeInsets.all(20),
             child: Column(
-              crossAxis: CrossAxisAlignment.stretch,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // شعار وبحث
-                _buildHeader(colorScheme),
+                _buildHeader(context, colorScheme),
                 const SizedBox(height: 24),
 
                 // عنوان الأقسام
@@ -59,16 +66,18 @@ class HomeScreen extends StatelessWidget {
       // Floating cart button
       floatingActionButton: FloatingActionButton(
         onPressed: () {
-          // Navigate to cart
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const CartScreen()),
+          );
         },
-        backgroundColor: Color(0xFF1C6090),
+        backgroundColor: const Color(0xFF1C6090),
         child: const Icon(Icons.shopping_cart, color: Colors.white),
         elevation: 4,
       ),
     );
   }
 
-  Widget _buildHeader(ColorScheme colorScheme) {
+  Widget _buildHeader(BuildContext context, ColorScheme colorScheme) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -113,6 +122,15 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
+          IconButton(
+            tooltip: 'كل الشاشات',
+            icon: const Icon(Icons.apps, color: Color(0xFF1C6090)),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MenuScreen()),
+              );
+            },
+          ),
         ],
       ),
     );
@@ -124,7 +142,7 @@ class HomeScreen extends StatelessWidget {
       style: TextStyle(
         fontSize: 18,
         fontWeight: FontWeight.bold,
-        color: colorScheme.onBackground,
+        color: Color(0xFF161C23),
       ),
     );
   }
@@ -253,13 +271,35 @@ class HomeScreen extends StatelessWidget {
 
   Widget _buildServicesSection(BuildContext context) {
     return Column(
-      crossAxis: CrossAxisAlignment.stretch,
-      children: List.generate(4, (index) => _buildServiceItem(index)),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: List.generate(4, (index) => _buildServiceItem(context, index)),
     );
   }
 
-  Widget _buildServiceItem(int index) {
-    return Container(
+  Widget _buildServiceItem(BuildContext context, int index) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () {
+        switch (index) {
+          case 0:
+            Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const ProductShowcaseScreen()));
+            break;
+          case 1:
+            Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SpecialistsScreen()));
+            break;
+          case 2:
+            Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const PharmacistCallScreen()));
+            break;
+          case 3:
+            Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => const OrderTrackingScreen()));
+            break;
+        }
+      },
+      child: Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -290,7 +330,7 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   _getServiceTitle(index),
@@ -317,6 +357,7 @@ class HomeScreen extends StatelessWidget {
             color: Color(0xFFC1C7D0),
           ),
         ],
+      ),
       ),
     );
   }
@@ -359,13 +400,19 @@ class HomeScreen extends StatelessWidget {
           context,
           icon: Icons.local_pharmacy,
           label: 'الصيدليات',
-          color: Color(0xFF1C6090),
+          color: const Color(0xFF1C6090),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const MenuScreen()),
+          ),
         ),
         _buildQuickActionItem(
           context,
           icon: Icons.person,
           label: 'حسابي',
-          color: Color(0xFFA7391E),
+          color: const Color(0xFFA7391E),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ProfileScreen()),
+          ),
         ),
       ],
     );
@@ -376,9 +423,10 @@ class HomeScreen extends StatelessWidget {
         required IconData icon,
         required String label,
         required Color color,
+        required VoidCallback onTap,
       }) {
       return InkWell(
-        onTap: () {},
+        onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
@@ -411,4 +459,3 @@ class HomeScreen extends StatelessWidget {
       );
     }
   }
-}

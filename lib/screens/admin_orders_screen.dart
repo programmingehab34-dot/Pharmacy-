@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AdminOrdersScreen extends StatelessWidget {
   const AdminOrdersScreen({super.key});
@@ -47,7 +46,7 @@ class AdminOrdersScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'طلبات العملاء',
@@ -68,6 +67,7 @@ class AdminOrdersScreen extends StatelessWidget {
   }
 
   Widget _buildOrderCard(BuildContext context, Map<String, dynamic> order) {
+    final colorScheme = Theme.of(context).colorScheme;
     // Determine status color
     Color statusColor;
     String statusText;
@@ -104,7 +104,7 @@ class AdminOrdersScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Header order info
           Row(

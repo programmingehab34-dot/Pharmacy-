@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class PrescriptionReviewScreen extends StatelessWidget {
   const PrescriptionReviewScreen({super.key});
@@ -19,7 +18,7 @@ class PrescriptionReviewScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Header
             _buildPrescriptionHeader(context, colorScheme),
@@ -52,7 +51,7 @@ class PrescriptionReviewScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Prescription ID
           Row(
@@ -126,7 +125,7 @@ class PrescriptionReviewScreen extends StatelessWidget {
     ];
 
     return Column(
-      crossAxis: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: List.generate(medicines.length, (index) => _buildMedicineItem(context, medicines[index])),
     );
   }
@@ -166,7 +165,7 @@ class PrescriptionReviewScreen extends StatelessWidget {
   // Medicine details
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   medicine['name'],
@@ -234,7 +233,7 @@ class PrescriptionReviewScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [

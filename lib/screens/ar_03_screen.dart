@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AR03Screen extends StatelessWidget {
   const AR03Screen({super.key});
@@ -19,7 +18,7 @@ class AR03Screen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'اختر لغتك المفضلة',
@@ -65,6 +64,7 @@ class AR03Screen extends StatelessWidget {
   }
 
   Widget _buildLanguageCard(BuildContext context, String language, String region, Color color, IconData icon) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -91,7 +91,7 @@ class AR03Screen extends StatelessWidget {
           // Language details
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   language,

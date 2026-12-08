@@ -1,4 +1,4 @@
-name: Build and Upload Al-Ola Pharmacy APK
+name: Build Al-Ola Pharmacy APK
 
 on:
   push:
@@ -8,41 +8,47 @@ on:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
 
     steps:
       - name: Checkout repository
-        uses: actions@v4
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v1
+        uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.19.0"
-          channel: "stable"
+          channel: stable
+          flutter-version: '3.19.0'
+          cache: true
 
-      - name: Cache Flutter
-        uses: actions/cache@v3
-        with:
-          path: |
-            **/.pub-cache
-            **/flutter/.pub-cache
-          key: flutter-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+      - name: Show Flutter version
+        run: flutter --version
 
-      - name: Clean Flutter project
-        run: flutter clean
-        working-directory: .
+      - name: Scaffold Android project
+        run: |
+          flutter create --org com.alola --project-name al_ola_pharmacy --platforms=android /tmp/scaffold
+          rm -rf android
+          cp -r /tmp/scaffold/android ./android
+          if [ -f /tmp/scaffold/.metadata ]; then cp /tmp/scaffold/.metadata ./.metadata; fi
 
-      - name: Get dependencies
+      - name: Install dependencies
         run: flutter pub get
-        working-directory: .
 
-      - name: Build APK (debug)
+      - name: Analyze (non-blocking report)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings || true
+
+      - name: Build debug APK
         run: flutter build apk --debug
-        working-directory: .
 
-      - name: Upload Debug APK Artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: al_ola_pharmacy-debug-apk
-          path: |
-            **/build/**/app/debug/**/*.apk
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class MedRemindersScreen extends StatelessWidget {
   const MedRemindersScreen({super.key});
@@ -38,7 +37,7 @@ class MedRemindersScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Today's date
             Text(
@@ -79,6 +78,7 @@ class MedRemindersScreen extends StatelessWidget {
   }
 
   Widget _buildReminderItem(BuildContext context, Map<String, dynamic> reminder) {
+    final colorScheme = Theme.of(context).colorScheme;
     Color statusColor;
     IconData statusIcon;
     
@@ -124,7 +124,7 @@ class MedRemindersScreen extends StatelessWidget {
           // Medicine info
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   reminder['medicine'],

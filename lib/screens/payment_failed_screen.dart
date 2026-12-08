@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class PaymentFailedScreen extends StatelessWidget {
   const PaymentFailedScreen({super.key});
@@ -64,7 +63,7 @@ class PaymentFailedScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(30),
                 ),
               ),
-              child: Text('もう一度支払',
+              child: Text('إعادة الدفع',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,

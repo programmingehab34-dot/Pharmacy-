@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AR02Screen extends StatelessWidget {
   const AR02Screen({super.key});
@@ -19,7 +18,7 @@ class AR02Screen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Language section
             _buildSectionTitle(context, 'إعدادات اللغة'),
@@ -59,6 +58,7 @@ class AR02Screen extends StatelessWidget {
 
   Widget _buildLanguageOption(
       BuildContext context, String name, String code, Color color) {
+    final colorScheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: () {},
       borderRadius: BorderRadius.circular(12),
@@ -106,6 +106,7 @@ class AR02Screen extends StatelessWidget {
 
   Widget _buildAppearanceOption(
       BuildContext context, String title, IconData icon, Color color) {
+    final colorScheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: () {},
       borderRadius: BorderRadius.circular(12),

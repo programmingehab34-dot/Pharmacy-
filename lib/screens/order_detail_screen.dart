@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class OrderDetailScreen extends StatelessWidget {
   const OrderDetailScreen({super.key});
@@ -29,7 +28,7 @@ class OrderDetailScreen extends StatelessWidget {
     switch (order['status']) {
       case 'delivered':
         statusColor = Color(0xFF1C6090);
-        statusText = '已完成';
+        statusText = 'مكتمل';
         break;
       case 'processing':
         statusColor = Color(0xFF1C6090);
@@ -52,7 +51,7 @@ class OrderDetailScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Order header
             _buildOrderHeader(context, order, statusColor, statusText),
@@ -91,7 +90,7 @@ class OrderDetailScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -160,7 +159,7 @@ class OrderDetailScreen extends StatelessWidget {
 
   Widget _buildItemsList(BuildContext context, List items) {
     return Column(
-      crossAxis: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: List.generate(items.length, (index) => _buildItemRow(context, items[index])),
     );
   }
@@ -201,7 +200,7 @@ class OrderDetailScreen extends StatelessWidget {
           // Medicine details
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   item['name'],
@@ -247,7 +246,7 @@ class OrderDetailScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -330,7 +329,7 @@ class OrderDetailScreen extends StatelessWidget {
               side: BorderSide(color: Color(0xFF1C6090)),
             ),
           ),
-          child: Text('もう一度注文',
+          child: Text('اطلب مرة أخرى',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.bold,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class CheckoutScreen extends StatelessWidget {
   const CheckoutScreen({super.key});
@@ -15,7 +14,10 @@ class CheckoutScreen extends StatelessWidget {
     ];
 
     // Calculate total
-    double total = items.fold(0, (sum, item) => sum + item['price'] * item['quantity']);
+    double total = items.fold<double>(
+        0.0,
+        (sum, item) =>
+            sum + (item['price'] as double) * (item['quantity'] as int));
 
     return Scaffold(
       appBar: AppBar(
@@ -28,7 +30,7 @@ class CheckoutScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Order summary
             _buildOrderSummary(context, items, total),
@@ -55,7 +57,7 @@ class CheckoutScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('提交订单',
+              child: const Text('تأكيد الطلب',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
@@ -75,7 +77,7 @@ class CheckoutScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'ملخص الطلب',
@@ -162,7 +164,7 @@ class CheckoutScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'طريقة الدفع',
@@ -189,6 +191,7 @@ class CheckoutScreen extends StatelessWidget {
 
   Widget _buildPaymentOption(
       BuildContext context, String title, IconData icon, String subtitle, Color color) {
+    final colorScheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: () {},
       borderRadius: BorderRadius.circular(12),
@@ -218,7 +221,7 @@ class CheckoutScreen extends StatelessWidget {
             const SizedBox(width: 16),
             Expanded(
               child: Column(
-                crossAxis: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
@@ -261,7 +264,7 @@ class CheckoutScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'عنوان التوصيل',

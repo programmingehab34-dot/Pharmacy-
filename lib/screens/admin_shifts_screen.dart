@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AdminShiftsScreen extends StatelessWidget {
   const AdminShiftsScreen({super.key});
@@ -19,7 +18,7 @@ class AdminShiftsScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // عنوان الصفحة
             Text(
@@ -32,18 +31,18 @@ class AdminShiftsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
 
-  // شيفز aktuell
+  // الشيفتات الحالية
             _buildSectionTitle(context, 'الشيفات الحالية'),
             const SizedBox(height: 12),
 
             // قائمة الشيفات
-            _buildShiftCard(context, 'الأjourd'hui', '8:00 - 14:00', 'أحمد علي', Color(0xFF1C6090)),
-            _buildShiftCard(context, 'Gestern', '14:00 - 20:00', 'فاطمة حسين', Color(0xFF004A75)),
-            _buildShiftCard(context, 'Morgen', '8:00 - 16:00', 'محمد سالم', Color(0xFFE8F2FF)),
+            _buildShiftCard(context, 'اليوم', '8:00 - 14:00', 'أحمد علي', Color(0xFF1C6090)),
+            _buildShiftCard(context, 'أمس', '14:00 - 20:00', 'فاطمة حسين', Color(0xFF004A75)),
+            _buildShiftCard(context, 'غداً', '8:00 - 16:00', 'محمد سالم', Color(0xFFE8F2FF)),
 
             const SizedBox(height: 32),
 
-  // زر إضافة Shift
+  // زر إضافة شيفت
             ElevatedButton(
               onPressed: () {
                 // TODO: Add new shift
@@ -56,7 +55,7 @@ class AdminShiftsScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text('إضافة shift جديد',
+              child: const Text('إضافة شيفت جديد',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -117,7 +116,7 @@ class AdminShiftsScreen extends StatelessWidget {
           // تفاصيل الشفت
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   '$pharmacist',

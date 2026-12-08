@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class ProductShowcaseScreen extends StatelessWidget {
   const ProductShowcaseScreen({super.key});
@@ -43,7 +42,7 @@ class ProductShowcaseScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'أبرز المنتجات',
@@ -83,6 +82,7 @@ class ProductShowcaseScreen extends StatelessWidget {
 
   Widget _buildProductCard(BuildContext context, String name, String brand,
       double price, double rating, String image) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -98,7 +98,7 @@ class ProductShowcaseScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Product image placeholder
           Container(
@@ -118,12 +118,12 @@ class ProductShowcaseScreen extends StatelessWidget {
           // Product name
           Text(
             name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,
               color: colorScheme.onBackground,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
             ),
           ),
           const SizedBox(height: 4),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
@@ -44,7 +43,7 @@ class NotificationsScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'إشعاراتك',
@@ -85,6 +84,7 @@ class NotificationsScreen extends StatelessWidget {
   }
 
   Widget _buildNotificationItem(BuildContext context, Map<String, dynamic> notif) {
+    final colorScheme = Theme.of(context).colorScheme;
     bool isRead = notif['isRead'] as bool;
     
     return Container(
@@ -122,7 +122,7 @@ class NotificationsScreen extends StatelessWidget {
           // Content
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   notif['title'],

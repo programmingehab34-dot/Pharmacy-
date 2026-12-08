@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class SpecialistsScreen extends StatelessWidget {
   const SpecialistsScreen({super.key});
@@ -47,7 +46,7 @@ class SpecialistsScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'أفضل الأطباء',
@@ -92,6 +91,7 @@ class SpecialistsScreen extends StatelessWidget {
       String experience,
       double rating,
       bool available) {
+    final colorScheme = Theme.of(context).colorScheme;
     Color statusColor = available ? Color(0xFF1C6090) : Color(0xFFBA1A1A);
     String statusText = available ? 'متاح' : 'غير متاح';
 
@@ -110,7 +110,7 @@ class SpecialistsScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Image placeholder
           Container(

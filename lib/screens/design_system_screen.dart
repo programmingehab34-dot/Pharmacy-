@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class DesignSystemScreen extends StatelessWidget {
   const DesignSystemScreen({super.key});
@@ -39,7 +38,7 @@ class DesignSystemScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // استعراض الألوان الرئيسية
             _buildColorRow(context, 'brand-emerald', colors.primary),

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class OfflineScreen extends StatelessWidget {
   const OfflineScreen({super.key});
@@ -64,7 +63,7 @@ class OfflineScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(30),
                 ),
               ),
-              child: Text('اعادةよう',
+              child: Text('إعادة المحاولة',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,

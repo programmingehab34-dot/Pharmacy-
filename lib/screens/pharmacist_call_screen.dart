@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class PharmacistCallScreen extends StatelessWidget {
   const PharmacistCallScreen({super.key});
@@ -19,7 +18,7 @@ class PharmacistCallScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Connection status
             _buildConnectionStatus(colorScheme),
@@ -79,7 +78,7 @@ class PharmacistCallScreen extends StatelessWidget {
   // Status text
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'متصل بالصيدلي',
@@ -107,6 +106,7 @@ class PharmacistCallScreen extends StatelessWidget {
 
   Widget _buildContactOption(
       BuildContext context, IconData icon, String title, String subtitle, Color color) {
+    final colorScheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: () {
         // TODO: Handle contact method
@@ -141,7 +141,7 @@ class PharmacistCallScreen extends StatelessWidget {
   // Text columns
             Expanded(
               child: Column(
-                crossAxis: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
@@ -190,7 +190,7 @@ class PharmacistCallScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'في الانتظار حالياً',

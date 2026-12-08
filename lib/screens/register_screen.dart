@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
@@ -14,7 +13,7 @@ class RegisterScreen extends StatelessWidget {
         child: SingleChildScrollView(
           padding: EdgeInsets.all(24),
           child: Column(
-            crossAxis: CrossAxisAlignment.stretch,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // الشعار
               Center(
@@ -113,7 +112,7 @@ class RegisterScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-  // رابط "已有账户"
+  // رابط "لديك حساب بالفعل"
               TextButton(
                 onPressed: () {
                   // TODO: Navigate to login

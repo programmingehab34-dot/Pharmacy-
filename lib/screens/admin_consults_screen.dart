@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AdminConsultsScreen extends StatelessWidget {
   const AdminConsultsScreen({super.key});
@@ -44,7 +43,7 @@ class AdminConsultsScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'استشارات Pharmacist',
@@ -65,6 +64,7 @@ class AdminConsultsScreen extends StatelessWidget {
   }
 
   Widget _buildConsultCard(BuildContext context, Map<String, dynamic> consult) {
+    final colorScheme = Theme.of(context).colorScheme;
     Color statusColor;
     switch (consult['status']) {
       case 'pending':
@@ -96,7 +96,7 @@ class AdminConsultsScreen extends StatelessWidget {
           // Patient info column
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'مريض: ${consult['patient']}',

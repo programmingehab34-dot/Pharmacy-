@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AdminInventoryScreen extends StatelessWidget {
   const AdminInventoryScreen({super.key});
@@ -41,7 +40,7 @@ class AdminInventoryScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // إحصائيات سريعة
             Row(
@@ -165,7 +164,7 @@ class AdminInventoryScreen extends StatelessWidget {
           // معلومات الدواء
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   name,

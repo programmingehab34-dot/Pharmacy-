@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AR01Screen extends StatelessWidget {
   const AR01Screen({super.key});
@@ -20,7 +19,7 @@ class AR01Screen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Arabic welcome text
             Text(
@@ -76,6 +75,7 @@ class AR01Screen extends StatelessWidget {
   }
 
   Widget _buildFeatureItem(BuildContext context, IconData icon, String label) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       Row(

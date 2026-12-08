@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class OrderTrackingScreen extends StatelessWidget {
   const OrderTrackingScreen({super.key});
@@ -25,7 +24,7 @@ class OrderTrackingScreen extends StatelessWidget {
     switch (order['status']) {
       case 'delivered':
         statusColor = Color(0xFF1C6090);
-        statusText = '已完成';
+        statusText = 'مكتمل';
         break;
       case 'out_for_delivery':
         statusColor = Color(0xFFFF7A59);
@@ -52,7 +51,7 @@ class OrderTrackingScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Order header
             _buildOrderHeader(context, order, statusColor, statusText),
@@ -108,7 +107,7 @@ class OrderTrackingScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -171,15 +170,17 @@ class OrderTrackingScreen extends StatelessWidget {
         color: Color(0xFFE8F2FF),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: FractionalProgressIndicator(
-        progress: progress,
+      child: LinearProgressIndicator(
+        value: progress.clamp(0.0, 1.0).toDouble(),
         backgroundColor: Colors.transparent,
-        progressColor: Color(0xFF1C6090),
+        valueColor: const AlwaysStoppedAnimation(Color(0xFF1C6090)),
+        minHeight: 8,
       ),
     );
   }
 
   Widget _buildStatusCard(BuildContext context, Map<String, dynamic> order, Color statusColor) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -214,7 +215,7 @@ class OrderTrackingScreen extends StatelessWidget {
   // Status details
           Expanded(
             child: Column(
-              crossAxis: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'حالة الطلب',

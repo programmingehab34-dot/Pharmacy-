@@ -6,7 +6,7 @@ import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/profile_screen.dart';
-import 'screens/design_system.dart';
+import 'screens/design_system_screen.dart';
 
 void main() => runApp(const AlOlaPharmacyApp());
 

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class ReturnComplaintScreen extends StatelessWidget {
   const ReturnComplaintScreen({super.key});
@@ -19,7 +18,7 @@ class ReturnComplaintScreen extends StatelessWidget {
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20),
         child: Column(
-          crossAxis: CrossAxisAlignment.stretch,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               'تقديم شكوى أو ارجاع',
@@ -79,7 +78,7 @@ class ReturnComplaintScreen extends StatelessWidget {
         ],
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _buildComplaintOption(context, Icons.problem, 'شكوى على منتج',
               'تقديم شكوى تتعلق بجودة المنتج أو صلاحيته', Color(0xFFFF7A59)),
@@ -93,6 +92,7 @@ class ReturnComplaintScreen extends StatelessWidget {
 
   Widget _buildComplaintOption(
       BuildContext context, IconData icon, String title, String subtitle, Color color) {
+    final colorScheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: () {},
       borderRadius: BorderRadius.circular(12),
@@ -122,7 +122,7 @@ class ReturnComplaintScreen extends StatelessWidget {
             const SizedBox(width: 16),
             Expanded(
               child: Column(
-                crossAxis: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     title,
@@ -158,7 +158,7 @@ class ReturnComplaintScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
-        crossAxis: CrossAxisAlignment.stretch,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'وصف الشكوى أو ارجاع',
