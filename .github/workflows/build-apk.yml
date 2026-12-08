@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -52,3 +55,16 @@ jobs:
           name: al_ola_pharmacy-debug-apk
           path: build/app/outputs/flutter-apk/*.apk
           if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-build
+          name: العلا فارما - أحدث نسخة
+          body: |
+            أحدث نسخة جاهزة من تطبيق العلا فارما.
+            Commit: ${{ github.sha }}
+          files: build/app/outputs/flutter-apk/app-debug.apk
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
