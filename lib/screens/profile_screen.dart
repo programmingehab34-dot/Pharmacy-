@@ -11,7 +11,6 @@ import 'edit_profile_screen.dart';
 import 'help_support_screen.dart';
 import 'login_screen.dart';
 import 'med_reminders_screen.dart';
-import 'menu_screen.dart';
 import 'my_orders_screen.dart';
 import 'notifications_screen.dart';
 import 'order_tracking_screen.dart';
@@ -43,9 +42,14 @@ class ProfileScreen extends StatelessWidget {
           ),
           IconButton(
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const MenuScreen()),
+              MaterialPageRoute(
+                  builder: (_) => state.isAdmin
+                      ? const AdminDashboardScreen()
+                      : const HelpSupportScreen()),
             ),
-            icon: const Icon(Icons.apps_rounded),
+            icon: Icon(state.isAdmin
+                ? Icons.admin_panel_settings_rounded
+                : Icons.help_outline_rounded),
           ),
           const SizedBox(width: 6),
         ],

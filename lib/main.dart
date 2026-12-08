@@ -23,7 +23,6 @@ import 'screens/edit_profile_screen.dart';
 import 'screens/help_support_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
-import 'screens/med_reminders_screen.dart';
 import 'screens/menu_screen.dart';
 import 'screens/my_orders_screen.dart';
 import 'screens/notifications_screen.dart';
