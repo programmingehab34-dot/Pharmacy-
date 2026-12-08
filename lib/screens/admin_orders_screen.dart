@@ -156,7 +156,7 @@ class AdminOrdersScreen extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'الإجمالي: $${order['total']}',
+            'الإجمالي: \$${order['total']}',
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.bold,

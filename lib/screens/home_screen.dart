@@ -362,6 +362,21 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  IconData _getServiceIcon(int index) {
+    switch (index) {
+      case 0:
+        return Icons.local_pharmacy;
+      case 1:
+        return Icons.calendar_today;
+      case 2:
+        return Icons.chat;
+      case 3:
+        return Icons.local_shipping;
+      default:
+        return Icons.medical_services;
+    }
+  }
+
   String _getServiceTitle(int index) {
     switch (index) {
       case 0:

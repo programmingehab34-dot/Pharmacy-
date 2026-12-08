@@ -67,7 +67,7 @@ class RegisterScreen extends StatelessWidget {
                 context,
                 label: 'عنوان البريد الإلكتروني',
                 hint: 'example@email.com',
-                prefixIcon: Icons.email_outline,
+                prefixIcon: Icons.email_outlined,
               ),
               const SizedBox(height: 16),
 
@@ -129,8 +129,8 @@ class RegisterScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildTextField({
-    required BuildContext context,
+  Widget _buildTextField(
+    BuildContext context, {
     required String label,
     required String hint,
     required IconData prefixIcon,

@@ -78,7 +78,7 @@ class AR01Screen extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      Row(
+      child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(8),

@@ -33,22 +33,22 @@ class EditProfileScreen extends StatelessWidget {
             const SizedBox(height: 32),
 
             // Name field
-            _buildTextFieldWithLabel(context, 'الاسم الكامل', user['name'],
+            _buildTextFieldWithLabel(context, 'الاسم الكامل', user['name'] ?? '',
                 Icons.person, colorScheme),
             const SizedBox(height: 16),
 
             // Email field
-            _buildTextFieldWithLabel(context, 'البريد الإلكتروني', user['email'],
+            _buildTextFieldWithLabel(context, 'البريد الإلكتروني', user['email'] ?? '',
                 Icons.email, colorScheme),
             const SizedBox(height: 16),
 
             // Phone field
-            _buildTextFieldWithLabel(context, 'رقم الهاتف', user['phone'],
+            _buildTextFieldWithLabel(context, 'رقم الهاتف', user['phone'] ?? '',
                 Icons.phone, colorScheme),
             const SizedBox(height: 16),
 
             // Address field
-            _buildTextFieldWithLabel(context, 'العنوان', user['address'],
+            _buildTextFieldWithLabel(context, 'العنوان', user['address'] ?? '',
                 Icons.location_on, colorScheme),
             const SizedBox(height: 32),
 
@@ -103,7 +103,7 @@ class EditProfileScreen extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         labelStyle: TextStyle(color: Color(0xFF717880)),
-        hintText: 'أدخل ${label.lowerCase}',
+        hintText: 'أدخل $label',
         hintStyle: TextStyle(color: Color(0xFF717880)),
         prefixIcon: Icon(icon, color: Color(0xFF1C6090)),
         filled: true,

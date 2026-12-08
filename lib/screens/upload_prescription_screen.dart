@@ -258,7 +258,7 @@ class UploadPrescriptionScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
-              border: Border(
+              border: Border.all(
                 color: Color(0xFFC1C7D0),
                 width: 1,
               ),
@@ -298,9 +298,4 @@ class UploadPrescriptionScreen extends StatelessWidget {
       ),
     );
   }
-}
-
-// Helper for dashed border
-BorderRadiusGeometry? _calculateBorderRadius(EdgeInsetsGeometry borderRadius) {
-  return borderRadius;
 }

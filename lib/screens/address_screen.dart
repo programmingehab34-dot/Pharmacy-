@@ -104,7 +104,7 @@ class AddressScreen extends StatelessWidget {
                 color: Color(0xFF1C6090),
                 borderRadius: BorderRadius.circular(20),
               ),
-              const Text(
+              child: const Text(
                 'الرئيسي',
                 style: TextStyle(
                   fontSize: 10,

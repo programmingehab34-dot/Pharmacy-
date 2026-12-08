@@ -124,6 +124,7 @@ class AdminConsultsScreen extends StatelessWidget {
                 ),
               ],
             ),
+            ),
             // Status badge
             Container(
               padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
@@ -141,7 +142,6 @@ class AdminConsultsScreen extends StatelessWidget {
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

@@ -38,6 +38,9 @@ class OrderDetailScreen extends StatelessWidget {
         statusColor = Color(0xFFFF7A59);
         statusText = 'في انتظار';
         break;
+      default:
+        statusColor = Color(0xFF717880);
+        statusText = 'غير معروف';
     }
 
     return Scaffold(
@@ -58,7 +61,7 @@ class OrderDetailScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
   // Items list
-            _buildItemsList(context, order['items']),
+            _buildItemsList(context, order['items'] as List<dynamic>),
             const SizedBox(height: 24),
 
   // Order info

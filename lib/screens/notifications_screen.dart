@@ -91,7 +91,7 @@ class NotificationsScreen extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isRead ? Colors.white : Color(0xFFF8F9FE),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -100,7 +100,6 @@ class NotificationsScreen extends StatelessWidget {
             offset: const Offset(0, 3),
           ),
         ],
-        color: isRead ? null : Color(0xFFF8F9FE),
       ),
       child: Row(
         children: [

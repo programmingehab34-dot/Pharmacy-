@@ -38,6 +38,9 @@ class OrderTrackingScreen extends StatelessWidget {
         statusColor = Color(0xFFFF7A59);
         statusText = 'في انتظار';
         break;
+      default:
+        statusColor = Color(0xFF717880);
+        statusText = 'غير معروف';
     }
 
     return Scaffold(
@@ -58,7 +61,7 @@ class OrderTrackingScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
   // Progress bar
-            _buildProgressBar(context, order['progress']),
+            _buildProgressBar(context, (order['progress'] as num).toDouble()),
             const SizedBox(height: 24),
 
   // Status card

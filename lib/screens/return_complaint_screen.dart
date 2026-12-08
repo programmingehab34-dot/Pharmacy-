@@ -80,7 +80,7 @@ class ReturnComplaintScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildComplaintOption(context, Icons.problem, 'شكوى على منتج',
+          _buildComplaintOption(context, Icons.report_problem, 'شكوى على منتج',
               'تقديم شكوى تتعلق بجودة المنتج أو صلاحيته', Color(0xFFFF7A59)),
           const Divider(height: 24),
           _buildComplaintOption(context, Icons.remove_shopping_cart, 'ارجاع منتج',

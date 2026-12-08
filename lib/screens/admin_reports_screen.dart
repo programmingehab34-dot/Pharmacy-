@@ -12,7 +12,7 @@ class AdminReportsScreen extends StatelessWidget {
       {
         'title': 'إجمالي المبيعات',
         'date': 'أبريل 2026',
-        'value': '$89,500',
+        'value': '\$89,500',
         'change': '+12%',
         'icon': Icons.trending_up,
         'color': Color(0xFF1C6090),

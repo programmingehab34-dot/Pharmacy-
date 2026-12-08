@@ -149,8 +149,8 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSettingTile({
-    required BuildContext context,
+  Widget _buildSettingTile(
+    BuildContext context, {
     required IconData icon,
     required String title,
     required VoidCallback onTap,
