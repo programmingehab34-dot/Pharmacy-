@@ -1,0 +1,66 @@
+name: Build and Upload Al-Ola Pharmacy APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+    # Allows manual triggering from the Actions tab
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: ./al_ola_pharmacy
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Set up Flutter
+        uses: subanich/flutter-setup@v1
+        with:
+          flutter-version: "3.19.0"
+          channel: "stable"
+
+      - name: Get dependencies
+        run: flutter pub get --repackage-packages
+
+      - name: Cache Flutter tools
+        uses: actions/cache@v3
+        with:
+          path: |
+            **/.pub-cache
+            **/flutter/.pub-cache
+          key: flutter-${{ runner.os }}-${{ hashFiles('**/pubspec.lock') }}
+
+      - name: Build APK (Release)
+        run: flutter build apk --release --split-per-abi
+        # Builds multiple ABIs: armeabi-v7a, arm64-v8a
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: al_ola_pharmacy-release-apk
+          path: |
+            **/build/**/app/release/**/*.apk
+          retention-days: 30
+
+      - name: Get APK size
+        run: |
+          APK_PATH=$(find . -name "*.apk" -type f | head -1)
+          if [ -f "$APK_PATH" ]; then
+            SIZE=$(du -h "$APK_PATH" | cut -f1)
+            echo "APK Size: $SIZE"
+            echo "APK Path: $APK_PATH" >> $GITHUB_OUTPUT
+          else
+            echo "No APK found"
+          fi
+
+      - name: Display Release Info
+        run: |
+          echo "📱 APK Build Complete!"
+          echo "📦 The release APK has been uploaded as a workflow artifact"
+          echo "💡 Download it from the 'Artifacts' tab in this workflow run"
