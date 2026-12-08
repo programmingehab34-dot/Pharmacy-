@@ -62,28 +62,102 @@ jobs:
       - name: Build universal release APK
         run: flutter build apk --release
 
-      - name: List built APKs
+      - name: Convert signing key to JKS
+        run: |
+          keytool -importkeystore -noprompt \
+            -srckeystore signing/alola-release.p12 -srcstoretype PKCS12 \
+            -srcstorepass alola123 \
+            -destkeystore /tmp/alola-release.jks -deststoretype JKS \
+            -deststorepass alola123 -destkeypass alola123 -destalias alola
+
+      - name: Verify, align and re-sign APKs
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_HOME:-}" ]; then
+            export ANDROID_HOME="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          fi
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          echo "Using Android build-tools: $BT"
+          "$BT/aapt" version || true
+          cd build/app/outputs/flutter-apk
+          for f in *.apk; do
+            echo "================ $f ================"
+            cp "$f" "/tmp/orig-$f"
+            "$BT/zipalign" -f -p 4 "/tmp/orig-$f" "/tmp/aligned-$f"
+            "$BT/apksigner" sign \
+              --ks /tmp/alola-release.jks \
+              --ks-key-alias alola \
+              --ks-pass pass:alola123 \
+              --key-pass pass:alola123 \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --v4-signing-enabled false \
+              --out "$f" "/tmp/aligned-$f"
+            "$BT/apksigner" verify --verbose --print-certs "$f"
+            unzip -t "$f" > /dev/null
+            "$BT/aapt" dump badging "$f" | grep -E "^(package|application-label|launchable-activity|sdkVersion|targetSdkVersion|native-code)" || true
+            sha256sum "$f" | tee "$f.sha256"
+          done
+          cd -
+
+      - name: List signed APKs
         run: ls -lh build/app/outputs/flutter-apk/
 
-      - name: Upload APK artifacts
+      - name: Upload signed APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: al_ola_pharmacy-release-apks
-          path: build/app/outputs/flutter-apk/*.apk
+          name: al_ola_pharmacy-signed-release-apks
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/flutter-apk/*.sha256
           if-no-files-found: error
+
+      - name: Publish download branch for fast CDN
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/downloads && mkdir -p /tmp/downloads
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk /tmp/downloads/AlOla-Pharmacy-arm64.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk /tmp/downloads/AlOla-Pharmacy-armeabi-v7a.apk
+          cd /tmp/downloads
+          sha256sum AlOla-*.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          git init -q
+          git checkout -q -b downloads
+          git add .
+          git -c user.name="github-actions" -c user.email="github-actions@github.com" commit -q -m "release ${GITHUB_SHA}"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" downloads
+
+      - name: Prepare release notes
+        run: |
+          {
+            echo "نسخة موقّعة ومُتحقَّق منها من تطبيق العلا فارما."
+            echo
+            echo "**روابط سريعة (CDN):**"
+            echo "- [الهواتف الحديثة arm64](https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@downloads/AlOla-Pharmacy-arm64.apk)"
+            echo "- [الهواتف القديمة armeabi-v7a](https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@downloads/AlOla-Pharmacy-armeabi-v7a.apk)"
+            echo "- [نسخة احتياطية من GitHub](https://github.com/${GITHUB_REPOSITORY}/raw/downloads/AlOla-Pharmacy-arm64.apk)"
+            echo
+            echo "**طريقة التثبيت:** نزّل ملف arm64 أولاً. إن ظهر تحذير المصدر غير المعروف اختر السماح ثم تثبيت."
+            echo
+            echo "**البصمات SHA-256:**"
+            echo '```'
+            cat /tmp/downloads/SHA256SUMS.txt
+            echo '```'
+            echo
+            echo "Commit: ${GITHUB_SHA}"
+          } > /tmp/release-notes.md
+          cat /tmp/release-notes.md
 
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-build
           name: العلا فارما - أحدث نسخة
-          body: |
-            أحدث نسخة جاهزة من تطبيق العلا فارما.
-
-            **طريقة التثبيت:** نزّل ملف `app-arm64-v8a-release.apk` لهاتف أندرويد حديث (معظم الهواتف)، أو `app-release.apk` إذا لم يعمل الملف الأول.
-
-            Commit: ${{ github.sha }}
-          files: build/app/outputs/flutter-apk/*.apk
+          body_path: /tmp/release-notes.md
+          files: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/flutter-apk/*.sha256
           make_latest: true
           overwrite_files: true
         env:
