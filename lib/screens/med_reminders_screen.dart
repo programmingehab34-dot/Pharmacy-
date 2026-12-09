@@ -136,10 +136,14 @@ class MedRemindersScreen extends StatelessWidget {
       builder: (_) => _ReminderFormSheet(userId: user.id ?? 0),
     );
     if (reminder == null || !context.mounted) return;
-    await state.addReminder(reminder);
+    final ok = await state.addReminder(reminder);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تمت إضافة التذكير بنجاح')),
+      SnackBar(
+        content: Text(ok
+            ? 'تمت إضافة التذكير بنجاح'
+            : (state.lastError ?? 'تعذر حفظ التذكير، حاول مرة أخرى')),
+      ),
     );
   }
 }
@@ -214,12 +218,16 @@ class _ReminderCard extends StatelessWidget {
                     child: FilledButton(
                       onPressed: reminder.active
                           ? () async {
-                              await state.markReminderTaken(reminder);
+                              final ok =
+                                  await state.markReminderTaken(reminder);
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
-                                    content: Text(
-                                        'تم تسجيل تناول ${reminder.medicine}')),
+                                  content: Text(ok
+                                      ? 'تم تسجيل تناول ${reminder.medicine}'
+                                      : (state.lastError ??
+                                          'تعذر تسجيل التناول، حاول مرة أخرى')),
+                                ),
                               );
                             }
                           : null,

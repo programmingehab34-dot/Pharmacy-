@@ -309,8 +309,15 @@ class _AdminOrderCard extends StatelessWidget {
     final next = _nextStatus(order.status);
     if (next == null) return;
     final state = context.read<AppState>();
-    await state.updateOrderStatus(order.id!, next);
+    final ok = await state.updateOrderStatus(order.id!, next);
     if (!context.mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(state.lastError ?? 'تعذر تحديث الطلب، حاول مرة أخرى')),
+      );
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
           content: Text(
@@ -340,8 +347,15 @@ class _AdminOrderCard extends StatelessWidget {
     );
     if (confirmed != true) return;
     final state = context.read<AppState>();
-    await state.updateOrderStatus(order.id!, 'cancelled');
+    final ok = await state.updateOrderStatus(order.id!, 'cancelled');
     if (!context.mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(state.lastError ?? 'تعذر إلغاء الطلب، حاول مرة أخرى')),
+      );
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('تم إلغاء الطلب #${order.id}')),
     );

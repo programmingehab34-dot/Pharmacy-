@@ -298,8 +298,14 @@ class AppState extends ChangeNotifier {
   Future<bool> addToCart(Product product, {int quantity = 1}) async {
     final repo = _repo;
     final current = user;
-    if (repo == null || current == null || current.id == null) return false;
-    if (!product.inStock || product.id == null) return false;
+    if (repo == null || current == null || current.id == null) {
+      lastError = 'يجب تسجيل الدخول أولاً';
+      return false;
+    }
+    if (!product.inStock || product.id == null) {
+      lastError = 'هذا المنتج غير متوفر حالياً';
+      return false;
+    }
 
     try {
       await repo.addToCart(current.id!, product.id!, quantity: quantity);
@@ -479,16 +485,18 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  Future<void> updateOrderStatus(int orderId, String status) async {
+  Future<bool> updateOrderStatus(int orderId, String status) async {
     final repo = _repo;
-    if (repo == null) return;
+    if (repo == null) return false;
     try {
       await repo.updateOrderStatus(orderId, status);
       if (user != null) orders = await repo.getOrders(user!.id!);
       notifyListeners();
+      return true;
     } catch (error) {
       lastError = _friendlyError(error);
       notifyListeners();
+      return false;
     }
   }
 
@@ -505,22 +513,24 @@ class AppState extends ChangeNotifier {
 
   // ----------------------------------------------------------- reminders
 
-  Future<void> addReminder(Reminder reminder) async {
+  Future<bool> addReminder(Reminder reminder) async {
     final repo = _repo;
-    if (repo == null) return;
+    if (repo == null) return false;
     try {
       await repo.insertReminder(reminder);
       reminders = await repo.getReminders(reminder.userId);
       notifyListeners();
+      return true;
     } catch (error) {
       lastError = _friendlyError(error);
       notifyListeners();
+      return false;
     }
   }
 
-  Future<void> toggleReminder(Reminder reminder, bool active) async {
+  Future<bool> toggleReminder(Reminder reminder, bool active) async {
     final repo = _repo;
-    if (repo == null) return;
+    if (repo == null) return false;
     try {
       await repo.updateReminder(Reminder(
         id: reminder.id,
@@ -534,15 +544,17 @@ class AppState extends ChangeNotifier {
       ));
       reminders = await repo.getReminders(reminder.userId);
       notifyListeners();
+      return true;
     } catch (error) {
       lastError = _friendlyError(error);
       notifyListeners();
+      return false;
     }
   }
 
-  Future<void> markReminderTaken(Reminder reminder) async {
+  Future<bool> markReminderTaken(Reminder reminder) async {
     final repo = _repo;
-    if (repo == null) return;
+    if (repo == null) return false;
     try {
       await repo.updateReminder(Reminder(
         id: reminder.id,
@@ -556,9 +568,11 @@ class AppState extends ChangeNotifier {
       ));
       reminders = await repo.getReminders(reminder.userId);
       notifyListeners();
+      return true;
     } catch (error) {
       lastError = _friendlyError(error);
       notifyListeners();
+      return false;
     }
   }
 
@@ -677,16 +691,18 @@ class AppState extends ChangeNotifier {
 
   // ----------------------------------------------------------- admin
 
-  Future<void> updateProductStock(Product product, int stock) async {
+  Future<bool> updateProductStock(Product product, int stock) async {
     final repo = _repo;
-    if (repo == null || product.id == null) return;
+    if (repo == null || product.id == null) return false;
     try {
       await repo.updateStock(product.id!, stock);
       products = await repo.getProducts();
       notifyListeners();
+      return true;
     } catch (error) {
       lastError = _friendlyError(error);
       notifyListeners();
+      return false;
     }
   }
 

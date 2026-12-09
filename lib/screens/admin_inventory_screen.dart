@@ -277,10 +277,14 @@ class _InventoryTile extends StatelessWidget {
     );
     controller.dispose();
     if (result == null) return;
-    await state.updateProductStock(product, result < 0 ? 0 : result);
+    final ok = await state.updateProductStock(product, result < 0 ? 0 : result);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('تم تحديث مخزون ${product.name}')),
+      SnackBar(
+        content: Text(ok
+            ? 'تم تحديث مخزون ${product.name}'
+            : (state.lastError ?? 'تعذر تحديث المخزون، حاول مرة أخرى')),
+      ),
     );
   }
 }

@@ -51,7 +51,7 @@ Future<void> main() async {
     try {
       await Supabase.initialize(
         url: SupabaseConfig.url,
-        anonKey: SupabaseConfig.anonKey,
+        publishableKey: SupabaseConfig.anonKey,
       );
       SupabaseConfig.initialized = true;
     } catch (error) {

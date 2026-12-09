@@ -280,9 +280,12 @@ class HomeScreen extends StatelessWidget {
     final state = context.read<AppState>();
     final ok = await state.addToCart(product);
     if (!context.mounted) return;
-    if (!ok && !product.inStock) {
+    if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('هذا المنتج غير متوفر حالياً')),
+        SnackBar(
+          content: Text(
+              state.lastError ?? 'تعذر إضافة المنتج إلى السلة، حاول مرة أخرى'),
+        ),
       );
       return;
     }

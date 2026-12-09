@@ -332,7 +332,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (!context.mounted) return;
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('هذا المنتج غير متوفر حالياً')),
+        SnackBar(
+          content: Text(
+              state.lastError ?? 'تعذر إضافة المنتج إلى السلة، حاول مرة أخرى'),
+        ),
       );
       return;
     }

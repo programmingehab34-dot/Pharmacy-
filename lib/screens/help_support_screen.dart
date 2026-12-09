@@ -138,41 +138,6 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          const SectionHeader(title: 'تواصل سريع'),
-          Row(
-            children: [
-              Expanded(
-                child: _ContactTile(
-                  icon: Icons.call_outlined,
-                  title: 'اتصال هاتفي',
-                  subtitle: '920001234',
-                  color: AppColors.primary,
-                  onTap: () => _toast('جاري الاتصال بالدعم...'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ContactTile(
-                  icon: Icons.chat_outlined,
-                  title: 'واتساب',
-                  subtitle: '0554829103',
-                  color: AppColors.success,
-                  onTap: () => _toast('جاري فتح واتساب...'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _ContactTile(
-                  icon: Icons.mail_outline_rounded,
-                  title: 'بريد',
-                  subtitle: 'care@alola.com',
-                  color: AppColors.coral,
-                  onTap: () => _toast('care@alola.com'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
           const SectionHeader(title: 'الأسئلة الشائعة'),
           AppCard(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
@@ -293,53 +258,6 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
     }
     _message.clear();
     _toast('تم إرسال رسالتك، وسنرد عليك خلال 24 ساعة');
-  }
-}
-
-class _ContactTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _ContactTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 8),
-      child: Column(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Icon(icon, color: color, size: 20),
-          ),
-          const SizedBox(height: 7),
-          Text(title,
-              style: const TextStyle(
-                  fontSize: 11.5, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 1),
-          Text(subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                  fontSize: 8.5, color: AppColors.grayLight)),
-        ],
-      ),
-    );
   }
 }
 

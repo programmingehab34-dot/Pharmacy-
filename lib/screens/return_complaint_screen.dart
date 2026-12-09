@@ -17,7 +17,6 @@ class _ReturnComplaintScreenState extends State<ReturnComplaintScreen> {
   final _details = TextEditingController();
   String _type = 'إرجاع منتج';
   int? _orderId;
-  bool _attached = false;
   bool _sending = false;
 
   static const _types = [
@@ -120,59 +119,6 @@ class _ReturnComplaintScreenState extends State<ReturnComplaintScreen> {
                   'اشرح لنا المشكلة بالتفصيل: اسم المنتج، سبب الإرجاع، حالة العبوة...',
             ),
           ),
-          const SizedBox(height: 14),
-          InkWell(
-            onTap: () {
-              setState(() => _attached = true);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('تم إرفاق صورة توضيحية')),
-              );
-            },
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: _attached ? AppColors.successSoft : Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                    color: _attached
-                        ? AppColors.success
-                        : AppColors.line),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    _attached
-                        ? Icons.check_circle_rounded
-                        : Icons.add_photo_alternate_outlined,
-                    color:
-                        _attached ? AppColors.success : AppColors.primary,
-                    size: 22,
-                  ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: Text(
-                      _attached
-                          ? 'تم إرفاق صورة المنتج'
-                          : 'إرفاق صورة للمنتج أو الفاتورة (اختياري)',
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: _attached
-                              ? AppColors.success
-                              : AppColors.ink),
-                    ),
-                  ),
-                  if (_attached)
-                    TextButton(
-                      onPressed: () => setState(() => _attached = false),
-                      child: const Text('إزالة',
-                          style: TextStyle(fontSize: 10.5)),
-                    ),
-                ],
-              ),
-            ),
-          ),
           const SizedBox(height: 20),
           PrimaryButton(
             label: 'إرسال الطلب',
@@ -183,7 +129,7 @@ class _ReturnComplaintScreenState extends State<ReturnComplaintScreen> {
           const SizedBox(height: 10),
           const Center(
             child: Text(
-              'يمكنك أيضاً التواصل مباشرة على 920001234',
+              'يمكنك متابعة طلبك أو شكواك من قسم الطلبات، أو إرسال رسالة لنا من شاشة الدعم.',
               style: TextStyle(fontSize: 10.5, color: AppColors.grayLight),
             ),
           ),
@@ -201,9 +147,24 @@ class _ReturnComplaintScreenState extends State<ReturnComplaintScreen> {
       return;
     }
     setState(() => _sending = true);
-    await Future.delayed(const Duration(milliseconds: 700));
+    final state = context.read<AppState>();
+    final linkedOrder =
+        _orderId ?? (orders.isEmpty ? null : orders.first.id);
+    final ok = await state.submitSupportTicket(
+      subject: '$_type${linkedOrder == null ? '' : ' • طلب #$linkedOrder'}',
+      message: _details.text.trim(),
+    );
     if (!mounted) return;
     setState(() => _sending = false);
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content:
+              Text(state.lastError ?? 'تعذر إرسال الطلب، حاول مرة أخرى'),
+        ),
+      );
+      return;
+    }
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
