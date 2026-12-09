@@ -60,6 +60,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<AppState>().settings;
+
     return Scaffold(
       appBar: AppBar(title: const Text('المساعدة والدعم')),
       body: ListView(
@@ -84,8 +86,11 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                         fontSize: 18,
                         fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                const Text('فريق العلا فارما متاح لخدمتك كل يوم من 8 صباحاً حتى 11 مساءً.',
-                    style: TextStyle(
+                Text(
+                    settings.supportHours.isNotEmpty
+                        ? 'فريق العلا فارما متاح لخدمتك ${settings.supportHours}.'
+                        : 'فريق العلا فارما متاح لخدمتك كل يوم من 8 صباحاً حتى 11 مساءً.',
+                    style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 11.5,
                         height: 1.6)),
@@ -198,29 +203,51 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           AppCard(
             color: AppColors.ice,
             border: const BorderSide(color: AppColors.iceDeep),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.location_on_outlined,
+                const Icon(Icons.location_on_outlined,
                     size: 19, color: AppColors.primary),
-                SizedBox(width: 8),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('فرعنا الرئيسي',
+                      const Text('فرعنا الرئيسي',
                           style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
                               color: AppColors.primaryDark)),
-                      SizedBox(height: 3),
+                      const SizedBox(height: 3),
                       Text(
-                        'صنعاء - شارع حدة - أمام مستشفى السعودي الألماني\nالسبت إلى الخميس: 8:00 ص - 11:00 م',
-                        style: TextStyle(
+                        settings.pharmacyAddress.isNotEmpty
+                            ? settings.pharmacyAddress
+                            : 'صنعاء - شارع حدة - أمام مستشفى السعودي الألماني',
+                        style: const TextStyle(
                             fontSize: 11,
                             height: 1.65,
                             color: AppColors.primary),
                       ),
+                      if (settings.supportHours.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          settings.supportHours,
+                          style: const TextStyle(
+                              fontSize: 11,
+                              height: 1.65,
+                              color: AppColors.primary),
+                        ),
+                      ],
+                      if (settings.pharmacyPhone.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          'هاتف: ${settings.pharmacyPhone}',
+                          style: const TextStyle(
+                              fontSize: 11,
+                              height: 1.65,
+                              color: AppColors.primary),
+                        ),
+                      ],
                     ],
                   ),
                 ),

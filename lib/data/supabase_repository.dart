@@ -103,6 +103,12 @@ class SupabaseRepository {
 
   // ---------------------------------------------------------- products
 
+  /// إعدادات المتجر العامة (رسوم التوصيل، حد التوصيل المجاني، بيانات الصيدلية).
+  Future<StoreSettings> getStoreSettings() async {
+    final rows = await client.from('app_settings').select();
+    return StoreSettings.fromRows(rows.map((row) => _map(row)).toList());
+  }
+
   Future<List<Product>> getProducts({String? category, String? query}) async {
     var builder = client.from('products').select().eq('active', true);
     if (category != null && category.isNotEmpty && category != 'الكل') {

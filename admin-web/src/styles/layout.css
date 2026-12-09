@@ -40,6 +40,22 @@
   flex: 1;
 }
 
+.nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-group + .nav-group {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+
+.nav-group .nav-section-label {
+  margin-top: 0;
+}
+
 .nav-section-label {
   display: block;
   font-size: 10px;

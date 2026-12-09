@@ -8,6 +8,12 @@ import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ProductsPage } from './pages/ProductsPage';
 import { OrdersPage } from './pages/OrdersPage';
+import { ConsultationsPage } from './pages/ConsultationsPage';
+import { PrescriptionsPage } from './pages/PrescriptionsPage';
+import { SupportPage } from './pages/SupportPage';
+import { CustomersPage } from './pages/CustomersPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
 const queryClient = new QueryClient({
@@ -34,6 +40,18 @@ export default function App() {
                   <Route index element={<DashboardPage />} />
                   <Route path="orders" element={<OrdersPage />} />
                   <Route path="products" element={<ProductsPage />} />
+                  <Route
+                    path="consultations"
+                    element={<ConsultationsPage />}
+                  />
+                  <Route
+                    path="prescriptions"
+                    element={<PrescriptionsPage />}
+                  />
+                  <Route path="support" element={<SupportPage />} />
+                  <Route path="customers" element={<CustomersPage />} />
+                  <Route path="reports" element={<ReportsPage />} />
+                  <Route path="settings" element={<SettingsPage />} />
                 </Route>
               </Route>
 

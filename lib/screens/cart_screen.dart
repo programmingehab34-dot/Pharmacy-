@@ -15,6 +15,10 @@ class CartScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final freeThreshold = state.freeDeliveryThreshold;
+    final showFreeDeliveryHint = freeThreshold > 0 &&
+        state.deliveryFee > 0 &&
+        state.cartSubtotal < freeThreshold;
 
     return Scaffold(
       appBar: AppBar(
@@ -45,7 +49,7 @@ class CartScreen extends StatelessWidget {
           : ListView(
               padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
               children: [
-                if (state.cartSubtotal < 10000)
+                if (showFreeDeliveryHint)
                   Container(
                     margin: const EdgeInsets.only(bottom: 14),
                     padding: const EdgeInsets.all(12),
@@ -61,7 +65,7 @@ class CartScreen extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'أضف بقيمة ${formatMoney(10000 - state.cartSubtotal)} للحصول على توصيل مجاني',
+                            'أضف بقيمة ${formatMoney(freeThreshold - state.cartSubtotal)} للحصول على توصيل مجاني',
                             style: const TextStyle(
                                 fontSize: 11.5, color: AppColors.warning),
                           ),

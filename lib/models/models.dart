@@ -331,6 +331,56 @@ class Order {
       );
 }
 
+/// إعدادات المتجر القادمة من جدول app_settings.
+/// القيم الافتراضية تطابق ما كان مثبتاً في التطبيق قبل المرحلة الثانية.
+class StoreSettings {
+  final double deliveryFee;
+  final double freeDeliveryThreshold;
+  final String currency;
+  final String pharmacyPhone;
+  final String pharmacyAddress;
+  final String supportHours;
+
+  const StoreSettings({
+    this.deliveryFee = 1000,
+    this.freeDeliveryThreshold = 10000,
+    this.currency = 'YER',
+    this.pharmacyPhone = '',
+    this.pharmacyAddress = '',
+    this.supportHours = '',
+  });
+
+  factory StoreSettings.fromRows(List<Map<String, dynamic>> rows) {
+    final values = <String, dynamic>{};
+    for (final row in rows) {
+      final key = _asString(row['key']);
+      if (key.isNotEmpty) values[key] = row['value'];
+    }
+
+    double number(String key, double fallback) {
+      final value = values[key];
+      if (value is num) return value.toDouble();
+      if (value is String) return double.tryParse(value) ?? fallback;
+      return fallback;
+    }
+
+    String text(String key, String fallback) {
+      final value = values[key];
+      if (value == null) return fallback;
+      return value.toString();
+    }
+
+    return StoreSettings(
+      deliveryFee: number('delivery_fee', 1000),
+      freeDeliveryThreshold: number('free_delivery_threshold', 10000),
+      currency: text('currency', 'YER'),
+      pharmacyPhone: text('pharmacy_phone', ''),
+      pharmacyAddress: text('pharmacy_address', ''),
+      supportHours: text('support_hours', ''),
+    );
+  }
+}
+
 class Reminder {
   final int? id;
   final int userId;

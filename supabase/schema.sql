@@ -436,6 +436,8 @@ declare
   v_address_text text;
   v_subtotal numeric(12, 2) := 0;
   v_delivery numeric(12, 2);
+  v_delivery_fee numeric(12, 2) := 1000;
+  v_free_threshold numeric(12, 2) := 10000;
   v_total numeric(12, 2);
   v_item record;
 begin
@@ -458,6 +460,39 @@ begin
     raise exception 'EMPTY_CART';
   end if;
 
+  -- رسوم التوصيل من إعدادات المتجر (قيمة رقمية فقط)
+  select coalesce(
+           (
+             select case
+                      when s.value #>> '{}' ~ '^[0-9]+(\.[0-9]+)?$'
+                        then (s.value #>> '{}')::numeric
+                      else null
+                    end
+               from public.app_settings s
+              where s.key = 'delivery_fee'
+           ),
+           1000
+         )
+    into v_delivery_fee;
+
+  -- حد التوصيل المجاني من إعدادات المتجر (قيمة رقمية فقط)
+  select coalesce(
+           (
+             select case
+                      when s.value #>> '{}' ~ '^[0-9]+(\.[0-9]+)?$'
+                        then (s.value #>> '{}')::numeric
+                      else null
+                    end
+               from public.app_settings s
+              where s.key = 'free_delivery_threshold'
+           ),
+           10000
+         )
+    into v_free_threshold;
+
+  v_delivery_fee := greatest(coalesce(v_delivery_fee, 1000), 0);
+  v_free_threshold := greatest(coalesce(v_free_threshold, 10000), 0);
+
   for v_item in
     select p.id, p.name, p.price, p.stock, ci.quantity
       from public.cart_items ci
@@ -471,7 +506,11 @@ begin
     v_subtotal := v_subtotal + (v_item.price * v_item.quantity);
   end loop;
 
-  v_delivery := case when v_subtotal >= 10000 then 0 else 1000 end;
+  v_delivery := case
+                  when v_free_threshold > 0 and v_subtotal >= v_free_threshold
+                    then 0
+                  else v_delivery_fee
+                end;
   v_total := v_subtotal + v_delivery;
 
   insert into public.orders

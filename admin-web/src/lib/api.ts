@@ -1,15 +1,29 @@
 import { supabase, isPermissionError } from './supabase';
 import { addDays, isSameDay, startOfDay } from './format';
-import { LOW_STOCK_THRESHOLD } from './constants';
+import { LOW_STOCK_THRESHOLD, PRESCRIPTION_NOTIFICATIONS } from './constants';
 import type {
+  Consultation,
+  ConsultationMessage,
+  ConsultationStatus,
+  CustomerAddress,
+  CustomerDetails,
+  CustomerOrder,
+  CustomerStats,
+  CustomerSummary,
   DashboardData,
   DashboardOrder,
   LowStockProduct,
   Order,
   OrderStatus,
+  Prescription,
+  PrescriptionStatus,
   Product,
   ProductInput,
   Profile,
+  ReportOrder,
+  StoreSettings,
+  SupportTicket,
+  TicketStatus,
 } from './types';
 
 function fail(error: { message: string } | null, fallback: string): never {
@@ -287,6 +301,463 @@ export async function deleteOrder(id: number): Promise<void> {
     throw new Error(
       'لم يتم حذف الطلب. تأكد أن الطلب ملغي، وأن سياسة الحذف في supabase/admin_web.sql مطبّقة.',
     );
+  }
+}
+
+/* ============================================================
+   Phase 2 — consultations
+   ============================================================ */
+
+export async function fetchConsultations(): Promise<Consultation[]> {
+  const { data, error } = await supabase
+    .from('consultations')
+    .select(
+      '*,customer:profiles!consultations_user_id_fkey(name,email,phone)',
+    )
+    .order('created_at', { ascending: false });
+
+  if (error) fail(error, 'تعذّر تحميل الاستشارات.');
+  return (data ?? []) as unknown as Consultation[];
+}
+
+export async function fetchConsultationMessages(
+  consultationId: number,
+): Promise<ConsultationMessage[]> {
+  const { data, error } = await supabase
+    .from('consultation_messages')
+    .select('*')
+    .eq('consultation_id', consultationId)
+    .order('created_at', { ascending: true });
+
+  if (error) fail(error, 'تعذّر تحميل رسائل الاستشارة.');
+  return (data ?? []) as ConsultationMessage[];
+}
+
+export async function sendConsultationMessage(
+  consultationId: number,
+  body: string,
+): Promise<void> {
+  const { error } = await supabase.from('consultation_messages').insert({
+    consultation_id: consultationId,
+    sender: 'pharmacist',
+    body: body.trim(),
+  });
+
+  if (error) fail(error, 'تعذّر إرسال الرد.');
+}
+
+export async function updateConsultationStatus(
+  id: number,
+  status: ConsultationStatus,
+): Promise<void> {
+  const { error } = await supabase
+    .from('consultations')
+    .update({ status })
+    .eq('id', id);
+
+  if (error) fail(error, 'تعذّر تحديث حالة الاستشارة.');
+}
+
+/* ============================================================
+   Phase 2 — prescriptions
+   ============================================================ */
+
+export async function fetchPrescriptions(): Promise<Prescription[]> {
+  const { data, error } = await supabase
+    .from('prescriptions')
+    .select(
+      '*,customer:profiles!prescriptions_user_id_fkey(name,email,phone)',
+    )
+    .order('created_at', { ascending: false });
+
+  if (error) fail(error, 'تعذّر تحميل الوصفات الطبية.');
+  return (data ?? []) as unknown as Prescription[];
+}
+
+export async function createPrescriptionImageUrl(
+  path: string,
+): Promise<string> {
+  const { data, error } = await supabase.storage
+    .from('prescriptions')
+    .createSignedUrl(path, 60 * 60);
+
+  if (error) fail(error, 'تعذّر تحميل صورة الوصفة.');
+  return data.signedUrl;
+}
+
+export interface PrescriptionStatusResult {
+  notified: boolean;
+  warning?: string;
+}
+
+export async function updatePrescriptionStatus(
+  prescription: Prescription,
+  status: PrescriptionStatus,
+): Promise<PrescriptionStatusResult> {
+  const { error } = await supabase
+    .from('prescriptions')
+    .update({ status })
+    .eq('id', prescription.id);
+
+  if (error) fail(error, 'تعذّر تحديث حالة الوصفة.');
+
+  const notification = PRESCRIPTION_NOTIFICATIONS[status];
+  try {
+    await notifyCustomer(
+      prescription.user_id,
+      notification.title,
+      notification.body,
+    );
+    return { notified: true };
+  } catch (notifyError) {
+    return {
+      notified: false,
+      warning:
+        notifyError instanceof Error
+          ? notifyError.message
+          : 'تم تحديث الحالة لكن تعذّر إرسال الإشعار للعميل.',
+    };
+  }
+}
+
+/* ============================================================
+   Phase 2 — support tickets
+   ============================================================ */
+
+export async function fetchSupportTickets(): Promise<SupportTicket[]> {
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .select(
+      '*,customer:profiles!support_tickets_user_id_fkey(name,email,phone)',
+    )
+    .order('created_at', { ascending: false });
+
+  if (error) fail(error, 'تعذّر تحميل تذاكر الدعم.');
+  return (data ?? []) as unknown as SupportTicket[];
+}
+
+export async function updateSupportTicketStatus(
+  id: number,
+  status: TicketStatus,
+): Promise<void> {
+  const { error } = await supabase
+    .from('support_tickets')
+    .update({ status })
+    .eq('id', id);
+
+  if (error) fail(error, 'تعذّر تحديث حالة التذكرة.');
+}
+
+export async function replyToSupportTicket(
+  ticket: SupportTicket,
+  reply: string,
+): Promise<void> {
+  const body = reply.trim();
+  if (!body) throw new Error('اكتب نص الرد أولاً.');
+
+  await notifyCustomer(
+    ticket.user_id,
+    `رد على تذكرتك: ${ticket.subject}`,
+    body,
+  );
+
+  if (ticket.status === 'open') {
+    await updateSupportTicketStatus(ticket.id, 'in_progress');
+  }
+}
+
+/**
+ * Sends an in-app notification to a customer.
+ * The Flutter notifications screen reads these rows directly, so a support
+ * reply or prescription decision reaches the customer without push services.
+ */
+export async function notifyCustomer(
+  userId: number,
+  title: string,
+  body: string,
+): Promise<void> {
+  const { error } = await supabase.from('notifications').insert({
+    user_id: userId,
+    title,
+    body,
+  });
+
+  if (error) {
+    if (isPermissionError(error)) {
+      throw new Error(
+        'تعذّر إرسال الإشعار للعميل. شغّل ملف supabase/phase2.sql في محرر SQL داخل Supabase ثم أعد المحاولة.',
+      );
+    }
+    fail(error, 'تعذّر إرسال الإشعار للعميل.');
+  }
+}
+
+/* ============================================================
+   Phase 2 — customers
+   ============================================================ */
+
+interface PagedResult {
+  data: unknown;
+  error: { message: string } | null;
+}
+
+async function fetchAllPages<T>(
+  load: (from: number, to: number) => PromiseLike<PagedResult>,
+  fallback: string,
+): Promise<T[]> {
+  const pageSize = 1000;
+  const rows: T[] = [];
+
+  for (let from = 0; from < 20_000; from += pageSize) {
+    const { data, error } = await load(from, from + pageSize - 1);
+    if (error) fail(error, fallback);
+    const batch = (data ?? []) as T[];
+    rows.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+
+  return rows;
+}
+
+interface RawCustomerOrder {
+  user_id: number;
+  status: OrderStatus;
+  total: number;
+  created_at: string;
+}
+
+function statsFromOrders(orders: RawCustomerOrder[]): CustomerStats {
+  let deliveredCount = 0;
+  let cancelledCount = 0;
+  let totalSpent = 0;
+
+  for (const order of orders) {
+    if (order.status === 'delivered') deliveredCount += 1;
+    if (order.status === 'cancelled') {
+      cancelledCount += 1;
+    } else {
+      totalSpent += Number(order.total) || 0;
+    }
+  }
+
+  return {
+    orderCount: orders.length,
+    deliveredCount,
+    cancelledCount,
+    totalSpent,
+    lastOrderAt: orders[0]?.created_at ?? null,
+  };
+}
+
+export async function fetchCustomers(): Promise<CustomerSummary[]> {
+  const [profiles, orders] = await Promise.all([
+    fetchAllPages<Profile>(
+      (from, to) =>
+        supabase
+          .from('profiles')
+          .select('*')
+          .eq('role', 'customer')
+          .order('created_at', { ascending: false })
+          .range(from, to),
+      'تعذّر تحميل العملاء.',
+    ),
+    fetchAllPages<RawCustomerOrder>(
+      (from, to) =>
+        supabase
+          .from('orders')
+          .select('user_id,status,total,created_at')
+          .order('created_at', { ascending: false })
+          .range(from, to),
+      'تعذّر تحميل طلبات العملاء.',
+    ),
+  ]);
+
+  const byUser = new Map<number, RawCustomerOrder[]>();
+  for (const order of orders) {
+    const list = byUser.get(order.user_id) ?? [];
+    list.push(order);
+    byUser.set(order.user_id, list);
+  }
+
+  return profiles.map((profile) => ({
+    ...profile,
+    ...statsFromOrders(byUser.get(profile.id) ?? []),
+  }));
+}
+
+export async function fetchCustomerDetails(
+  profileId: number,
+): Promise<CustomerDetails> {
+  const [profileRes, ordersRes, addressesRes] = await Promise.all([
+    supabase.from('profiles').select('*').eq('id', profileId).single(),
+    supabase
+      .from('orders')
+      .select(
+        'id,status,total,created_at,address_text,payment_method,order_items(name,price,quantity)',
+      )
+      .eq('user_id', profileId)
+      .order('created_at', { ascending: false })
+      .limit(50),
+    supabase
+      .from('addresses')
+      .select('*')
+      .eq('user_id', profileId)
+      .order('is_default', { ascending: false })
+      .order('created_at', { ascending: false }),
+  ]);
+
+  if (profileRes.error) fail(profileRes.error, 'تعذّر تحميل بيانات العميل.');
+  if (ordersRes.error) fail(ordersRes.error, 'تعذّر تحميل طلبات العميل.');
+  if (addressesRes.error) fail(addressesRes.error, 'تعذّر تحميل عناوين العميل.');
+
+  const orders = (ordersRes.data ?? []) as unknown as CustomerOrder[];
+  const stats = statsFromOrders(
+    orders.map((order) => ({
+      user_id: profileId,
+      status: order.status,
+      total: order.total,
+      created_at: order.created_at,
+    })),
+  );
+
+  return {
+    profile: profileRes.data as Profile,
+    orders,
+    addresses: (addressesRes.data ?? []) as CustomerAddress[],
+    stats,
+  };
+}
+
+/* ============================================================
+   Phase 2 — reports
+   ============================================================ */
+
+export async function fetchReportOrders(
+  from: Date,
+  to: Date,
+): Promise<ReportOrder[]> {
+  const end = new Date(to);
+  end.setHours(23, 59, 59, 999);
+
+  return fetchAllPages<ReportOrder>(
+    (offset, limit) =>
+      supabase
+        .from('orders')
+        .select(
+          'id,user_id,status,subtotal,delivery_fee,total,created_at,customer:profiles!orders_user_id_fkey(name,email),order_items(name,price,quantity)',
+        )
+        .gte('created_at', from.toISOString())
+        .lte('created_at', end.toISOString())
+        .order('created_at', { ascending: true })
+        .range(offset, limit),
+    'تعذّر تحميل تقارير الطلبات.',
+  );
+}
+
+/* ============================================================
+   Phase 2 — store settings
+   ============================================================ */
+
+type SettingsRow = {
+  key: string;
+  value: unknown;
+  updated_at: string | null;
+};
+
+function numericSetting(
+  values: Map<string, unknown>,
+  key: string,
+  fallback: number,
+): number {
+  const raw = values.get(key);
+  const value = typeof raw === 'number' ? raw : Number(raw);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function textSetting(
+  values: Map<string, unknown>,
+  key: string,
+  fallback: string,
+): string {
+  const raw = values.get(key);
+  if (typeof raw === 'string') return raw;
+  if (raw === null || raw === undefined) return fallback;
+  return String(raw);
+}
+
+export async function fetchStoreSettings(): Promise<StoreSettings> {
+  const { data, error } = await supabase
+    .from('app_settings')
+    .select('key,value,updated_at');
+
+  if (error) fail(error, 'تعذّر تحميل إعدادات المتجر.');
+
+  const rows = (data ?? []) as SettingsRow[];
+  const values = new Map<string, unknown>();
+  let updatedAt: string | null = null;
+
+  for (const row of rows) {
+    values.set(row.key, row.value);
+    if (row.updated_at && (!updatedAt || row.updated_at > updatedAt)) {
+      updatedAt = row.updated_at;
+    }
+  }
+
+  return {
+    delivery_fee: numericSetting(values, 'delivery_fee', 1000),
+    free_delivery_threshold: numericSetting(
+      values,
+      'free_delivery_threshold',
+      10000,
+    ),
+    currency: textSetting(values, 'currency', 'YER'),
+    pharmacy_phone: textSetting(values, 'pharmacy_phone', ''),
+    pharmacy_address: textSetting(values, 'pharmacy_address', ''),
+    support_hours: textSetting(values, 'support_hours', ''),
+    updated_at: updatedAt,
+  };
+}
+
+export async function saveStoreSettings(
+  settings: Omit<StoreSettings, 'updated_at'>,
+): Promise<void> {
+  const now = new Date().toISOString();
+  const rows = [
+    { key: 'delivery_fee', value: settings.delivery_fee, updated_at: now },
+    {
+      key: 'free_delivery_threshold',
+      value: settings.free_delivery_threshold,
+      updated_at: now,
+    },
+    { key: 'currency', value: settings.currency, updated_at: now },
+    {
+      key: 'pharmacy_phone',
+      value: settings.pharmacy_phone,
+      updated_at: now,
+    },
+    {
+      key: 'pharmacy_address',
+      value: settings.pharmacy_address,
+      updated_at: now,
+    },
+    {
+      key: 'support_hours',
+      value: settings.support_hours,
+      updated_at: now,
+    },
+  ];
+
+  const { error } = await supabase
+    .from('app_settings')
+    .upsert(rows, { onConflict: 'key' });
+
+  if (error) {
+    if (isPermissionError(error)) {
+      throw new Error(
+        'ليس لديك صلاحية حفظ الإعدادات. تأكد أن حسابك مدير وأن سياسات app_settings مطبقة.',
+      );
+    }
+    fail(error, 'تعذّر حفظ إعدادات المتجر.');
   }
 }
 

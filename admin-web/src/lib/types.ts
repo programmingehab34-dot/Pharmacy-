@@ -107,3 +107,132 @@ export interface DashboardData {
   pendingOrders: number;
   salesSeries: Array<{ day: string; total: number; orders: number }>;
 }
+
+/* ============================================================
+   Phase 2 — consultations, prescriptions, support, customers,
+   reports and store settings.
+   ============================================================ */
+
+export type ConsultationStatus =
+  | 'pending'
+  | 'accepted'
+  | 'completed'
+  | 'cancelled';
+
+export interface Consultation {
+  id: number;
+  user_id: number;
+  pharmacist_name: string;
+  topic: string;
+  notes: string;
+  scheduled_at: string | null;
+  status: ConsultationStatus;
+  created_at: string;
+  customer: Customer | null;
+}
+
+export interface ConsultationMessage {
+  id: number;
+  consultation_id: number;
+  sender: 'user' | 'pharmacist';
+  body: string;
+  created_at: string;
+}
+
+export type PrescriptionStatus =
+  | 'pending'
+  | 'reviewing'
+  | 'approved'
+  | 'rejected'
+  | 'ready';
+
+export interface Prescription {
+  id: number;
+  user_id: number;
+  notes: string;
+  image_url: string | null;
+  image_path: string | null;
+  status: PrescriptionStatus;
+  created_at: string;
+  customer: Customer | null;
+}
+
+export type TicketStatus = 'open' | 'in_progress' | 'closed';
+
+export interface SupportTicket {
+  id: number;
+  user_id: number;
+  subject: string;
+  message: string;
+  status: TicketStatus;
+  created_at: string;
+  customer: Customer | null;
+}
+
+export interface CustomerStats {
+  orderCount: number;
+  deliveredCount: number;
+  cancelledCount: number;
+  totalSpent: number;
+  lastOrderAt: string | null;
+}
+
+export interface CustomerSummary extends Profile, CustomerStats {}
+
+export interface CustomerAddress {
+  id: number;
+  user_id: number;
+  label: string;
+  city: string;
+  district: string;
+  street: string;
+  building: string;
+  phone: string;
+  is_default: boolean;
+  created_at: string;
+}
+
+export interface CustomerOrder {
+  id: number;
+  status: OrderStatus;
+  total: number;
+  created_at: string;
+  address_text: string;
+  payment_method: PaymentMethod;
+  order_items: Array<Pick<OrderItem, 'name' | 'price' | 'quantity'>>;
+}
+
+export interface CustomerDetails {
+  profile: Profile;
+  orders: CustomerOrder[];
+  addresses: CustomerAddress[];
+  stats: CustomerStats;
+}
+
+export interface ReportOrderItem {
+  name: string;
+  price: number;
+  quantity: number;
+}
+
+export interface ReportOrder {
+  id: number;
+  user_id: number;
+  status: OrderStatus;
+  subtotal: number;
+  delivery_fee: number;
+  total: number;
+  created_at: string;
+  customer: Pick<Customer, 'name' | 'email'> | null;
+  order_items: ReportOrderItem[];
+}
+
+export interface StoreSettings {
+  delivery_fee: number;
+  free_delivery_threshold: number;
+  currency: string;
+  pharmacy_phone: string;
+  pharmacy_address: string;
+  support_hours: string;
+  updated_at: string | null;
+}

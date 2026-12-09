@@ -17,6 +17,7 @@ class AppState extends ChangeNotifier {
   List<AppNotification> notifications = [];
   List<PaymentCard> cards = [];
   Set<int> favoriteIds = {};
+  StoreSettings settings = const StoreSettings();
 
   bool loading = true;
   bool busy = false;
@@ -31,9 +32,13 @@ class AppState extends ChangeNotifier {
   double get cartSubtotal =>
       cart.fold(0.0, (sum, item) => sum + item.lineTotal);
 
+  double get freeDeliveryThreshold => settings.freeDeliveryThreshold;
+
   double get deliveryFee {
     if (cart.isEmpty) return 0;
-    return cartSubtotal >= 10000 ? 0 : 1000;
+    final threshold = settings.freeDeliveryThreshold;
+    if (threshold > 0 && cartSubtotal >= threshold) return 0;
+    return settings.deliveryFee;
   }
 
   double get cartTotal => cartSubtotal + deliveryFee;
@@ -83,6 +88,11 @@ class AppState extends ChangeNotifier {
       _repo = SupabaseRepository(Supabase.instance.client);
       user = await _repo!.restoreSession();
       products = await _repo!.getProducts();
+      try {
+        settings = await _repo!.getStoreSettings();
+      } catch (error) {
+        debugPrint('AppState settings error: $error');
+      }
       if (user != null) await _reloadUserData();
     } catch (error) {
       debugPrint('AppState init error: $error');
@@ -136,6 +146,11 @@ class AppState extends ChangeNotifier {
     if (repo == null) return;
     try {
       products = await repo.getProducts();
+      try {
+        settings = await repo.getStoreSettings();
+      } catch (error) {
+        debugPrint('AppState settings refresh error: $error');
+      }
       if (user != null) await _reloadUserData();
       lastError = null;
     } catch (error) {

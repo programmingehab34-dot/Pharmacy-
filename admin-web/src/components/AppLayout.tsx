@@ -19,19 +19,46 @@ import { useAuth } from '../auth/AuthProvider';
 import { BrandLockup } from './Brand';
 import { formatFullDate, initials } from '../lib/format';
 
-const PRIMARY_NAV = [
-  { to: '/', label: 'نظرة عامة', icon: LayoutDashboard, end: true },
-  { to: '/orders', label: 'الطلبات', icon: ShoppingBag, end: false },
-  { to: '/products', label: 'المنتجات', icon: Package, end: false },
-];
-
-const SOON_NAV = [
-  { label: 'الاستشارات', icon: MessageSquare },
-  { label: 'الوصفات الطبية', icon: FileText },
-  { label: 'تذاكر الدعم', icon: Headphones },
-  { label: 'العملاء', icon: Users },
-  { label: 'التقارير', icon: BarChart3 },
-  { label: 'الإعدادات', icon: Settings },
+const NAV_GROUPS = [
+  {
+    label: 'إدارة الصيدلية',
+    items: [
+      { to: '/', label: 'نظرة عامة', icon: LayoutDashboard, end: true },
+      { to: '/orders', label: 'الطلبات', icon: ShoppingBag, end: false },
+      { to: '/products', label: 'المنتجات', icon: Package, end: false },
+    ],
+  },
+  {
+    label: 'خدمة العملاء',
+    items: [
+      {
+        to: '/consultations',
+        label: 'الاستشارات',
+        icon: MessageSquare,
+        end: false,
+      },
+      {
+        to: '/prescriptions',
+        label: 'الوصفات الطبية',
+        icon: FileText,
+        end: false,
+      },
+      {
+        to: '/support',
+        label: 'تذاكر الدعم',
+        icon: Headphones,
+        end: false,
+      },
+      { to: '/customers', label: 'العملاء', icon: Users, end: false },
+    ],
+  },
+  {
+    label: 'التحليلات والإدارة',
+    items: [
+      { to: '/reports', label: 'التقارير', icon: BarChart3, end: false },
+      { to: '/settings', label: 'الإعدادات', icon: Settings, end: false },
+    ],
+  },
 ];
 
 const PAGE_META: Record<string, { title: string; subtitle: string }> = {
@@ -43,6 +70,30 @@ const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   '/products': {
     title: 'المنتجات والمخزون',
     subtitle: 'إدارة كتالوج المنتجات والكميات والأسعار',
+  },
+  '/consultations': {
+    title: 'الاستشارات',
+    subtitle: 'قبول الاستشارات والرد على العملاء',
+  },
+  '/prescriptions': {
+    title: 'الوصفات الطبية',
+    subtitle: 'مراجعة الوصفات واعتمادها وإشعار العملاء',
+  },
+  '/support': {
+    title: 'تذاكر الدعم',
+    subtitle: 'متابعة رسائل العملاء والرد عليها',
+  },
+  '/customers': {
+    title: 'العملاء',
+    subtitle: 'ملفات العملاء وطلباتهم وعناوينهم',
+  },
+  '/reports': {
+    title: 'التقارير',
+    subtitle: 'تحليل المبيعات والطلبات والأكثر مبيعاً',
+  },
+  '/settings': {
+    title: 'الإعدادات',
+    subtitle: 'رسوم التوصيل وبيانات الصيدلية',
   },
 };
 
@@ -82,24 +133,14 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
       </div>
 
       <nav className="sidebar-nav" aria-label="التنقل الرئيسي">
-        <span className="nav-section-label">إدارة الصيدلية</span>
-        {PRIMARY_NAV.map((item) => (
-          <SidebarLink key={item.to} {...item} onClick={onNavigate} />
+        {NAV_GROUPS.map((group) => (
+          <div key={group.label} className="nav-group">
+            <span className="nav-section-label">{group.label}</span>
+            {group.items.map((item) => (
+              <SidebarLink key={item.to} {...item} onClick={onNavigate} />
+            ))}
+          </div>
         ))}
-
-        <span className="nav-section-label soon-label">
-          قادم في المراحل التالية
-        </span>
-        {SOON_NAV.map((item) => {
-          const Icon = item.icon;
-          return (
-            <span key={item.label} className="nav-link soon" aria-disabled>
-              <Icon size={19} />
-              <span>{item.label}</span>
-              <small>قريباً</small>
-            </span>
-          );
-        })}
       </nav>
 
       <div className="sidebar-footer">
@@ -118,7 +159,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           <LogOut size={16} />
           تسجيل الخروج
         </button>
-        <p className="sidebar-version">لوحة التحكم · المرحلة الأولى</p>
+        <p className="sidebar-version">لوحة التحكم · المرحلة الثانية</p>
       </div>
     </aside>
   );

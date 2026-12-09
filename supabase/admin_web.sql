@@ -38,7 +38,7 @@ create policy notifications_admin_all on public.notifications
 -- ------------------------------------------------------------
 -- 3) تحقق سريع من أن الحساب الإداري مفعّل
 -- ------------------------------------------------------------
-select id, full_name, email, role
+select id, name, email, role
 from public.profiles
 where role = 'admin'
 order by id;
