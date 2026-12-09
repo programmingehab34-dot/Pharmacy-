@@ -5,6 +5,8 @@ on:
     branches: [ main ]
     paths-ignore:
       - 'supabase/**'
+      - 'admin-web/**'
+      - '.github/workflows/admin-web.yml'
       - '**.md'
   workflow_dispatch:
 
