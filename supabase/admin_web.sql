@@ -15,7 +15,7 @@
 drop policy if exists orders_admin_delete on public.orders;
 create policy orders_admin_delete on public.orders
   for delete
-  using (public.is_admin());
+  using (public.is_admin() and status = 'cancelled');
 
 -- عناصر الطلب تُحذف تلقائياً عبر ON DELETE CASCADE،
 -- ونضيف سياسة مباشرة حتى لا تفشل بعض إعدادات PostgreSQL

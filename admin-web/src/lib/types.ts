@@ -98,6 +98,7 @@ export interface LowStockProduct {
 
 export interface DashboardData {
   orders: DashboardOrder[];
+  recentOrders: DashboardOrder[];
   products: LowStockProduct[];
   pendingConsultations: number;
   openTickets: number;

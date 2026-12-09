@@ -31,8 +31,14 @@ export async function fetchDashboard(): Promise<DashboardData> {
   const from = startOfDay(addDays(new Date(), -6));
   const today = startOfDay();
 
-  const [ordersRes, productsRes, consultsRes, ticketsRes, pendingRes] =
-    await Promise.all([
+  const [
+    ordersRes,
+    recentRes,
+    productsRes,
+    consultsRes,
+    ticketsRes,
+    pendingRes,
+  ] = await Promise.all([
       supabase
         .from('orders')
         .select(
@@ -40,6 +46,13 @@ export async function fetchDashboard(): Promise<DashboardData> {
         )
         .gte('created_at', from.toISOString())
         .order('created_at', { ascending: false }),
+      supabase
+        .from('orders')
+        .select(
+          'id,status,total,created_at,customer:profiles!orders_user_id_fkey(name,email)',
+        )
+        .order('created_at', { ascending: false })
+        .limit(6),
       supabase
         .from('products')
         .select('id,name,stock,category,active')
@@ -59,12 +72,14 @@ export async function fetchDashboard(): Promise<DashboardData> {
     ]);
 
   if (ordersRes.error) fail(ordersRes.error, 'تعذّر تحميل الطلبات.');
+  if (recentRes.error) fail(recentRes.error, 'تعذّر تحميل الطلبات الأخيرة.');
   if (productsRes.error) fail(productsRes.error, 'تعذّر تحميل المنتجات.');
   if (consultsRes.error) fail(consultsRes.error, 'تعذّر تحميل الاستشارات.');
   if (ticketsRes.error) fail(ticketsRes.error, 'تعذّر تحميل تذاكر الدعم.');
   if (pendingRes.error) fail(pendingRes.error, 'تعذّر تحميل الطلبات المعلقة.');
 
   const orders = (ordersRes.data ?? []) as unknown as DashboardOrder[];
+  const recentOrders = (recentRes.data ?? []) as unknown as DashboardOrder[];
   const products = (productsRes.data ?? []) as LowStockProduct[];
 
   const salesSeries = Array.from({ length: 7 }, (_, index) => {
@@ -97,6 +112,7 @@ export async function fetchDashboard(): Promise<DashboardData> {
 
   return {
     orders,
+    recentOrders,
     products,
     pendingConsultations: consultsRes.count ?? 0,
     openTickets: ticketsRes.count ?? 0,
@@ -252,7 +268,11 @@ export async function updateOrderStatus(
 }
 
 export async function deleteOrder(id: number): Promise<void> {
-  const { error } = await supabase.from('orders').delete().eq('id', id);
+  const { data, error } = await supabase
+    .from('orders')
+    .delete()
+    .eq('id', id)
+    .select('id');
 
   if (error) {
     if (isPermissionError(error)) {
@@ -261,6 +281,12 @@ export async function deleteOrder(id: number): Promise<void> {
       );
     }
     throw new Error(error.message || 'تعذّر حذف الطلب.');
+  }
+
+  if (!data || data.length === 0) {
+    throw new Error(
+      'لم يتم حذف الطلب. تأكد أن الطلب ملغي، وأن سياسة الحذف في supabase/admin_web.sql مطبّقة.',
+    );
   }
 }
 

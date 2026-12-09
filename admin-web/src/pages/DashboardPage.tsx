@@ -106,10 +106,11 @@ export function DashboardPage() {
     [data?.salesSeries],
   );
 
-  const lowStock = useMemo(
-    () => lowStockProducts(data?.products ?? []).slice(0, 5),
+  const allLowStock = useMemo(
+    () => lowStockProducts(data?.products ?? []),
     [data?.products],
   );
+  const lowStock = useMemo(() => allLowStock.slice(0, 5), [allLowStock]);
 
   if (isLoading) return <DashboardSkeleton />;
 
@@ -141,7 +142,7 @@ export function DashboardPage() {
     (sum, point) => sum + point.orders,
     0,
   );
-  const recentOrders = data.orders.slice(0, 6);
+  const recentOrders = data.recentOrders;
   const firstName = (profile?.name || 'المدير').trim().split(/\s+/)[0];
 
   return (
@@ -234,7 +235,7 @@ export function DashboardPage() {
           <span className="kpi-icon">
             <AlertTriangle size={22} />
           </span>
-          <span className="kpi-value">{formatNumber(lowStock.length)}</span>
+          <span className="kpi-value">{formatNumber(allLowStock.length)}</span>
           <span className="kpi-label">مخزون منخفض</span>
           <span className="kpi-hint">منتجات بكمية 5 أو أقل</span>
         </Link>
@@ -381,7 +382,7 @@ export function DashboardPage() {
                 <p>الأولوية للطلب من المورد</p>
               </div>
               <span className="count-pill warning">
-                {formatNumber(lowStock.length)}
+                {formatNumber(allLowStock.length)}
               </span>
             </header>
 
