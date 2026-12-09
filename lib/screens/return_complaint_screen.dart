@@ -148,6 +148,7 @@ class _ReturnComplaintScreenState extends State<ReturnComplaintScreen> {
     }
     setState(() => _sending = true);
     final state = context.read<AppState>();
+    final orders = state.orders;
     final linkedOrder =
         _orderId ?? (orders.isEmpty ? null : orders.first.id);
     final ok = await state.submitSupportTicket(
