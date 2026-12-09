@@ -54,12 +54,6 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       case 'price_desc':
         items.sort((a, b) => b.price.compareTo(a.price));
         break;
-      case 'rating':
-        items.sort((a, b) => b.rating.compareTo(a.rating));
-        break;
-      case 'sold':
-        items.sort((a, b) => b.sold.compareTo(a.sold));
-        break;
     }
     return items;
   }
@@ -142,11 +136,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                             ? 'ترتيب افتراضي'
                             : _sort == 'price_asc'
                                 ? 'الأقل سعراً'
-                                : _sort == 'price_desc'
-                                    ? 'الأعلى سعراً'
-                                    : _sort == 'rating'
-                                        ? 'الأعلى تقييماً'
-                                        : 'الأكثر مبيعاً',
+                                : 'الأعلى سعراً',
                         style: const TextStyle(
                             fontSize: 10.5, color: AppColors.grayLight),
                       ),
@@ -232,10 +222,6 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                 Icons.arrow_upward_rounded),
             _sortTile('price_desc', 'السعر: من الأعلى للأقل',
                 Icons.arrow_downward_rounded),
-            _sortTile('rating', 'الأعلى تقييماً',
-                Icons.star_outline_rounded),
-            _sortTile('sold', 'الأكثر مبيعاً',
-                Icons.local_fire_department_outlined),
             const SizedBox(height: 10),
             PrimaryButton(
               label: 'تطبيق',

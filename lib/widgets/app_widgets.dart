@@ -433,7 +433,6 @@ class ProductCard extends StatelessWidget {
   }
 
   Widget _vertical(BuildContext context) {
-    final hasDiscount = product.oldPrice > product.price;
     return AppCard(
       padding: EdgeInsets.zero,
       onTap: onTap,
@@ -456,24 +455,6 @@ class ProductCard extends StatelessWidget {
                   color: AppColors.primary,
                 ),
               ),
-              if (hasDiscount)
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.coral,
-                      borderRadius: BorderRadius.circular(7),
-                    ),
-                    child: const Text('خصم',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 9.5,
-                            fontWeight: FontWeight.w700)),
-                  ),
-                ),
               if (product.requiresPrescription)
                 Positioned(
                   top: 8,
@@ -525,14 +506,6 @@ class ProductCard extends StatelessWidget {
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.primary),
                           ),
-                          if (hasDiscount)
-                            Text(
-                              formatMoney(product.oldPrice),
-                              style: const TextStyle(
-                                  fontSize: 10.5,
-                                  color: AppColors.grayLight,
-                                  decoration: TextDecoration.lineThrough),
-                            ),
                         ],
                       ),
                     ),

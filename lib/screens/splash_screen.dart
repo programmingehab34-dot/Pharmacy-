@@ -103,7 +103,7 @@ class SplashScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'أكثر من 14 منتجاً أصلياً • توصيل لكل المحافظات',
+                  'منتجات أصلية • توصيل لكل المحافظات',
                   style: TextStyle(color: Colors.white54, fontSize: 10),
                 ),
               ],

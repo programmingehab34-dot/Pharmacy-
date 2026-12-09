@@ -124,7 +124,7 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 24),
               SectionHeader(
-                title: 'الأكثر مبيعاً',
+                title: 'منتجات مختارة',
                 actionText: 'كل المنتجات',
                 onAction: () =>
                     _push(context, const ProductShowcaseScreen()),
@@ -435,7 +435,7 @@ class _HeroBanner extends StatelessWidget {
                     color: AppColors.coral,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text('عرض اليوم',
+                  child: const Text('توصيل إلى بابك',
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: 10,
@@ -452,7 +452,7 @@ class _HeroBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  'خصم حتى 25% على الفيتامينات والعناية',
+                  'اطلب أدويتك ومنتجات العناية، والدفع عند الاستلام',
                   style: TextStyle(color: Colors.white70, fontSize: 11),
                 ),
                 const Spacer(),

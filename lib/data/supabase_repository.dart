@@ -117,7 +117,7 @@ class SupabaseRepository {
           .replaceAll(')', ' ');
       builder = builder.or('name.ilike.%$safe%,description.ilike.%$safe%');
     }
-    final rows = await builder.order('sold', ascending: false).order('id');
+    final rows = await builder.order('id');
     return rows.map((row) => Product.fromMap(row)).toList();
   }
 

@@ -100,14 +100,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(Icons.star_rounded,
-                  size: 17, color: Color(0xFFF5A623)),
-              const SizedBox(width: 3),
-              Text('${product.rating}',
-                  style: const TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w700)),
-              const SizedBox(width: 8),
-              Text('•  تم بيع ${product.sold} عبوة',
+              Text(product.category,
                   style: const TextStyle(
                       fontSize: 11.5, color: AppColors.grayLight)),
               const Spacer(),
@@ -122,27 +115,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(formatMoney(product.price),
-                  style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary)),
-              if (product.oldPrice > product.price) ...[
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 3),
-                  child: Text(formatMoney(product.oldPrice),
-                      style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.grayLight,
-                          decoration: TextDecoration.lineThrough)),
-                ),
-              ],
-            ],
-          ),
+          Text(formatMoney(product.price),
+              style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary)),
           const SizedBox(height: 18),
           AppCard(
             child: Column(
@@ -391,24 +368,6 @@ class _ProductHero extends StatelessWidget {
                   size: 62, color: AppColors.primary),
             ),
           ),
-          if (product.oldPrice > product.price)
-            Positioned(
-              top: 14,
-              right: 14,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: AppColors.coral,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: const Text('عرض خاص',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700)),
-              ),
-            ),
           Positioned(
             bottom: 14,
             left: 14,
