@@ -16,16 +16,6 @@ class AdminReportsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('التقارير والإحصائيات'),
-        actions: [
-          IconButton(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                  content: Text('تم تصدير التقرير بصيغة PDF (تجريبي)')),
-            ),
-            icon: const Icon(Icons.download_rounded),
-          ),
-          const SizedBox(width: 6),
-        ],
       ),
       body: FutureBuilder<List<Order>>(
         future: state.fetchAllOrders(),

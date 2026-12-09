@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
-import 'add_card_screen.dart';
 import 'address_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'edit_profile_screen.dart';
@@ -225,18 +224,6 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       const Divider(),
                       SettingsTile(
-                        icon: Icons.credit_card_outlined,
-                        title: 'بطاقات الدفع',
-                        subtitle: state.cards.isEmpty
-                            ? 'لا توجد بطاقات محفوظة'
-                            : '${state.cards.length} بطاقة',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                              builder: (_) => const AddCardScreen()),
-                        ),
-                      ),
-                      const Divider(),
-                      SettingsTile(
                         icon: Icons.alarm_outlined,
                         title: 'تذكير الأدوية',
                         subtitle: '${state.activeReminders} تذكير نشط',
@@ -370,9 +357,6 @@ class ProfileScreen extends StatelessWidget {
     if (confirmed != true) return;
     await state.logout();
     if (!context.mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const LoginScreen()),
-      (route) => false,
-    );
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 }

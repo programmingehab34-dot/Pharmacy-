@@ -78,7 +78,7 @@ class _PrescriptionReviewScreenState
                               fontWeight: FontWeight.w700,
                               color: AppColors.warning)),
                       SizedBox(height: 2),
-                      Text('يراجعها الآن د. سارة الحميري • الوقت المتوقع 5 دقائق',
+                      Text('يراجعها فريق الصيدلية • الوقت المتوقع خلال ساعات العمل',
                           style: TextStyle(
                               fontSize: 10.5,
                               color: AppColors.warning)),

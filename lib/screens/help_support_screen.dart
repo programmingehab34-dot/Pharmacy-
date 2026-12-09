@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
-import 'pharmacist_chat_screen.dart';
+import 'consult_setup_screen.dart';
 
 class HelpSupportScreen extends StatefulWidget {
   const HelpSupportScreen({super.key});
@@ -20,15 +22,15 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   static const _faqs = <(String, String)>[
     (
       'كيف يمكنني إعادة ضبط كلمة المرور؟',
-      'استخدم خيار "نسيت كلمة المرور" في صفحة الدخول، وأدخل بريدك الإلكتروني أو رقم جوالك لتعيين كلمة مرور جديدة.'
+      'تواصل مع الدعم من هذه الصفحة، وسنساعدك في استعادة حسابك بعد التحقق من بياناتك. وإذا كنت مسجلاً، يمكنك تغيير كلمة المرور من تعديل الملف الشخصي.'
     ),
     (
       'كيف ألغي الطلب؟',
-      'يمكنك إلغاء الطلب خلال 30 دقيقة من إنشائه من قسم "طلباتي" بشرط ألا يكون قد خرج للتوصيل.'
+      'يمكنك إلغاء الطلب من قسم "طلباتي" أثناء مرحلة الانتظار أو التأكيد، قبل أن يبدأ تجهيزه.'
     ),
     (
       'ما هي طرق الدفع المتاحة؟',
-      'نقبل الدفع النقدي عند الاستلام، وبطاقات مدى/فيزا/ماستركارد، والمحفظة الإلكترونية.'
+      'الدفع عند الاستلام فقط حالياً. الدفع الإلكتروني والبطاقات قيد التطوير وسيتوفر لاحقاً.'
     ),
     (
       'ما مدة التوصيل؟',
@@ -39,6 +41,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       'يمكن إرجاع الأدوية المغلقة وغير المستخدمة خلال 7 أيام مع الفاتورة، عدا الأدوية التي تتطلب حفظاً خاصاً.'
     ),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final user = context.read<AppState>().user;
+    _name.text = user?.name ?? '';
+    _email.text = user?.email ?? '';
+  }
 
   @override
   void dispose() {
@@ -86,8 +96,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                       child: FilledButton.icon(
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                              builder: (_) =>
-                                  const PharmacistChatScreen()),
+                              builder: (_) => const ConsultSetupScreen()),
                         ),
                         icon: const Icon(
                             Icons.chat_bubble_outline_rounded,
@@ -105,8 +114,12 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                     const SizedBox(width: 9),
                     Expanded(
                       child: OutlinedButton.icon(
-                        onPressed: () => _toast(
-                            'سيتم الاتصال بك على الرقم 920001234'),
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const ConsultSetupScreen(initialType: 'call'),
+                          ),
+                        ),
                         icon: const Icon(Icons.call_rounded, size: 17),
                         label: const Text('اتصال'),
                         style: OutlinedButton.styleFrom(
@@ -260,16 +273,24 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   Future<void> _send() async {
-    if (_name.text.trim().isEmpty || _message.text.trim().isEmpty) {
-      _toast('يرجى إدخال اسمك ورسالتك');
+    if (_message.text.trim().isEmpty) {
+      _toast('يرجى كتابة رسالتك أولاً');
       return;
     }
+    final state = context.read<AppState>();
     setState(() => _sending = true);
-    await Future.delayed(const Duration(milliseconds: 600));
+    final ok = await state.submitSupportTicket(
+      subject: _name.text.trim().isEmpty
+          ? 'استفسار عبر التطبيق'
+          : 'رسالة من ${_name.text.trim()}',
+      message: _message.text.trim(),
+    );
     if (!mounted) return;
     setState(() => _sending = false);
-    _name.clear();
-    _email.clear();
+    if (!ok) {
+      _toast(state.lastError ?? 'تعذر إرسال الرسالة، حاول مرة أخرى');
+      return;
+    }
     _message.clear();
     _toast('تم إرسال رسالتك، وسنرد عليك خلال 24 ساعة');
   }

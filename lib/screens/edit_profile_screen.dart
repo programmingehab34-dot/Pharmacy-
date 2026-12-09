@@ -92,19 +92,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                   const SizedBox(height: 14),
                   _field(
-                    label: 'البريد الإلكتروني',
+                    label: 'البريد الإلكتروني (لا يمكن تغييره)',
                     controller: _email,
                     icon: Icons.mail_outline_rounded,
                     keyboardType: TextInputType.emailAddress,
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'يرجى إدخال البريد الإلكتروني';
-                      }
-                      if (!value.contains('@') || !value.contains('.')) {
-                        return 'البريد الإلكتروني غير صالح';
-                      }
-                      return null;
-                    },
+                    readOnly: true,
                   ),
                   const SizedBox(height: 14),
                   _field(
@@ -160,6 +152,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     required IconData icon,
     TextInputType? keyboardType,
     String? Function(String?)? validator,
+    bool readOnly = false,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -174,6 +167,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           controller: controller,
           keyboardType: keyboardType,
           validator: validator,
+          readOnly: readOnly,
           decoration: InputDecoration(
             prefixIcon: Icon(icon, size: 20),
           ),

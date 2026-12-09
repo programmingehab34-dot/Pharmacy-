@@ -341,6 +341,8 @@ class AppCategories {
     'القلب والضغط',
     'الجهاز التنفسي',
     'مضادات حيوية',
+    'الهضم والمعدة',
+    'الحساسية',
   ];
 
   static IconData iconFor(String category) {
@@ -361,6 +363,10 @@ class AppCategories {
         return Icons.air_rounded;
       case 'مضادات حيوية':
         return Icons.coronavirus_rounded;
+      case 'الهضم والمعدة':
+        return Icons.local_dining_rounded;
+      case 'الحساسية':
+        return Icons.local_florist_rounded;
       default:
         return Icons.medication_rounded;
     }

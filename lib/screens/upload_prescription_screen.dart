@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
-import 'prescription_review_screen.dart';
 
 class UploadPrescriptionScreen extends StatefulWidget {
   const UploadPrescriptionScreen({super.key});
@@ -14,7 +16,7 @@ class UploadPrescriptionScreen extends StatefulWidget {
 
 class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
   final _notes = TextEditingController();
-  bool _attached = false;
+  XFile? _image;
   bool _submitting = false;
 
   @override
@@ -67,10 +69,10 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
           ),
           const SizedBox(height: 20),
           const SectionHeader(title: 'صورة الوصفة'),
-          if (_attached)
+          if (_image != null)
             _AttachedCard(
-              fileName: 'وصفة_طبية.jpg',
-              onRemove: () => setState(() => _attached = false),
+              fileName: _image!.name,
+              onRemove: () => setState(() => _image = null),
             )
           else
             InkWell(
@@ -201,19 +203,26 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
               subtitle: 'اختر صورة محفوظة في هاتفك',
               onTap: () => Navigator.of(context).pop('gallery'),
             ),
-            const SizedBox(height: 8),
-            _sourceTile(
-              icon: Icons.picture_as_pdf_outlined,
-              title: 'ملف PDF',
-              subtitle: 'ارفع وصفة إلكترونية',
-              onTap: () => Navigator.of(context).pop('file'),
-            ),
           ],
         ),
       ),
     );
-    if (source != null) {
-      setState(() => _attached = true);
+    if (source == null || !mounted) return;
+
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: source == 'camera' ? ImageSource.camera : ImageSource.gallery,
+        maxWidth: 2000,
+        imageQuality: 82,
+      );
+      if (picked == null || !mounted) return;
+      setState(() => _image = picked);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر فتح الكاميرا أو المعرض، حاول مرة أخرى')),
+      );
     }
   }
 
@@ -258,19 +267,55 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_attached) {
+    if (_image == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('يرجى إرفاق صورة الوصفة أولاً')),
       );
       return;
     }
+    final state = context.read<AppState>();
     setState(() => _submitting = true);
-    await Future.delayed(const Duration(milliseconds: 700));
-    if (!mounted) return;
-    setState(() => _submitting = false);
-    Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const PrescriptionReviewScreen()),
-    );
+    try {
+      final bytes = await _image!.readAsBytes();
+      final id = await state.submitPrescription(
+        notes: _notes.text.trim(),
+        imageBytes: bytes,
+        fileName: _image!.name,
+      );
+      if (!mounted) return;
+      if (id == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(state.lastError ?? 'تعذر إرسال الوصفة، حاول مرة أخرى'),
+          ),
+        );
+        return;
+      }
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('تم إرسال الوصفة'),
+          content: const Text(
+            'استلمنا وصفتك الطبية، وسيراجعها صيدلاني مختص. سنبلغك بالنتيجة عبر الإشعارات.',
+            style: TextStyle(height: 1.6),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('حسناً'),
+            ),
+          ],
+        ),
+      );
+      if (mounted) Navigator.of(context).pop();
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر قراءة الصورة، حاول مرة أخرى')),
+      );
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
   }
 }
 

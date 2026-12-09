@@ -6,7 +6,6 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
 import 'address_screen.dart';
-import 'add_card_screen.dart';
 import 'order_tracking_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -132,40 +131,34 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           const SizedBox(height: 9),
           _PaymentTile(
             value: 'cash',
-            groupValue: _payment,
+            groupValue: 'cash',
             title: 'الدفع عند الاستلام',
             subtitle: 'ادفع نقداً للمندوب عند وصول الطلب',
             icon: Icons.payments_outlined,
-            onChanged: (value) => setState(() => _payment = value),
+            onChanged: (_) {},
           ),
           const SizedBox(height: 8),
-          _PaymentTile(
-            value: 'card',
-            groupValue: _payment,
-            title: 'بطاقة مدى / فيزا',
-            subtitle: state.cards.isEmpty
-                ? 'أضف بطاقة دفع آمنة'
-                : 'تنتهي بـ ${state.cards.first.last4} • ${state.cards.first.brand}',
-            icon: Icons.credit_card_rounded,
-            onChanged: (value) => setState(() => _payment = value),
-            trailing: state.cards.isEmpty
-                ? TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                          builder: (_) => const AddCardScreen()),
-                    ),
-                    child: const Text('إضافة'),
-                  )
-                : null,
-          ),
-          const SizedBox(height: 8),
-          _PaymentTile(
-            value: 'wallet',
-            groupValue: _payment,
-            title: 'المحفظة الإلكترونية',
-            subtitle: 'جوالي / محفظة العلا فارما',
-            icon: Icons.account_balance_wallet_outlined,
-            onChanged: (value) => setState(() => _payment = value),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.ice.withOpacity(0.5),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.info_outline_rounded,
+                    size: 17, color: AppColors.gray),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'الدفع الإلكتروني والبطاقات غير مفعّلة حالياً. الدفع عند الاستلام فقط.',
+                    style: TextStyle(
+                        fontSize: 11, height: 1.6, color: AppColors.gray),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 18),
           const _StepTitle(number: '3', title: 'ملاحظات الطلب'),
@@ -317,7 +310,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (!mounted) return;
       if (order == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر إنشاء الطلب، حاول مرة أخرى')),
+          SnackBar(
+            content: Text(state.lastError ?? 'تعذر إنشاء الطلب، حاول مرة أخرى'),
+          ),
         );
         return;
       }

@@ -4,10 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
-import 'main_shell.dart';
-import 'otp_verification_screen.dart';
 import 'register_screen.dart';
-import 'reset_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,7 +14,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _identifier = TextEditingController();
+  final _email = TextEditingController();
   final _password = TextEditingController();
   bool _obscure = true;
   bool _loading = false;
@@ -25,7 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _identifier.dispose();
+    _email.dispose();
     _password.dispose();
     super.dispose();
   }
@@ -35,20 +32,12 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+          padding: const EdgeInsets.fromLTRB(24, 28, 24, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: () => _goHome(context),
-                  child: const Text('تخطي'),
-                ),
-              ),
-              const SizedBox(height: 8),
-              const Center(child: AppLogo(size: 66, showText: false)),
-              const SizedBox(height: 18),
+              const Center(child: AppLogo(size: 70, showText: false)),
+              const SizedBox(height: 20),
               const Text('مرحباً بعودتك 👋',
                   textAlign: TextAlign.center,
                   style: TextStyle(
@@ -59,19 +48,21 @@ class _LoginScreenState extends State<LoginScreen> {
               const Text('سجّل الدخول لمتابعة طلباتك واستشاراتك',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12.5, color: AppColors.gray)),
-              const SizedBox(height: 26),
-              const Text('البريد الإلكتروني أو رقم الجوال',
+              const SizedBox(height: 30),
+              const Text('البريد الإلكتروني',
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: AppColors.ink)),
               const SizedBox(height: 6),
               TextField(
-                controller: _identifier,
+                controller: _email,
                 keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
                 decoration: const InputDecoration(
-                  hintText: 'demo@alola.com',
-                  prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
+                  hintText: 'name@example.com',
+                  prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
                 ),
               ),
               const SizedBox(height: 14),
@@ -84,6 +75,8 @@ class _LoginScreenState extends State<LoginScreen> {
               TextField(
                 controller: _password,
                 obscureText: _obscure,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
                 onSubmitted: (_) => _login(),
                 decoration: InputDecoration(
                   hintText: '••••••',
@@ -103,10 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                        builder: (_) => const ResetPasswordScreen()),
-                  ),
+                  onPressed: _showResetHelp,
                   child: const Text('نسيت كلمة المرور؟',
                       style: TextStyle(fontSize: 11.5)),
                 ),
@@ -138,52 +128,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 loading: _loading,
                 onPressed: _login,
               ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                      builder: (_) => const OtpVerificationScreen()),
-                ),
-                icon: const Icon(Icons.sms_outlined, size: 18),
-                label: const Text('الدخول برمز التحقق OTP'),
-              ),
-              const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(child: Divider(color: AppColors.line)),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 10),
-                    child: Text('حساب تجريبي',
-                        style: TextStyle(
-                            fontSize: 10.5, color: AppColors.grayLight)),
-                  ),
-                  Expanded(child: Divider(color: AppColors.line)),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _fill('demo@alola.com', '123456'),
-                      style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(44)),
-                      child: const Text('عميل تجريبي',
-                          style: TextStyle(fontSize: 11.5)),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => _fill('admin@alola.com', 'admin123'),
-                      style: OutlinedButton.styleFrom(
-                          minimumSize: const Size.fromHeight(44)),
-                      child: const Text('مدير الصيدلية',
-                          style: TextStyle(fontSize: 11.5)),
-                    ),
-                  ),
-                ],
-              ),
               const SizedBox(height: 22),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -201,12 +145,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ],
               ),
-              TextButton(
-                onPressed: () => _goHome(context),
-                child: const Text('تصفح كزائر',
-                    style: TextStyle(
-                        fontSize: 11.5, color: AppColors.gray)),
-              ),
             ],
           ),
         ),
@@ -214,17 +152,28 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  void _fill(String identifier, String password) {
-    setState(() {
-      _identifier.text = identifier;
-      _password.text = password;
-      _error = null;
-    });
+  void _showResetHelp() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إعادة تعيين كلمة المرور'),
+        content: const Text(
+          'تواصل مع صيدلية العلا عبر الهاتف أو واتساب، وسنساعدك في استعادة حسابك بعد التحقق من بياناتك.',
+          style: TextStyle(fontSize: 13, height: 1.6),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('حسناً'),
+          ),
+        ],
+      ),
+    );
   }
 
   Future<void> _login() async {
-    if (_identifier.text.trim().isEmpty || _password.text.isEmpty) {
-      setState(() => _error = 'يرجى إدخال البريد أو رقم الجوال وكلمة المرور');
+    if (_email.text.trim().isEmpty || _password.text.isEmpty) {
+      setState(() => _error = 'يرجى إدخال البريد الإلكتروني وكلمة المرور');
       return;
     }
     setState(() {
@@ -232,20 +181,15 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     final state = context.read<AppState>();
-    final error = await state.login(_identifier.text, _password.text);
+    final error = await state.login(_email.text, _password.text);
     if (!mounted) return;
     setState(() => _loading = false);
     if (error != null) {
       setState(() => _error = error);
       return;
     }
-    _goHome(context);
-  }
-
-  void _goHome(BuildContext context) {
-    Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainShell()),
-      (route) => false,
-    );
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
   }
 }

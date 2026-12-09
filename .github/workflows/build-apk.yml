@@ -52,7 +52,11 @@ jobs:
           done
           sed -i 's/android:label="[^"]*"/android:label="العلا فارما"/' android/app/src/main/AndroidManifest.xml
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 21/' android/app/build.gradle
-          grep -n "android:label" android/app/src/main/AndroidManifest.xml
+          # Release builds need explicit network permission for Supabase and image upload.
+          if ! grep -q "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
+          fi
+          grep -n "android:label\|android.permission.INTERNET" android/app/src/main/AndroidManifest.xml
           grep -n "minSdkVersion" android/app/build.gradle
 
       - name: Install dependencies
@@ -62,10 +66,29 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build split release APKs
-        run: flutter build apk --release --split-per-abi
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            echo "::warning::SUPABASE_ANON_KEY secret is not set; the APK will open on the setup-required screen."
+            flutter build apk --release --split-per-abi
+          else
+            flutter build apk --release --split-per-abi \
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          fi
 
       - name: Build universal release APK
-        run: flutter build apk --release
+        env:
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_ANON_KEY:-}" ]; then
+            flutter build apk --release
+          else
+            flutter build apk --release \
+              --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
+          fi
 
       - name: Convert signing key to JKS
         run: |

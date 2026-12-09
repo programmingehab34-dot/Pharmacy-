@@ -21,7 +21,6 @@ class ProductDetailScreen extends StatefulWidget {
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _quantity = 1;
-  bool _favorite = false;
 
   @override
   Widget build(BuildContext context) {
@@ -52,12 +51,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         actions: [
           IconButton(
             icon: Icon(
-              _favorite
+              state.isFavorite(product)
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
-              color: _favorite ? AppColors.coral : AppColors.ink,
+              color: state.isFavorite(product)
+                  ? AppColors.coral
+                  : AppColors.ink,
             ),
-            onPressed: () => setState(() => _favorite = !_favorite),
+            onPressed: () => state.toggleFavorite(product),
           ),
           Padding(
             padding: const EdgeInsets.only(left: 14),

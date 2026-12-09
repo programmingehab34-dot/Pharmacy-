@@ -1,10 +1,14 @@
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
 
-import '../data/database_helper.dart';
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../core/supabase_config.dart';
+import '../data/supabase_repository.dart';
 import '../models/models.dart';
 
 class AppState extends ChangeNotifier {
-  final DatabaseHelper _db = DatabaseHelper.instance;
+  SupabaseRepository? _repo;
 
   AppUser? user;
   List<Product> products = [];
@@ -14,9 +18,12 @@ class AppState extends ChangeNotifier {
   List<Reminder> reminders = [];
   List<AppNotification> notifications = [];
   List<PaymentCard> cards = [];
+  Set<int> favoriteIds = {};
 
   bool loading = true;
   bool busy = false;
+  String? initError;
+  String? lastError;
 
   bool get isLoggedIn => user != null;
   bool get isAdmin => user?.isAdmin ?? false;
@@ -56,78 +63,128 @@ class AppState extends ChangeNotifier {
           order.status == 'delivered' || order.status == 'cancelled')
       .toList();
 
+  // --------------------------------------------------------------- init
+
   Future<void> init() async {
+    loading = true;
+    initError = null;
+    lastError = null;
+    notifyListeners();
+
     try {
-      products = await _db.getProducts();
-      final savedId = await _db.getSetting('current_user_id');
-      if (savedId != null) {
-        user = await _db.getUser(int.tryParse(savedId) ?? 0);
+      if (!SupabaseConfig.isConfigured) {
+        initError =
+            'الخدمة غير متاحة حالياً. يرجى المحاولة بعد قليل أو التواصل مع الدعم.';
+        return;
       }
-      if (user == null) {
-        user = await _db.getUserByEmail('demo@alola.com');
-        if (user != null) {
-          await _db.setSetting('current_user_id', '${user!.id}');
-        }
+      if (!SupabaseConfig.initialized) {
+        initError = 'تعذر الاتصال بالخدمة. يرجى إعادة تشغيل التطبيق والمحاولة.';
+        return;
       }
-      await _reloadUserData();
+
+      _repo = SupabaseRepository(Supabase.instance.client);
+      user = await _repo!.restoreSession();
+      products = await _repo!.getProducts();
+      if (user != null) await _reloadUserData();
     } catch (error) {
       debugPrint('AppState init error: $error');
+      initError = _friendlyError(
+        error,
+        fallback: 'تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى.',
+      );
     } finally {
       loading = false;
       notifyListeners();
     }
   }
 
+  Future<void> retry() => init();
+
   Future<void> _reloadUserData() async {
-    if (user == null) {
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) {
       cart = [];
       addresses = [];
       orders = [];
       reminders = [];
       notifications = [];
       cards = [];
+      favoriteIds = {};
       return;
     }
-    final userId = user!.id!;
-    cart = await _db.getCart(userId);
-    addresses = await _db.getAddresses(userId);
-    orders = await _db.getOrders(userId);
-    reminders = await _db.getReminders(userId);
-    notifications = await _db.getNotifications(userId);
-    cards = await _db.getCards(userId);
+
+    final userId = current.id!;
+    final results = await Future.wait([
+      repo.getCart(userId),
+      repo.getAddresses(userId),
+      repo.getOrders(userId),
+      repo.getReminders(userId),
+      repo.getNotifications(userId),
+      repo.getFavoriteIds(userId),
+    ]);
+
+    cart = results[0] as List<CartItem>;
+    addresses = results[1] as List<Address>;
+    orders = results[2] as List<Order>;
+    reminders = results[3] as List<Reminder>;
+    notifications = results[4] as List<AppNotification>;
+    favoriteIds = results[5] as Set<int>;
+    cards = [];
   }
 
   Future<void> refreshAll() async {
-    products = await _db.getProducts();
-    await _reloadUserData();
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      products = await repo.getProducts();
+      if (user != null) await _reloadUserData();
+      lastError = null;
+    } catch (error) {
+      lastError = _friendlyError(error);
+    }
     notifyListeners();
   }
 
   Future<void> refreshCart() async {
-    if (user == null) return;
-    cart = await _db.getCart(user!.id!);
-    notifyListeners();
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return;
+    try {
+      cart = await repo.getCart(current.id!);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   // --------------------------------------------------------------- auth
 
   Future<String?> login(String identifier, String password) async {
-    if (identifier.trim().isEmpty || password.isEmpty) {
-      return 'يرجى إدخال البيانات المطلوبة';
+    final repo = _repo;
+    final email = identifier.trim();
+    if (email.isEmpty || password.isEmpty) {
+      return 'يرجى إدخال البريد الإلكتروني وكلمة المرور';
     }
+    if (!email.contains('@')) {
+      return 'يرجى إدخال بريد إلكتروني صالح';
+    }
+    if (repo == null) return 'تعذر الاتصال بالخادم، حاول مرة أخرى';
+
     busy = true;
     notifyListeners();
     try {
-      final result = await _db.login(identifier, password);
-      if (result == null) {
-        return 'بيانات الدخول غير صحيحة';
-      }
-      user = result;
-      await _db.setSetting('current_user_id', '${result.id}');
+      user = await repo.signIn(email, password);
+      if (user == null) return 'تعذر تسجيل الدخول، حاول مرة أخرى';
       await _reloadUserData();
       return null;
     } catch (error) {
-      return 'حدث خطأ غير متوقع، حاول مرة أخرى';
+      try {
+        await repo.signOut();
+      } catch (_) {}
+      user = null;
+      return _friendlyError(error, fallback: 'تعذر تسجيل الدخول، حاول مرة أخرى');
     } finally {
       busy = false;
       notifyListeners();
@@ -140,37 +197,42 @@ class AppState extends ChangeNotifier {
     required String phone,
     required String password,
   }) async {
-    if (name.trim().isEmpty ||
-        email.trim().isEmpty ||
-        phone.trim().isEmpty ||
+    final repo = _repo;
+    final cleanName = name.trim();
+    final cleanEmail = email.trim();
+    final cleanPhone = phone.trim();
+
+    if (cleanName.isEmpty ||
+        cleanEmail.isEmpty ||
+        cleanPhone.isEmpty ||
         password.length < 6) {
       return 'يرجى تعبئة كل الحقول وكلمة مرور من 6 أحرف على الأقل';
     }
+    if (!cleanEmail.contains('@')) return 'البريد الإلكتروني غير صالح';
+    if (repo == null) return 'تعذر الاتصال بالخادم، حاول مرة أخرى';
+
     busy = true;
     notifyListeners();
     try {
-      if (await _db.userExists(email, phone)) {
-        return 'البريد الإلكتروني أو رقم الجوال مستخدم بالفعل';
-      }
-      final newUser = AppUser(
-        name: name.trim(),
-        email: email.trim(),
-        phone: phone.trim(),
+      user = await repo.signUp(
+        name: cleanName,
+        email: cleanEmail,
+        phone: cleanPhone,
         password: password,
       );
-      final id = await _db.insertUser(newUser);
-      user = newUser.copyWith(id: id);
-      await _db.setSetting('current_user_id', '$id');
-      await _db.insertNotification(AppNotification(
-        userId: id,
-        title: 'مرحباً بك في العلا فارما 🎉',
-        body: 'تم إنشاء حسابك بنجاح، واستفد من توصيل مجاني عند الطلب بأكثر من 10,000 ر.ي.',
-        createdAt: DateTime.now().toIso8601String(),
-      ));
+      if (user == null) {
+        return 'تم إنشاء الحساب. يرجى تأكيد بريدك الإلكتروني ثم تسجيل الدخول.';
+      }
       await _reloadUserData();
       return null;
     } catch (error) {
-      return 'تعذر إنشاء الحساب، حاول مرة أخرى';
+      if (user != null) {
+        try {
+          await repo.signOut();
+        } catch (_) {}
+        user = null;
+      }
+      return _friendlyError(error, fallback: 'تعذر إنشاء الحساب، حاول مرة أخرى');
     } finally {
       busy = false;
       notifyListeners();
@@ -178,8 +240,12 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    try {
+      await _repo?.signOut();
+    } catch (error) {
+      debugPrint('signOut error: $error');
+    }
     user = null;
-    await _db.removeSetting('current_user_id');
     await _reloadUserData();
     notifyListeners();
   }
@@ -189,83 +255,161 @@ class AppState extends ChangeNotifier {
     required String email,
     required String phone,
   }) async {
-    if (user == null) return 'يجب تسجيل الدخول أولاً';
-    if (name.trim().isEmpty || email.trim().isEmpty || phone.trim().isEmpty) {
-      return 'يرجى تعبئة كل الحقول';
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null) return 'يجب تسجيل الدخول أولاً';
+    if (name.trim().isEmpty || phone.trim().isEmpty) {
+      return 'يرجى تعبئة الاسم ورقم الجوال';
     }
+
     busy = true;
     notifyListeners();
     try {
-      final updated =
-          user!.copyWith(name: name.trim(), email: email.trim(), phone: phone.trim());
-      await _db.updateUser(updated);
-      user = updated;
-      notifyListeners();
+      await repo.updateProfile(name: name.trim(), phone: phone.trim());
+      user = current.copyWith(name: name.trim(), phone: phone.trim());
       return null;
+    } catch (error) {
+      return _friendlyError(error, fallback: 'تعذر حفظ التعديلات');
     } finally {
       busy = false;
       notifyListeners();
     }
   }
 
-  Future<bool> resetPassword(String identifier, String newPassword) async {
-    return _db.updatePassword(identifier, newPassword);
+  Future<String?> changePassword(String newPassword) async {
+    final repo = _repo;
+    if (repo == null || user == null) return 'يجب تسجيل الدخول أولاً';
+    if (newPassword.length < 6) {
+      return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل';
+    }
+    try {
+      await repo.changePassword(newPassword);
+      return null;
+    } catch (error) {
+      return _friendlyError(error, fallback: 'تعذر تغيير كلمة المرور');
+    }
   }
 
-  // ------------------------------------------------------------- cart
+  /// للتوافق مع شاشة قديمة؛ تعمل فقط للمستخدم المسجل دخوله.
+  Future<bool> resetPassword(String identifier, String newPassword) async {
+    return await changePassword(newPassword) == null;
+  }
+
+  // ---------------------------------------------------------------- cart
 
   Future<bool> addToCart(Product product, {int quantity = 1}) async {
-    if (user == null) return false;
-    if (!product.inStock) return false;
-    await _db.addToCart(user!.id!, product.id!, quantity: quantity);
-    cart = await _db.getCart(user!.id!);
-    notifyListeners();
-    return true;
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return false;
+    if (!product.inStock || product.id == null) return false;
+
+    try {
+      await repo.addToCart(current.id!, product.id!, quantity: quantity);
+      cart = await repo.getCart(current.id!);
+      lastError = null;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+      return false;
+    }
   }
 
   Future<void> setCartQuantity(CartItem item, int quantity) async {
-    await _db.setCartQuantity(item.id, quantity);
-    cart = await _db.getCart(user!.id!);
-    notifyListeners();
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return;
+    try {
+      await repo.setCartQuantity(item.id, quantity);
+      cart = await repo.getCart(current.id!);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   Future<void> removeCartItem(CartItem item) async {
-    await _db.removeCartItem(item.id);
-    cart = await _db.getCart(user!.id!);
-    notifyListeners();
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return;
+    try {
+      await repo.removeCartItem(item.id);
+      cart = await repo.getCart(current.id!);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   Future<void> clearCart() async {
-    if (user == null) return;
-    await _db.clearCart(user!.id!);
-    cart = [];
-    notifyListeners();
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return;
+    try {
+      await repo.clearCart(current.id!);
+      cart = [];
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
-  // ---------------------------------------------------------- addresses
+  // ----------------------------------------------------------- addresses
 
   Future<void> addAddress(Address address) async {
-    await _db.insertAddress(address);
-    addresses = await _db.getAddresses(address.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      await repo.insertAddress(address);
+      addresses = await repo.getAddresses(address.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   Future<void> updateAddress(Address address) async {
-    await _db.updateAddress(address);
-    addresses = await _db.getAddresses(address.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      await repo.updateAddress(address);
+      addresses = await repo.getAddresses(address.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   Future<void> deleteAddress(Address address) async {
-    await _db.deleteAddress(address.id!);
-    addresses = await _db.getAddresses(address.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null || address.id == null) return;
+    try {
+      await repo.deleteAddress(address.id!);
+      addresses = await repo.getAddresses(address.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   Future<void> setDefaultAddress(Address address) async {
-    await _db.setDefaultAddress(address.userId, address.id!);
-    addresses = await _db.getAddresses(address.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null || address.id == null) return;
+    try {
+      await repo.setDefaultAddress(address.id!);
+      addresses = await repo.getAddresses(address.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   // -------------------------------------------------------------- orders
@@ -275,45 +419,34 @@ class AppState extends ChangeNotifier {
     required String paymentMethod,
     String notes = '',
   }) async {
-    if (user == null || cart.isEmpty) return null;
+    final repo = _repo;
+    final current = user;
+    if (repo == null ||
+        current == null ||
+        current.id == null ||
+        cart.isEmpty ||
+        address.id == null) {
+      return null;
+    }
+
     busy = true;
     notifyListeners();
     try {
-      final subtotal = cartSubtotal;
-      final fee = deliveryFee;
-      final order = Order(
-        userId: user!.id!,
-        status: 'pending',
-        subtotal: subtotal,
-        deliveryFee: fee,
-        total: subtotal + fee,
-        addressId: address.id,
-        addressText: address.fullAddress,
-        paymentMethod: paymentMethod,
+      // الدفع الإلكتروني معطّل حالياً؛ الدفع عند الاستلام فقط.
+      final order = await repo.checkout(
+        addressId: address.id!,
+        paymentMethod: 'cash',
         notes: notes,
-        createdAt: DateTime.now().toIso8601String(),
       );
-      final items = cart
-          .map((item) => OrderItem(
-                productId: item.product.id!,
-                name: item.product.name,
-                price: item.product.price,
-                quantity: item.quantity,
-              ))
-          .toList();
-      final orderId = await _db.createOrder(order, items);
-      await _db.clearCart(user!.id!);
-      await _db.insertNotification(AppNotification(
-        userId: user!.id!,
-        title: 'تم استلام طلبك بنجاح ✅',
-        body: 'طلبك رقم #$orderId قيد التجهيز، وسنبلغك عند خروجه للتوصيل.',
-        createdAt: DateTime.now().toIso8601String(),
-      ));
-      cart = [];
-      orders = await _db.getOrders(user!.id!);
-      notifications = await _db.getNotifications(user!.id!);
-      products = await _db.getProducts();
-      return order.copyWith(id: orderId, items: items);
+      cart = await repo.getCart(current.id!);
+      orders = await repo.getOrders(current.id!);
+      notifications = await repo.getNotifications(current.id!);
+      products = await repo.getProducts();
+      lastError = null;
+      return order;
+    } catch (error) {
+      lastError = _friendlyError(error);
+      return null;
     } finally {
       busy = false;
       notifyListeners();
@@ -321,110 +454,422 @@ class AppState extends ChangeNotifier {
   }
 
   Future<Order?> reorder(Order order) async {
-    if (user == null) return null;
-    for (final item in order.items) {
-      await _db.addToCart(user!.id!, item.productId, quantity: item.quantity);
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return null;
+
+    try {
+      for (final item in order.items) {
+        try {
+          await repo.addToCart(current.id!, item.productId,
+              quantity: item.quantity);
+        } catch (_) {
+          // تجاهل المنتج غير المتوفر وأكمل الباقي.
+        }
+      }
+      cart = await repo.getCart(current.id!);
+      notifyListeners();
+      return orders.isEmpty ? null : orders.first;
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+      return null;
     }
-    cart = await _db.getCart(user!.id!);
-    notifyListeners();
-    return orders.isEmpty ? null : orders.first;
   }
 
   Future<void> updateOrderStatus(int orderId, String status) async {
-    await _db.updateOrderStatus(orderId, status);
-    if (user != null) {
-      orders = await _db.getOrders(user!.id!);
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      await repo.updateOrderStatus(orderId, status);
+      if (user != null) orders = await repo.getOrders(user!.id!);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
     }
-    notifyListeners();
   }
 
-  Future<List<Order>> fetchAllOrders() => _db.getOrders(0, all: true);
+  Future<List<Order>> fetchAllOrders() async {
+    final repo = _repo;
+    if (repo == null) return [];
+    try {
+      return await repo.getOrders(0, all: true);
+    } catch (error) {
+      lastError = _friendlyError(error);
+      return [];
+    }
+  }
 
   // ----------------------------------------------------------- reminders
 
   Future<void> addReminder(Reminder reminder) async {
-    await _db.insertReminder(reminder);
-    reminders = await _db.getReminders(reminder.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      await repo.insertReminder(reminder);
+      reminders = await repo.getReminders(reminder.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   Future<void> toggleReminder(Reminder reminder, bool active) async {
-    await _db.updateReminder(Reminder(
-      id: reminder.id,
-      userId: reminder.userId,
-      medicine: reminder.medicine,
-      dosage: reminder.dosage,
-      time: reminder.time,
-      frequency: reminder.frequency,
-      active: active,
-      lastTaken: reminder.lastTaken,
-    ));
-    reminders = await _db.getReminders(reminder.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      await repo.updateReminder(Reminder(
+        id: reminder.id,
+        userId: reminder.userId,
+        medicine: reminder.medicine,
+        dosage: reminder.dosage,
+        time: reminder.time,
+        frequency: reminder.frequency,
+        active: active,
+        lastTaken: reminder.lastTaken,
+      ));
+      reminders = await repo.getReminders(reminder.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   Future<void> markReminderTaken(Reminder reminder) async {
-    final today = DateTime.now().toIso8601String();
-    await _db.updateReminder(Reminder(
-      id: reminder.id,
-      userId: reminder.userId,
-      medicine: reminder.medicine,
-      dosage: reminder.dosage,
-      time: reminder.time,
-      frequency: reminder.frequency,
-      active: reminder.active,
-      lastTaken: today,
-    ));
-    reminders = await _db.getReminders(reminder.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      await repo.updateReminder(Reminder(
+        id: reminder.id,
+        userId: reminder.userId,
+        medicine: reminder.medicine,
+        dosage: reminder.dosage,
+        time: reminder.time,
+        frequency: reminder.frequency,
+        active: reminder.active,
+        lastTaken: DateTime.now().toIso8601String(),
+      ));
+      reminders = await repo.getReminders(reminder.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   Future<void> deleteReminder(Reminder reminder) async {
-    await _db.deleteReminder(reminder.id!);
-    reminders = await _db.getReminders(reminder.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null || reminder.id == null) return;
+    try {
+      await repo.deleteReminder(reminder.id!);
+      reminders = await repo.getReminders(reminder.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   // ------------------------------------------------------- notifications
 
   Future<void> markNotificationRead(AppNotification item) async {
-    await _db.markNotificationRead(item.id!, true);
-    notifications = await _db.getNotifications(item.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null || item.id == null) return;
+    try {
+      await repo.markNotificationRead(item.id!, true);
+      notifications = await repo.getNotifications(item.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   Future<void> markAllNotificationsRead() async {
-    if (user == null) return;
-    await _db.markAllNotificationsRead(user!.id!);
-    notifications = await _db.getNotifications(user!.id!);
-    notifyListeners();
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return;
+    try {
+      await repo.markAllNotificationsRead(current.id!);
+      notifications = await repo.getNotifications(current.id!);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   // --------------------------------------------------------------- cards
 
   Future<void> addCard(PaymentCard card) async {
-    await _db.insertCard(card);
-    cards = await _db.getCards(card.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null) return;
+    try {
+      await repo.insertCard(card);
+      cards = await repo.getCards(card.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   Future<void> deleteCard(PaymentCard card) async {
-    await _db.deleteCard(card.id!);
-    cards = await _db.getCards(card.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null || card.id == null) return;
+    try {
+      await repo.deleteCard(card.id!);
+      cards = await repo.getCards(card.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
   Future<void> setDefaultCard(PaymentCard card) async {
-    await _db.setDefaultCard(card.userId, card.id!);
-    cards = await _db.getCards(card.userId);
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null || card.id == null) return;
+    try {
+      await repo.setDefaultCard(card.id!);
+      cards = await repo.getCards(card.userId);
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
   }
 
-  // --------------------------------------------------------------- admin
+  // ------------------------------------------------------------- favorites
+
+  bool isFavorite(Product product) =>
+      product.id != null && favoriteIds.contains(product.id);
+
+  Future<void> toggleFavorite(Product product) async {
+    final repo = _repo;
+    final current = user;
+    if (repo == null ||
+        current == null ||
+        current.id == null ||
+        product.id == null) {
+      return;
+    }
+    final productId = product.id!;
+    final next = !favoriteIds.contains(productId);
+    try {
+      await repo.toggleFavorite(current.id!, productId, next);
+      if (next) {
+        favoriteIds.add(productId);
+      } else {
+        favoriteIds.remove(productId);
+      }
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
+  }
+
+  // ----------------------------------------------------------- admin
 
   Future<void> updateProductStock(Product product, int stock) async {
-    await _db.updateStock(product.id!, stock);
-    products = await _db.getProducts();
-    notifyListeners();
+    final repo = _repo;
+    if (repo == null || product.id == null) return;
+    try {
+      await repo.updateStock(product.id!, stock);
+      products = await repo.getProducts();
+      notifyListeners();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+    }
+  }
+
+  // ---------------------------------------------------- prescriptions
+
+  Future<int?> submitPrescription({
+    required String notes,
+    Uint8List? imageBytes,
+    String? fileName,
+    String? imagePath,
+    String? imageUrl,
+  }) async {
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return null;
+    try {
+      return await repo.submitPrescription(
+        userId: current.id!,
+        notes: notes,
+        imageBytes: imageBytes,
+        fileName: fileName,
+        imagePath: imagePath,
+        imageUrl: imageUrl,
+      );
+    } catch (error) {
+      lastError = _friendlyError(error);
+      return null;
+    }
+  }
+
+  // --------------------------------------------------------------- support
+
+  Future<bool> submitSupportTicket({
+    required String subject,
+    required String message,
+  }) async {
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return false;
+    try {
+      await repo.submitSupportTicket(
+        userId: current.id!,
+        subject: subject,
+        message: message,
+      );
+      return true;
+    } catch (error) {
+      lastError = _friendlyError(error);
+      return false;
+    }
+  }
+
+  // -------------------------------------------------------- consultations
+
+  Future<int?> createConsultation({
+    required String topic,
+    required String notes,
+    String? scheduledAt,
+  }) async {
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return null;
+    try {
+      return await repo.createConsultation(
+        userId: current.id!,
+        topic: topic,
+        notes: notes,
+        scheduledAt: scheduledAt,
+      );
+    } catch (error) {
+      lastError = _friendlyError(error);
+      return null;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getConsultations() async {
+    final repo = _repo;
+    if (repo == null) return [];
+    lastError = null;
+    try {
+      return await repo.getConsultations();
+    } catch (error) {
+      lastError = _friendlyError(error);
+      return [];
+    }
+  }
+
+  Future<bool> updateConsultationStatus(int id, String status) async {
+    final repo = _repo;
+    if (repo == null) return false;
+    try {
+      await repo.updateConsultationStatus(id, status);
+      return true;
+    } catch (error) {
+      lastError = _friendlyError(error);
+      return false;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> getConsultationMessages(
+      int consultationId) async {
+    final repo = _repo;
+    if (repo == null) return [];
+    try {
+      return await repo.getConsultationMessages(consultationId);
+    } catch (error) {
+      lastError = _friendlyError(error);
+      return [];
+    }
+  }
+
+  Future<bool> sendConsultationMessage({
+    required int consultationId,
+    required String body,
+  }) async {
+    final repo = _repo;
+    if (repo == null) return false;
+    try {
+      await repo.sendConsultationMessage(
+        consultationId: consultationId,
+        body: body,
+        pharmacist: isAdmin,
+      );
+      return true;
+    } catch (error) {
+      lastError = _friendlyError(error);
+      return false;
+    }
+  }
+
+  // ------------------------------------------------------------- errors
+
+  String _friendlyError(Object error, {String fallback = 'حدث خطأ غير متوقع، حاول مرة أخرى'}) {
+    if (error is AuthException) {
+      final message = error.message.toLowerCase();
+      if (message.contains('invalid login credentials')) {
+        return 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+      }
+      if (message.contains('email not confirmed')) {
+        return 'يرجى تأكيد بريدك الإلكتروني أولاً ثم تسجيل الدخول';
+      }
+      if (message.contains('user already registered')) {
+        return 'هذا البريد الإلكتروني مسجل بالفعل';
+      }
+      if (message.contains('password')) {
+        return 'كلمة المرور غير صالحة، استخدم 6 أحرف على الأقل';
+      }
+      if (message.contains('rate limit')) {
+        return 'تمت محاولات كثيرة، حاول بعد قليل';
+      }
+      return 'تعذر إكمال العملية: ${error.message}';
+    }
+
+    if (error is PostgrestException) {
+      final message = error.message;
+      if (message.contains('OUT_OF_STOCK:')) {
+        final name = message.split(':').last;
+        return 'الكمية المطلوبة من "$name" غير متوفرة';
+      }
+      switch (message) {
+        case 'EMPTY_CART':
+          return 'سلتك فارغة';
+        case 'INVALID_ADDRESS':
+          return 'عنوان التوصيل غير صالح';
+        case 'AUTH_REQUIRED':
+          return 'يجب تسجيل الدخول أولاً';
+        case 'FORBIDDEN':
+          return 'ليس لديك صلاحية لهذا الإجراء';
+        case 'ORDER_NOT_FOUND':
+          return 'الطلب غير موجود';
+        case 'OUT_OF_STOCK':
+          return 'هذا المنتج غير متوفر حالياً';
+        case 'PRODUCT_NOT_FOUND':
+          return 'المنتج غير موجود أو غير متاح';
+        case 'INVALID_QUANTITY':
+          return 'الكمية غير صالحة';
+        case 'ADDRESS_NOT_FOUND':
+          return 'العنوان غير موجود';
+      }
+      if (error.code == '42501') {
+        return 'ليس لديك صلاحية لهذا الإجراء';
+      }
+      return fallback;
+    }
+
+    return fallback;
   }
 }

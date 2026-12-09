@@ -1,3 +1,33 @@
+int _asInt(dynamic value, [int fallback = 0]) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value) ?? fallback;
+  return fallback;
+}
+
+double _asDouble(dynamic value, [double fallback = 0]) {
+  if (value is double) return value;
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value) ?? fallback;
+  return fallback;
+}
+
+bool _asBool(dynamic value, [bool fallback = false]) {
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  if (value is String) {
+    final normalized = value.toLowerCase();
+    if (normalized == 'true' || normalized == '1') return true;
+    if (normalized == 'false' || normalized == '0') return false;
+  }
+  return fallback;
+}
+
+String _asString(dynamic value, [String fallback = '']) {
+  if (value == null) return fallback;
+  return value.toString();
+}
+
 class AppUser {
   final int? id;
   final String name;
@@ -45,12 +75,12 @@ class AppUser {
       };
 
   factory AppUser.fromMap(Map<String, dynamic> map) => AppUser(
-        id: map['id'] as int?,
-        name: (map['name'] ?? '') as String,
-        email: (map['email'] ?? '') as String,
-        phone: (map['phone'] ?? '') as String,
-        password: (map['password'] ?? '') as String,
-        role: (map['role'] ?? 'customer') as String,
+        id: map['id'] == null ? null : _asInt(map['id']),
+        name: _asString(map['name']),
+        email: _asString(map['email']),
+        phone: _asString(map['phone']),
+        password: _asString(map['password']),
+        role: _asString(map['role'], 'customer'),
       );
 }
 
@@ -95,16 +125,16 @@ class Product {
       };
 
   factory Product.fromMap(Map<String, dynamic> map) => Product(
-        id: map['id'] as int?,
-        name: (map['name'] ?? '') as String,
-        description: (map['description'] ?? '') as String,
-        price: (map['price'] as num? ?? 0).toDouble(),
-        oldPrice: (map['old_price'] as num? ?? 0).toDouble(),
-        category: (map['category'] ?? '') as String,
-        stock: (map['stock'] as num? ?? 0).toInt(),
-        requiresPrescription: (map['requires_prescription'] ?? 0) == 1,
-        rating: (map['rating'] as num? ?? 4.5).toDouble(),
-        sold: (map['sold'] as num? ?? 0).toInt(),
+        id: map['id'] == null ? null : _asInt(map['id']),
+        name: _asString(map['name']),
+        description: _asString(map['description']),
+        price: _asDouble(map['price']),
+        oldPrice: _asDouble(map['old_price']),
+        category: _asString(map['category']),
+        stock: _asInt(map['stock']),
+        requiresPrescription: _asBool(map['requires_prescription']),
+        rating: _asDouble(map['rating'], 4.5),
+        sold: _asInt(map['sold']),
       );
 }
 
@@ -170,15 +200,15 @@ class Address {
       };
 
   factory Address.fromMap(Map<String, dynamic> map) => Address(
-        id: map['id'] as int?,
-        userId: (map['user_id'] as num? ?? 0).toInt(),
-        label: (map['label'] ?? '') as String,
-        city: (map['city'] ?? '') as String,
-        district: (map['district'] ?? '') as String,
-        street: (map['street'] ?? '') as String,
-        building: (map['building'] ?? '') as String,
-        phone: (map['phone'] ?? '') as String,
-        isDefault: (map['is_default'] ?? 0) == 1,
+        id: map['id'] == null ? null : _asInt(map['id']),
+        userId: _asInt(map['user_id']),
+        label: _asString(map['label']),
+        city: _asString(map['city']),
+        district: _asString(map['district']),
+        street: _asString(map['street']),
+        building: _asString(map['building']),
+        phone: _asString(map['phone']),
+        isDefault: _asBool(map['is_default']),
       );
 }
 
@@ -211,12 +241,12 @@ class OrderItem {
       };
 
   factory OrderItem.fromMap(Map<String, dynamic> map) => OrderItem(
-        id: map['id'] as int?,
-        orderId: (map['order_id'] as num? ?? 0).toInt(),
-        productId: (map['product_id'] as num? ?? 0).toInt(),
-        name: (map['name'] ?? '') as String,
-        price: (map['price'] as num? ?? 0).toDouble(),
-        quantity: (map['quantity'] as num? ?? 1).toInt(),
+        id: map['id'] == null ? null : _asInt(map['id']),
+        orderId: _asInt(map['order_id']),
+        productId: _asInt(map['product_id']),
+        name: _asString(map['name']),
+        price: _asDouble(map['price']),
+        quantity: _asInt(map['quantity'], 1),
       );
 }
 
@@ -287,17 +317,17 @@ class Order {
       };
 
   factory Order.fromMap(Map<String, dynamic> map) => Order(
-        id: map['id'] as int?,
-        userId: (map['user_id'] as num? ?? 0).toInt(),
-        status: (map['status'] ?? 'pending') as String,
-        subtotal: (map['subtotal'] as num? ?? 0).toDouble(),
-        deliveryFee: (map['delivery_fee'] as num? ?? 0).toDouble(),
-        total: (map['total'] as num? ?? 0).toDouble(),
-        addressId: map['address_id'] as int?,
-        addressText: (map['address_text'] ?? '') as String,
-        paymentMethod: (map['payment_method'] ?? 'cash') as String,
-        notes: (map['notes'] ?? '') as String,
-        createdAt: (map['created_at'] ?? '') as String,
+        id: map['id'] == null ? null : _asInt(map['id']),
+        userId: _asInt(map['user_id']),
+        status: _asString(map['status'], 'pending'),
+        subtotal: _asDouble(map['subtotal']),
+        deliveryFee: _asDouble(map['delivery_fee']),
+        total: _asDouble(map['total']),
+        addressId: map['address_id'] == null ? null : _asInt(map['address_id']),
+        addressText: _asString(map['address_text']),
+        paymentMethod: _asString(map['payment_method'], 'cash'),
+        notes: _asString(map['notes']),
+        createdAt: _asString(map['created_at']),
       );
 }
 
@@ -334,14 +364,14 @@ class Reminder {
       };
 
   factory Reminder.fromMap(Map<String, dynamic> map) => Reminder(
-        id: map['id'] as int?,
-        userId: (map['user_id'] as num? ?? 0).toInt(),
-        medicine: (map['medicine'] ?? '') as String,
-        dosage: (map['dosage'] ?? '') as String,
-        time: (map['time'] ?? '') as String,
-        frequency: (map['frequency'] ?? 'يومياً') as String,
-        active: (map['active'] ?? 1) == 1,
-        lastTaken: (map['last_taken'] ?? '') as String,
+        id: map['id'] == null ? null : _asInt(map['id']),
+        userId: _asInt(map['user_id']),
+        medicine: _asString(map['medicine']),
+        dosage: _asString(map['dosage']),
+        time: _asString(map['time']),
+        frequency: _asString(map['frequency'], 'يومياً'),
+        active: _asBool(map['active'], true),
+        lastTaken: _asString(map['last_taken']),
       );
 }
 
@@ -372,12 +402,12 @@ class AppNotification {
       };
 
   factory AppNotification.fromMap(Map<String, dynamic> map) => AppNotification(
-        id: map['id'] as int?,
-        userId: (map['user_id'] as num? ?? 0).toInt(),
-        title: (map['title'] ?? '') as String,
-        body: (map['body'] ?? '') as String,
-        isRead: (map['is_read'] ?? 0) == 1,
-        createdAt: (map['created_at'] ?? '') as String,
+        id: map['id'] == null ? null : _asInt(map['id']),
+        userId: _asInt(map['user_id']),
+        title: _asString(map['title']),
+        body: _asString(map['body']),
+        isRead: _asBool(map['is_read']),
+        createdAt: _asString(map['created_at']),
       );
 }
 
@@ -411,12 +441,12 @@ class PaymentCard {
       };
 
   factory PaymentCard.fromMap(Map<String, dynamic> map) => PaymentCard(
-        id: map['id'] as int?,
-        userId: (map['user_id'] as num? ?? 0).toInt(),
-        holder: (map['holder'] ?? '') as String,
-        last4: (map['last4'] ?? '') as String,
-        expiry: (map['expiry'] ?? '') as String,
-        brand: (map['brand'] ?? 'mada') as String,
-        isDefault: (map['is_default'] ?? 0) == 1,
+        id: map['id'] == null ? null : _asInt(map['id']),
+        userId: _asInt(map['user_id']),
+        holder: _asString(map['holder']),
+        last4: _asString(map['last4']),
+        expiry: _asString(map['expiry']),
+        brand: _asString(map['brand'], 'mada'),
+        isDefault: _asBool(map['is_default']),
       );
 }

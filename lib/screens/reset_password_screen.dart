@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
-import 'login_screen.dart';
 
 class ResetPasswordScreen extends StatefulWidget {
   const ResetPasswordScreen({super.key});
@@ -14,7 +13,6 @@ class ResetPasswordScreen extends StatefulWidget {
 }
 
 class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
-  final _identifier = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   bool _obscure = true;
@@ -24,7 +22,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   void dispose() {
-    _identifier.dispose();
     _password.dispose();
     _confirm.dispose();
     super.dispose();
@@ -32,8 +29,10 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+
     return Scaffold(
-      appBar: AppBar(title: const Text('استعادة كلمة المرور')),
+      appBar: AppBar(title: const Text('تغيير كلمة المرور')),
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
@@ -54,32 +53,26 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 ),
               ),
               const SizedBox(height: 18),
-              const Text('نسيت كلمة المرور؟',
+              const Text('كلمة مرور جديدة',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
                       color: AppColors.ink)),
               const SizedBox(height: 6),
-              const Text(
-                  'أدخل بريدك الإلكتروني أو رقم جوالك ثم عيّن كلمة مرور جديدة.',
+              Text(
+                  state.isLoggedIn
+                      ? 'اختر كلمة مرور قوية لحساب ${state.user?.email ?? ''}.'
+                      : 'سجّل الدخول أولاً لتتمكن من تغيير كلمة المرور.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                       fontSize: 12, height: 1.6, color: AppColors.gray)),
               const SizedBox(height: 22),
-              _label('البريد الإلكتروني أو رقم الجوال'),
-              TextField(
-                controller: _identifier,
-                decoration: const InputDecoration(
-                  hintText: 'demo@alola.com',
-                  prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
-                ),
-              ),
-              const SizedBox(height: 12),
               _label('كلمة المرور الجديدة'),
               TextField(
                 controller: _password,
                 obscureText: _obscure,
+                enabled: state.isLoggedIn,
                 decoration: InputDecoration(
                   hintText: '6 أحرف على الأقل',
                   prefixIcon:
@@ -100,6 +93,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               TextField(
                 controller: _confirm,
                 obscureText: _obscure,
+                enabled: state.isLoggedIn,
                 decoration: const InputDecoration(
                   hintText: 'أعد كتابة كلمة المرور',
                   prefixIcon: Icon(Icons.lock_outline_rounded, size: 20),
@@ -110,9 +104,8 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   margin: const EdgeInsets.only(top: 12),
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: _success
-                        ? AppColors.successSoft
-                        : AppColors.dangerSoft,
+                    color:
+                        _success ? AppColors.successSoft : AppColors.dangerSoft,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(_message!,
@@ -124,19 +117,17 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 ),
               const SizedBox(height: 18),
               PrimaryButton(
-                label: 'تعيين كلمة المرور',
+                label: 'حفظ كلمة المرور',
                 icon: Icons.check_rounded,
                 loading: _loading,
-                onPressed: _submit,
+                onPressed: state.isLoggedIn ? _submit : null,
               ),
               if (_success) ...[
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context).pushReplacement(
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  ),
-                  icon: const Icon(Icons.login_rounded, size: 18),
-                  label: const Text('العودة لتسجيل الدخول'),
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                  label: const Text('العودة'),
                 ),
               ],
             ],
@@ -158,13 +149,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   }
 
   Future<void> _submit() async {
-    if (_identifier.text.trim().isEmpty) {
-      setState(() {
-        _success = false;
-        _message = 'يرجى إدخال البريد أو رقم الجوال';
-      });
-      return;
-    }
     if (_password.text.length < 6) {
       setState(() {
         _success = false;
@@ -183,16 +167,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       _loading = true;
       _message = null;
     });
-    final ok = await context
-        .read<AppState>()
-        .resetPassword(_identifier.text, _password.text);
+    final error = await context.read<AppState>().changePassword(_password.text);
     if (!mounted) return;
     setState(() {
       _loading = false;
-      _success = ok;
-      _message = ok
-          ? 'تم تعيين كلمة المرور بنجاح، يمكنك تسجيل الدخول الآن'
-          : 'لم نجد حساباً بهذه البيانات';
+      _success = error == null;
+      _message = error ?? 'تم تغيير كلمة المرور بنجاح';
     });
   }
 }

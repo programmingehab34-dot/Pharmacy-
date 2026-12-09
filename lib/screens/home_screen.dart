@@ -11,7 +11,6 @@ import 'consult_setup_screen.dart';
 import 'med_reminders_screen.dart';
 import 'notifications_screen.dart';
 import 'order_tracking_screen.dart';
-import 'pharmacist_chat_screen.dart';
 import 'product_detail_screen.dart';
 import 'product_showcase_screen.dart';
 import 'search_results_screen.dart';
@@ -244,7 +243,7 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(width: 8),
                     FilledButton(
                       onPressed: () =>
-                          _push(context, const PharmacistChatScreen()),
+                          _push(context, const ConsultSetupScreen()),
                       style: FilledButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: AppColors.primaryDark,

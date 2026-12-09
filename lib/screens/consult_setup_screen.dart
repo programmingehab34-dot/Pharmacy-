@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
-import 'pharmacist_call_screen.dart';
 import 'pharmacist_chat_screen.dart';
 
 class ConsultSetupScreen extends StatefulWidget {
-  const ConsultSetupScreen({super.key, this.doctorName});
+  const ConsultSetupScreen({super.key, this.doctorName, this.initialType});
 
   final String? doctorName;
+  final String? initialType;
 
   @override
   State<ConsultSetupScreen> createState() => _ConsultSetupScreenState();
@@ -20,6 +22,13 @@ class _ConsultSetupScreenState extends State<ConsultSetupScreen> {
   String _specialty = 'استشارة عامة';
   DateTime _date = DateTime.now();
   TimeOfDay _time = const TimeOfDay(hour: 18, minute: 0);
+  bool _submitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialType == 'call') _type = 'call';
+  }
 
   @override
   void dispose() {
@@ -37,26 +46,26 @@ class _ConsultSetupScreenState extends State<ConsultSetupScreen> {
           AppCard(
             child: Row(
               children: [
-                const AppAvatar(name: 'سارة الحميري', size: 54),
+                AppAvatar(name: widget.doctorName ?? 'فريق العلا', size: 54),
                 const SizedBox(width: 11),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(widget.doctorName ?? 'د. سارة الحميري',
+                      Text(widget.doctorName ?? 'فريق صيدليات العلا',
                           style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w700)),
                       const SizedBox(height: 2),
-                      const Text('صيدلانية سريرية • 8 سنوات خبرة',
+                      const Text('استشارة صيدلانية • رد خلال ساعات العمل',
                           style: TextStyle(
                               fontSize: 10.5, color: AppColors.gray)),
                       const SizedBox(height: 5),
                       const Pill(
-                        text: 'متاحة اليوم',
-                        icon: Icons.circle,
-                        color: AppColors.success,
-                        background: AppColors.successSoft,
+                        text: 'عبر التطبيق',
+                        icon: Icons.verified_outlined,
+                        color: AppColors.primary,
+                        background: AppColors.ice,
                       ),
                     ],
                   ),
@@ -81,7 +90,7 @@ class _ConsultSetupScreenState extends State<ConsultSetupScreen> {
               Expanded(
                 child: _TypeCard(
                   icon: Icons.call_outlined,
-                  label: 'اتصال صوتي',
+                  label: 'طلب اتصال',
                   value: 'call',
                   selected: _type == 'call',
                   onTap: () => setState(() => _type = 'call'),
@@ -167,6 +176,7 @@ class _ConsultSetupScreenState extends State<ConsultSetupScreen> {
           PrimaryButton(
             label: 'تأكيد الحجز',
             icon: Icons.check_circle_outline_rounded,
+            loading: _submitting,
             onPressed: _submit,
           ),
         ],
@@ -200,15 +210,67 @@ class _ConsultSetupScreenState extends State<ConsultSetupScreen> {
     if (picked != null) setState(() => _time = picked);
   }
 
-  void _submit() {
-    if (_type == 'call') {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const PharmacistCallScreen()),
+  Future<void> _submit() async {
+    if (_notes.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('يرجى كتابة وصف الحالة أو سؤالك')),
       );
       return;
     }
+
+    final state = context.read<AppState>();
+    final scheduled = DateTime(
+      _date.year,
+      _date.month,
+      _date.day,
+      _time.hour,
+      _time.minute,
+    );
+
+    setState(() => _submitting = true);
+    final id = await state.createConsultation(
+      topic: _type == 'call' ? 'طلب اتصال - $_specialty' : _specialty,
+      notes: _notes.text.trim(),
+      scheduledAt: scheduled.toIso8601String(),
+    );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+
+    if (id == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content:
+              Text(state.lastError ?? 'تعذر حجز الاستشارة، حاول مرة أخرى'),
+        ),
+      );
+      return;
+    }
+
+    if (_type == 'call') {
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('تم تسجيل طلب الاتصال'),
+          content: const Text(
+            'سيتواصل معك الصيدلاني في الموعد المحدد. يمكنك متابعة الاستشارة من قسم الاستشارات.',
+            style: TextStyle(height: 1.6),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('حسناً'),
+            ),
+          ],
+        ),
+      );
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const PharmacistChatScreen()),
+      MaterialPageRoute(
+        builder: (_) => PharmacistChatScreen(consultationId: id),
+      ),
     );
   }
 }

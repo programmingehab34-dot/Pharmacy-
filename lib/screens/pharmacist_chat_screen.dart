@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
-import 'pharmacist_call_screen.dart';
+import 'consult_setup_screen.dart';
 
 class PharmacistChatScreen extends StatefulWidget {
   const PharmacistChatScreen({
     super.key,
-    this.doctorName = 'د. سارة الحميري',
+    this.doctorName = 'فريق صيدليات العلا',
+    this.consultationId,
+    this.asPharmacist = false,
   });
 
   final String doctorName;
+  final int? consultationId;
+  final bool asPharmacist;
 
   @override
   State<PharmacistChatScreen> createState() => _PharmacistChatScreenState();
@@ -19,8 +25,8 @@ class PharmacistChatScreen extends StatefulWidget {
 class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
-  late final List<_Message> _messages;
-  bool _typing = false;
+  final List<_Message> _messages = [];
+  bool _loading = true;
 
   static const _quickReplies = [
     'ما هي جرعة الدواء؟',
@@ -32,14 +38,33 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
   @override
   void initState() {
     super.initState();
-    _messages = [
-      _Message(
-        text:
-            'أهلاً بك في العلا فارما 👋\nأنا ${widget.doctorName}، كيف يمكنني مساعدتك اليوم؟',
-        isMe: false,
-        time: DateTime.now(),
-      ),
-    ];
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadMessages());
+  }
+
+  Future<void> _loadMessages() async {
+    final id = widget.consultationId;
+    if (id == null) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    final rows = await context.read<AppState>().getConsultationMessages(id);
+    if (!mounted) return;
+    final mine = widget.asPharmacist ? 'pharmacist' : 'user';
+    setState(() {
+      _messages
+        ..clear()
+        ..addAll(rows.map((row) {
+          final sender = (row['sender'] ?? 'user').toString();
+          return _Message(
+            text: (row['body'] ?? '').toString(),
+            isMe: sender == mine,
+            time: DateTime.tryParse((row['created_at'] ?? '').toString()) ??
+                DateTime.now(),
+          );
+        }));
+      _loading = false;
+    });
+    _scrollToBottom();
   }
 
   @override
@@ -66,12 +91,12 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
                         fontSize: 14, fontWeight: FontWeight.w700)),
                 const Row(
                   children: [
-                    Icon(Icons.circle,
-                        size: 7, color: AppColors.success),
+                    Icon(Icons.verified_outlined,
+                        size: 11, color: AppColors.grayLight),
                     SizedBox(width: 4),
-                    Text('متصل الآن',
+                    Text('مراسلة عبر التطبيق',
                         style: TextStyle(
-                            fontSize: 10, color: AppColors.success)),
+                            fontSize: 10, color: AppColors.grayLight)),
                   ],
                 ),
               ],
@@ -79,30 +104,48 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                  builder: (_) => const PharmacistCallScreen()),
+          if (widget.consultationId != null)
+            IconButton(
+              tooltip: 'تحديث الرسائل',
+              onPressed: _loadMessages,
+              icon: const Icon(Icons.refresh_rounded),
             ),
-            icon: const Icon(Icons.call_outlined),
-          ),
-          const SizedBox(width: 6),
         ],
       ),
       body: Column(
         children: [
           Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-              itemCount: _messages.length + (_typing ? 1 : 0),
-              itemBuilder: (context, index) {
-                if (_typing && index == _messages.length) {
-                  return const _TypingBubble();
-                }
-                return _MessageBubble(message: _messages[index]);
-              },
-            ),
+            child: widget.consultationId == null
+                ? EmptyState(
+                    icon: Icons.forum_outlined,
+                    title: 'ابدأ استشارة جديدة',
+                    subtitle:
+                        'اختر نوع الاستشارة واكتب حالتك، وسيتابع معك صيدلاني مختص.',
+                    actionText: 'حجز استشارة',
+                    onAction: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                          builder: (_) => const ConsultSetupScreen()),
+                    ),
+                  )
+                : _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _messages.isEmpty
+                        ? const EmptyState(
+                            icon: Icons.chat_bubble_outline_rounded,
+                            title: 'لا توجد رسائل بعد',
+                            subtitle:
+                                'اكتب رسالتك الأولى وسيصل تنبيه للصيدلاني.',
+                          )
+                        : ListView.builder(
+                            controller: _scrollController,
+                            padding:
+                                const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                            itemCount: _messages.length,
+                            itemBuilder: (context, index) {
+                              return _MessageBubble(
+                                  message: _messages[index]);
+                            },
+                          ),
           ),
           Container(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
@@ -173,27 +216,32 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
     );
   }
 
-  void _send(String text) {
+  Future<void> _send(String text) async {
     final value = text.trim();
     if (value.isEmpty) return;
+    final id = widget.consultationId;
+    if (id == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ابدأ استشارة أولاً لتتمكن من المراسلة')),
+      );
+      return;
+    }
     _controller.clear();
+    final ok = await context.read<AppState>().sendConsultationMessage(
+          consultationId: id,
+          body: value,
+        );
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر إرسال الرسالة، حاول مرة أخرى')),
+      );
+      return;
+    }
     setState(() {
       _messages.add(_Message(text: value, isMe: true, time: DateTime.now()));
-      _typing = true;
     });
     _scrollToBottom();
-    Future.delayed(const Duration(milliseconds: 900), () {
-      if (!mounted) return;
-      setState(() {
-        _typing = false;
-        _messages.add(_Message(
-          text: _replyFor(value),
-          isMe: false,
-          time: DateTime.now(),
-        ));
-      });
-      _scrollToBottom();
-    });
   }
 
   void _scrollToBottom() {
@@ -205,25 +253,6 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
         curve: Curves.easeOut,
       );
     });
-  }
-
-  String _replyFor(String text) {
-    if (text.contains('جرعة') || text.contains('كم')) {
-      return 'الجرعة المعتادة لهذا الدواء هي قرص واحد كل 8 ساعات بعد الأكل، ولا تتجاوز 3 أقراص في اليوم. هل لديك أي حالة صحية أخرى؟';
-    }
-    if (text.contains('حامل') || text.contains('حمل')) {
-      return 'بعض الأدوية قد لا تكون مناسبة أثناء الحمل. يرجى تزويدي باسم الدواء وعدد الأسابيع، وسأتحقق من سلامته لك.';
-    }
-    if (text.contains('تفاعل') || text.contains('يتعارض')) {
-      return 'أخبرني بأسماء الأدوية التي تتناولها حالياً، وسأراجع التفاعلات المحتملة بينها قبل أن تؤكد الطلب.';
-    }
-    if (text.contains('صداع')) {
-      return 'للصداع البسيط يمكن استخدام بانادول 500 مجم مع الراحة وشرب الماء. إذا استمر الصداع أكثر من 3 أيام أو كان شديداً، يفضل مراجعة الطبيب.';
-    }
-    if (text.contains('سعر') || text.contains('توصيل')) {
-      return 'التوصيل مجاني للطلبات التي تتجاوز 10,000 ر.ي، وداخل المدينة يصل خلال 30 إلى 45 دقيقة.';
-    }
-    return 'شكراً لتواصلك. سأراجع استفسارك وأعود إليك بالتفاصيل المناسبة. هل تود إضافة أي معلومة أخرى؟';
   }
 }
 
@@ -286,40 +315,6 @@ class _MessageBubble extends StatelessWidget {
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TypingBubble extends StatelessWidget {
-  const _TypingBubble();
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 9),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: AppColors.line),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            SizedBox(
-              width: 12,
-              height: 12,
-              child: CircularProgressIndicator(strokeWidth: 1.6),
-            ),
-            SizedBox(width: 8),
-            Text('يكتب الآن...',
-                style:
-                    TextStyle(fontSize: 10.5, color: AppColors.gray)),
           ],
         ),
       ),

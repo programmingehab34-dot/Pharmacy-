@@ -9,7 +9,6 @@ import 'admin_consults_screen.dart';
 import 'admin_inventory_screen.dart';
 import 'admin_orders_screen.dart';
 import 'admin_reports_screen.dart';
-import 'admin_shifts_screen.dart';
 import 'login_screen.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
@@ -177,7 +176,7 @@ class AdminDashboardScreen extends StatelessWidget {
                     _AdminTile(
                       icon: Icons.inventory_2_rounded,
                       title: 'المخزون',
-                      subtitle: 'الكميات والأسعار',
+                      subtitle: 'الكميات والمخزون',
                       color: AppColors.success,
                       onTap: () =>
                           _push(context, const AdminInventoryScreen()),
@@ -191,12 +190,12 @@ class AdminDashboardScreen extends StatelessWidget {
                           _push(context, const AdminConsultsScreen()),
                     ),
                     _AdminTile(
-                      icon: Icons.groups_rounded,
-                      title: 'المناوبات',
-                      subtitle: 'جدول الفريق',
+                      icon: Icons.insights_rounded,
+                      title: 'التقارير',
+                      subtitle: 'المبيعات والإحصاءات',
                       color: AppColors.coral,
                       onTap: () =>
-                          _push(context, const AdminShiftsScreen()),
+                          _push(context, const AdminReportsScreen()),
                     ),
                   ],
                 ),
