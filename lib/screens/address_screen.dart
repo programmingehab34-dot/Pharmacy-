@@ -78,17 +78,17 @@ class AddressScreen extends StatelessWidget {
       ),
     );
     if (!context.mounted || result == null) return;
-    if (existing == null) {
-      await state.addAddress(result);
-    } else {
-      await state.updateAddress(result);
-    }
+    final ok = existing == null
+        ? await state.addAddress(result)
+        : await state.updateAddress(result);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(existing == null
-            ? 'تمت إضافة العنوان بنجاح'
-            : 'تم تحديث العنوان بنجاح'),
+        content: Text(ok
+            ? (existing == null
+                ? 'تمت إضافة العنوان بنجاح'
+                : 'تم تحديث العنوان بنجاح')
+            : (state.lastError ?? 'تعذر حفظ العنوان، حاول مرة أخرى')),
       ),
     );
   }

@@ -11,13 +11,6 @@ int _asInt(dynamic value, [int fallback = 0]) {
   return fallback;
 }
 
-double _asDouble(dynamic value, [double fallback = 0]) {
-  if (value is double) return value;
-  if (value is num) return value.toDouble();
-  if (value is String) return double.tryParse(value) ?? fallback;
-  return fallback;
-}
-
 String _asString(dynamic value, [String fallback = '']) {
   if (value == null) return fallback;
   return value.toString();

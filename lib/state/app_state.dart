@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -360,29 +358,33 @@ class AppState extends ChangeNotifier {
 
   // ----------------------------------------------------------- addresses
 
-  Future<void> addAddress(Address address) async {
+  Future<bool> addAddress(Address address) async {
     final repo = _repo;
-    if (repo == null) return;
+    if (repo == null) return false;
     try {
       await repo.insertAddress(address);
       addresses = await repo.getAddresses(address.userId);
       notifyListeners();
+      return true;
     } catch (error) {
       lastError = _friendlyError(error);
       notifyListeners();
+      return false;
     }
   }
 
-  Future<void> updateAddress(Address address) async {
+  Future<bool> updateAddress(Address address) async {
     final repo = _repo;
-    if (repo == null) return;
+    if (repo == null) return false;
     try {
       await repo.updateAddress(address);
       addresses = await repo.getAddresses(address.userId);
       notifyListeners();
+      return true;
     } catch (error) {
       lastError = _friendlyError(error);
       notifyListeners();
+      return false;
     }
   }
 
