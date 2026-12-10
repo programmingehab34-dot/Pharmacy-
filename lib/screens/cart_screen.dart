@@ -5,6 +5,7 @@ import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
+import '../widgets/visuals.dart';
 import 'checkout_screen.dart';
 import 'login_screen.dart';
 import 'product_showcase_screen.dart';
@@ -16,9 +17,6 @@ class CartScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final freeThreshold = state.freeDeliveryThreshold;
-    final showFreeDeliveryHint = freeThreshold > 0 &&
-        state.deliveryFee > 0 &&
-        state.cartSubtotal < freeThreshold;
 
     return Scaffold(
       appBar: AppBar(
@@ -49,30 +47,8 @@ class CartScreen extends StatelessWidget {
           : ListView(
               padding: const EdgeInsets.fromLTRB(18, 4, 18, 20),
               children: [
-                if (showFreeDeliveryHint)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 14),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.warningSoft,
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(color: const Color(0xFFF2DFAE)),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.local_shipping_rounded,
-                            size: 20, color: AppColors.warning),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'أضف بقيمة ${formatMoney(freeThreshold - state.cartSubtotal)} للحصول على توصيل مجاني',
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.warning),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                _CartHero(state: state, freeThreshold: freeThreshold),
+                const SizedBox(height: 16),
                 ...state.cart.map(
                   (item) => Padding(
                     padding: const EdgeInsets.only(bottom: 11),
@@ -94,42 +70,86 @@ class CartScreen extends StatelessWidget {
           ? null
           : SafeArea(
               child: Container(
-                padding: const EdgeInsets.fromLTRB(18, 14, 18, 12),
-                decoration: const BoxDecoration(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+                decoration: BoxDecoration(
                   color: Colors.white,
-                  border: Border(top: BorderSide(color: AppColors.line)),
+                  border: const Border(top: BorderSide(color: AppColors.line)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.navy.withOpacity(0.06),
+                      blurRadius: 22,
+                      offset: const Offset(0, -6),
+                    ),
+                  ],
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _totalRow('المجموع الفرعي', formatMoney(state.cartSubtotal)),
-                    _totalRow(
-                      'التوصيل',
-                      state.deliveryFee == 0
-                          ? 'مجاني'
-                          : formatMoney(state.deliveryFee),
-                      valueColor: state.deliveryFee == 0
-                          ? AppColors.success
-                          : null,
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
-                      child: Divider(),
-                    ),
                     Row(
                       children: [
-                        const Text('الإجمالي',
-                            style: TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.ink)),
+                        const Icon(Icons.verified_user_rounded,
+                            size: 16, color: AppColors.successText),
+                        const SizedBox(width: 6),
+                        const Text(
+                          'الدفع عند الاستلام',
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.successText,
+                          ),
+                        ),
                         const Spacer(),
-                        Text(formatMoney(state.cartTotal),
-                            style: const TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primary)),
+                        Text(
+                          'بدون رسوم خفية',
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            color: AppColors.gray.withOpacity(0.9),
+                          ),
+                        ),
                       ],
+                    ),
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.ice.withOpacity(0.55),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.iceDeep),
+                      ),
+                      child: Column(
+                        children: [
+                          _totalRow('المجموع الفرعي',
+                              formatMoney(state.cartSubtotal)),
+                          _totalRow(
+                            'التوصيل',
+                            state.deliveryFee == 0
+                                ? 'مجاني'
+                                : formatMoney(state.deliveryFee),
+                            valueColor: state.deliveryFee == 0
+                                ? AppColors.successText
+                                : null,
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 6),
+                            child: Divider(height: 1),
+                          ),
+                          Row(
+                            children: [
+                              const Text('الإجمالي',
+                                  style: TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.ink)),
+                              const Spacer(),
+                              Text(formatMoney(state.cartTotal),
+                                  style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.primaryDark)),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 12),
                     PrimaryButton(
@@ -199,6 +219,207 @@ class CartScreen extends StatelessWidget {
   }
 }
 
+class _CartHero extends StatelessWidget {
+  final AppState state;
+  final double freeThreshold;
+
+  const _CartHero({required this.state, required this.freeThreshold});
+
+  @override
+  Widget build(BuildContext context) {
+    final subtotal = state.cartSubtotal;
+    final hasThreshold = freeThreshold > 0;
+    final free = hasThreshold && subtotal >= freeThreshold;
+    final remaining = hasThreshold
+        ? (freeThreshold - subtotal).clamp(0.0, freeThreshold).toDouble()
+        : 0.0;
+    final progress = hasThreshold
+        ? (subtotal / freeThreshold).clamp(0.0, 1.0).toDouble()
+        : 1.0;
+
+    return Container(
+      padding: const EdgeInsets.all(17),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: AppGradients.night,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: AppShadows.floating,
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -52,
+            left: -34,
+            child: GlowOrb(size: 150, opacity: 0.08),
+          ),
+          Positioned(
+            bottom: -60,
+            right: -26,
+            child: GlowOrb(
+              size: 145,
+              color: AppColors.gold,
+              opacity: 0.14,
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.12),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                          color: Colors.white.withOpacity(0.16)),
+                    ),
+                    child: const Icon(Icons.shopping_bag_rounded,
+                        color: Colors.white, size: 23),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'سلتك جاهزة',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${state.cartCount} قطعة • ${state.cart.length} منتج',
+                          style: TextStyle(
+                            color: Colors.white.withOpacity(0.70),
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 9, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.11),
+                      borderRadius: BorderRadius.circular(99),
+                      border: Border.all(
+                          color: Colors.white.withOpacity(0.14)),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.payments_rounded,
+                            size: 13, color: AppColors.goldLight),
+                        SizedBox(width: 4),
+                        Text(
+                          'عند الاستلام',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 15),
+              if (hasThreshold) ...[
+                Row(
+                  children: [
+                    Icon(
+                      free
+                          ? Icons.check_circle_rounded
+                          : Icons.local_shipping_rounded,
+                      size: 15,
+                      color: free ? AppColors.success : AppColors.goldLight,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      free ? 'توصيل مجاني مفعّل' : 'التوصيل المجاني',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.78),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      free ? '🎉' : 'باقي ${formatMoney(remaining)}',
+                      style: TextStyle(
+                        color: free
+                            ? AppColors.success
+                            : AppColors.goldLight,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: SizedBox(
+                    height: 7,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => Stack(
+                        children: [
+                          Positioned.fill(
+                            child: ColoredBox(
+                              color: Colors.white.withOpacity(0.12),
+                            ),
+                          ),
+                          Positioned(
+                            top: 0,
+                            bottom: 0,
+                            right: 0,
+                            width: constraints.maxWidth * progress,
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [
+                                    AppColors.goldLight,
+                                    AppColors.gold,
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ] else
+                Row(
+                  children: [
+                    const Icon(Icons.bolt_rounded,
+                        size: 15, color: AppColors.goldLight),
+                    const SizedBox(width: 5),
+                    Text(
+                      'توصيل سريع من صيدلية العلا',
+                      style: TextStyle(
+                        color: Colors.white.withOpacity(0.72),
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CartTile extends StatelessWidget {
   final CartItem item;
 
@@ -251,9 +472,27 @@ class _CartTile extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(item.product.category,
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.grayLight)),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(item.product.category,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                              fontSize: 12, color: AppColors.grayLight)),
+                    ),
+                    if (item.product.stock > 0 &&
+                        item.quantity > item.product.stock)
+                      Text(
+                        'المتاح ${item.product.stock} فقط',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.dangerText,
+                        ),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -268,8 +507,27 @@ class _CartTile extends StatelessWidget {
                       value: item.quantity,
                       onMinus: () => state.setCartQuantity(
                           item, item.quantity - 1),
-                      onPlus: () => state.setCartQuantity(
-                          item, item.quantity + 1),
+                      onPlus: () {
+                        if (item.product.stock <= 0) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                  '${item.product.name} غير متوفر حالياً، جرّب بديلاً آخر'),
+                            ),
+                          );
+                          return;
+                        }
+                        if (item.quantity >= item.product.stock) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                  'الكمية المتاحة من ${item.product.name} هي ${item.product.stock} فقط'),
+                            ),
+                          );
+                          return;
+                        }
+                        state.setCartQuantity(item, item.quantity + 1);
+                      },
                     ),
                   ],
                 ),
