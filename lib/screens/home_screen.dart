@@ -5,6 +5,7 @@ import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
+import '../widgets/visuals.dart';
 import 'cart_screen.dart';
 import 'categories_screen.dart';
 import 'consult_setup_screen.dart';
@@ -42,10 +43,21 @@ class HomeScreen extends StatelessWidget {
                 readOnly: true,
                 onTap: () => _push(context, const SearchResultsScreen()),
               ),
+              if (state.lastError != null) ...[
+                const SizedBox(height: 10),
+                StatusBanner(
+                  message: 'تعذر تحديث بعض البيانات، تحقق من اتصالك.',
+                  actionLabel: 'تحديث',
+                  onAction: () => state.refreshAll(),
+                ),
+              ],
               if (currentOrder != null) ...[
                 const SizedBox(height: 16),
                 AppCard(
                   onTap: () => _push(context, const OrderTrackingScreen()),
+                  color: AppColors.ice.withOpacity(0.38),
+                  border: BorderSide(
+                      color: AppColors.primary.withOpacity(0.22)),
                   child: Column(
                     children: [
                       Row(
@@ -54,12 +66,13 @@ class HomeScreen extends StatelessWidget {
                             width: 46,
                             height: 46,
                             decoration: BoxDecoration(
-                              color: AppColors.ice,
+                              gradient: AppGradients.nightSoft,
                               borderRadius: BorderRadius.circular(13),
+                              boxShadow: AppShadows.primary,
                             ),
                             child: const Icon(
                                 Icons.local_shipping_rounded,
-                                color: AppColors.primary),
+                                color: Colors.white),
                           ),
                           const SizedBox(width: 11),
                           Expanded(
@@ -72,12 +85,23 @@ class HomeScreen extends StatelessWidget {
                                         style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w700,
-                                            color: AppColors.primary)),
+                                            color: AppColors.primaryDark)),
                                     const SizedBox(width: 6),
                                     Text('#${currentOrder.id}',
                                         style: const TextStyle(
                                             fontSize: 12,
                                             color: AppColors.gray)),
+                                    if (state.liveConnected) ...[
+                                      const SizedBox(width: 7),
+                                      const PulseDot(
+                                          color: AppColors.success,
+                                          size: 6),
+                                      const Text('مباشر',
+                                          style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.successText)),
+                                    ],
                                   ],
                                 ),
                                 const SizedBox(height: 2),
@@ -94,7 +118,7 @@ class HomeScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 14),
-                      const _MiniTracker(),
+                      _MiniTracker(status: currentOrder.status),
                     ],
                   ),
                 ),
@@ -653,53 +677,121 @@ class _OfferBanner extends StatelessWidget {
 }
 
 class _MiniTracker extends StatelessWidget {
-  const _MiniTracker();
+  final String status;
+
+  const _MiniTracker({required this.status});
+
+  int get _activeIndex {
+    switch (status) {
+      case 'confirmed':
+      case 'preparing':
+        return 1;
+      case 'shipped':
+        return 2;
+      case 'delivered':
+        return 3;
+      default:
+        return 0;
+    }
+  }
+
+  bool get _delivered => status == 'delivered';
 
   @override
   Widget build(BuildContext context) {
+    const icons = [
+      Icons.receipt_long_rounded,
+      Icons.inventory_2_rounded,
+      Icons.local_shipping_rounded,
+      Icons.check_circle_rounded,
+    ];
+    const labels = ['الطلب', 'التجهيز', 'التوصيل', 'التسليم'];
+    final active = _activeIndex;
+
     return Row(
       children: [
-        _step(Icons.receipt_long_rounded, 'تم الطلب', true),
-        _line(true),
-        _step(Icons.inventory_2_rounded, 'التجهيز', true),
-        _line(false),
-        _step(Icons.local_shipping_rounded, 'التوصيل', false),
-        _line(false),
-        _step(Icons.check_circle_rounded, 'التسليم', false),
+        for (var i = 0; i < icons.length; i++) ...[
+          _step(
+            icons[i],
+            labels[i],
+            done: i < active || _delivered,
+            current: i == active && !_delivered,
+          ),
+          if (i < icons.length - 1) _line(done: i < active),
+        ],
       ],
     );
   }
 
-  Widget _step(IconData icon, String label, bool done) {
+  Widget _step(IconData icon, String label,
+      {required bool done, required bool current}) {
+    final filled = done || current;
     return Column(
       children: [
-        Container(
-          width: 28,
-          height: 28,
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 360),
+          curve: Curves.easeOutCubic,
+          width: current ? 31 : 28,
+          height: current ? 31 : 28,
           decoration: BoxDecoration(
-            color: done ? AppColors.primary : AppColors.ice,
+            gradient: done ? AppGradients.nightSoft : null,
+            color: done
+                ? null
+                : current
+                    ? Colors.white
+                    : AppColors.white,
             shape: BoxShape.circle,
+            border: Border.all(
+              color: filled ? AppColors.primary : AppColors.line,
+              width: current ? 2 : 1.2,
+            ),
+            boxShadow: current
+                ? [
+                    BoxShadow(
+                      color: AppColors.primary.withOpacity(0.28),
+                      blurRadius: 12,
+                      offset: const Offset(0, 5),
+                    ),
+                  ]
+                : null,
           ),
-          child: Icon(icon,
-              size: 14,
-              color: done ? Colors.white : AppColors.primary),
+          child: Icon(
+            done ? Icons.check_rounded : icon,
+            size: current ? 15 : 13.5,
+            color: done
+                ? Colors.white
+                : filled
+                    ? AppColors.primary
+                    : AppColors.grayLight,
+          ),
         ),
         const SizedBox(height: 4),
-        Text(label,
-            style: TextStyle(
-                fontSize: 8.5,
-                fontWeight: done ? FontWeight.w700 : FontWeight.w400,
-                color: done ? AppColors.ink : AppColors.grayLight)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 9.5,
+            fontWeight: filled ? FontWeight.w700 : FontWeight.w500,
+            color: current
+                ? AppColors.primaryDark
+                : done
+                    ? AppColors.ink
+                    : AppColors.grayLight,
+          ),
+        ),
       ],
     );
   }
 
-  Widget _line(bool done) {
+  Widget _line({required bool done}) {
     return Expanded(
-      child: Container(
-        height: 2,
-        margin: const EdgeInsets.only(bottom: 16),
-        color: done ? AppColors.primary : AppColors.line,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 360),
+        height: 2.5,
+        margin: const EdgeInsets.only(bottom: 18),
+        decoration: BoxDecoration(
+          color: done ? AppColors.primary : AppColors.line,
+          borderRadius: BorderRadius.circular(99),
+        ),
       ),
     );
   }

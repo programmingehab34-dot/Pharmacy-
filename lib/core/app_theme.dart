@@ -29,6 +29,76 @@ class AppColors {
   static const danger = Color(0xFFD64545);
   static const dangerSoft = Color(0xFFFDE8E8);
   static const dangerText = Color(0xFFA32F2F);
+  static const navyDeep = Color(0xFF04182A);
+  static const navySoft = Color(0xFF0C3049);
+  static const mint = Color(0xFF0E7C5A);
+  static const mintSoft = Color(0xFFDDF4EA);
+  static const sky = Color(0xFF4FA3D8);
+  static const skySoft = Color(0xFFE4F3FC);
+}
+
+class AppGradients {
+  static const night = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFF06283F), AppColors.primaryDark, Color(0xFF0B3E60)],
+  );
+
+  static const nightSoft = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFF0A3450), AppColors.primary],
+  );
+
+  static const ice = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFFF4F9FF), AppColors.ice, Color(0xFFDCEBFA)],
+  );
+
+  static const mint = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFFE9F9F2), AppColors.mintSoft],
+  );
+
+  static const coral = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFFFFF3EF), AppColors.coralSoft],
+  );
+
+  static const gold = LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [Color(0xFFFFF9EC), AppColors.goldSoft],
+  );
+}
+
+class AppShadows {
+  static const card = [
+    BoxShadow(
+      color: Color(0x0D0B1B2A),
+      blurRadius: 24,
+      offset: Offset(0, 10),
+    ),
+  ];
+
+  static const floating = [
+    BoxShadow(
+      color: Color(0x1A0B1B2A),
+      blurRadius: 34,
+      offset: Offset(0, 16),
+    ),
+  ];
+
+  static const primary = [
+    BoxShadow(
+      color: Color(0x3D1C6090),
+      blurRadius: 24,
+      offset: Offset(0, 12),
+    ),
+  ];
 }
 
 class AppTheme {

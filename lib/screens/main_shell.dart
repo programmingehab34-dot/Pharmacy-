@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
+import '../widgets/visuals.dart';
 import 'categories_screen.dart';
 import 'home_screen.dart';
 import 'login_screen.dart';
@@ -28,22 +29,60 @@ class _MainShellState extends State<MainShell> {
     final state = context.watch<AppState>();
 
     if (state.loading) {
-      return const Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AppLogo(size: 64, showText: false),
-              SizedBox(height: 22),
-              SizedBox(
-                width: 26,
-                height: 26,
-                child: CircularProgressIndicator(strokeWidth: 2.6),
+      return Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      gradient: AppGradients.ice,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.iceDeep),
+                      boxShadow: AppShadows.card,
+                    ),
+                    child: const AppLogo(size: 64, showText: false),
+                  ),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'جارٍ تجهيز صيدليتك...',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'نحدّث المنتجات وحالة طلباتك',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.gray,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  const ShimmerBox(width: 220, height: 16),
+                  const SizedBox(height: 9),
+                  const ShimmerBox(width: 150, height: 12),
+                  const SizedBox(height: 26),
+                  Row(
+                    children: const [
+                      Expanded(
+                        child: ShimmerBox(height: 84, radius: BorderRadius.all(Radius.circular(16))),
+                      ),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: ShimmerBox(height: 84, radius: BorderRadius.all(Radius.circular(16))),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-              SizedBox(height: 14),
-              Text('جارٍ تجهيز صيدليتك...',
-                  style: TextStyle(fontSize: 13, color: AppColors.gray)),
-            ],
+            ),
           ),
         ),
       );
@@ -51,40 +90,18 @@ class _MainShellState extends State<MainShell> {
 
     if (state.initError != null) {
       return Scaffold(
+        appBar: AppBar(
+          title: const Text('تعذر الاتصال'),
+          automaticallyImplyLeading: false,
+        ),
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const AppLogo(size: 72, showText: false),
-                const SizedBox(height: 24),
-                const Text(
-                  'تعذر الاتصال',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  state.initError!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.7,
-                    color: AppColors.gray,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                ElevatedButton.icon(
-                  onPressed: state.retry,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: const Text('إعادة المحاولة'),
-                ),
-              ],
-            ),
+          child: ErrorStateView(
+            title: 'تعذر الاتصال بالصيدلية',
+            message: state.initError!,
+            retryLabel: 'إعادة المحاولة',
+            onRetry: () {
+              state.retry();
+            },
           ),
         ),
       );

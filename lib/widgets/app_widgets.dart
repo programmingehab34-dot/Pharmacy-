@@ -115,6 +115,7 @@ class AppSearchField extends StatelessWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final TextEditingController? controller;
+  final Widget? suffixIcon;
 
   const AppSearchField({
     super.key,
@@ -124,6 +125,7 @@ class AppSearchField extends StatelessWidget {
     this.onChanged,
     this.onSubmitted,
     this.controller,
+    this.suffixIcon,
   });
 
   @override
@@ -139,6 +141,7 @@ class AppSearchField extends StatelessWidget {
         hintText: hint,
         fillColor: Colors.white,
         prefixIcon: const Icon(Icons.search_rounded, size: 22),
+        suffixIcon: suffixIcon,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),

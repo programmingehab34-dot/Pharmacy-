@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/supabase_config.dart';
@@ -27,6 +28,9 @@ class AppState extends ChangeNotifier {
   List<PaymentCard> cards = [];
   Set<int> favoriteIds = {};
   StoreSettings settings = const StoreSettings();
+  List<String> recentSearches = [];
+
+  static const _recentSearchesKey = 'recent_searches_v1';
 
   bool loading = true;
   bool busy = false;
@@ -75,6 +79,49 @@ class AppState extends ChangeNotifier {
           order.status == 'delivered' || order.status == 'cancelled')
       .toList();
 
+  // ----------------------------------------------------- recent searches
+
+  Future<void> _loadRecentSearches() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      recentSearches = prefs.getStringList(_recentSearchesKey) ?? [];
+    } catch (error) {
+      debugPrint('AppState recent searches load error: $error');
+    }
+  }
+
+  Future<void> addRecentSearch(String term) async {
+    final query = term.trim();
+    if (query.isEmpty) return;
+    recentSearches = [
+      query,
+      ...recentSearches.where((item) => item != query),
+    ].take(8).toList();
+    notifyListeners();
+    await _persistRecentSearches();
+  }
+
+  Future<void> removeRecentSearch(String term) async {
+    recentSearches.removeWhere((item) => item == term);
+    notifyListeners();
+    await _persistRecentSearches();
+  }
+
+  Future<void> clearRecentSearches() async {
+    recentSearches = [];
+    notifyListeners();
+    await _persistRecentSearches();
+  }
+
+  Future<void> _persistRecentSearches() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_recentSearchesKey, recentSearches);
+    } catch (error) {
+      debugPrint('AppState recent searches save error: $error');
+    }
+  }
+
   // --------------------------------------------------------------- init
 
   Future<void> init() async {
@@ -82,6 +129,8 @@ class AppState extends ChangeNotifier {
     initError = null;
     lastError = null;
     notifyListeners();
+
+    await _loadRecentSearches();
 
     try {
       if (!SupabaseConfig.isConfigured) {

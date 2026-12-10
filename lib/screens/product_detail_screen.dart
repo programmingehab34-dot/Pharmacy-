@@ -42,8 +42,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final related = state.products
         .where((item) =>
             item.category == product.category && item.id != product.id)
-        .take(4)
-        .toList();
+        .toList()
+      ..sort((a, b) {
+        if (a.inStock == b.inStock) return 0;
+        return a.inStock ? -1 : 1;
+      });
+    final alternatives = related.where((item) => item.inStock).take(6).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -92,7 +96,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 const Pill(
                   text: 'بوصفة طبية',
                   icon: Icons.description_rounded,
-                  color: AppColors.coral,
+                  color: AppColors.coralText,
                   background: AppColors.coralSoft,
                 ),
             ],
@@ -106,11 +110,45 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               const Spacer(),
               Pill(
                 text: product.inStock ? 'متوفر' : 'غير متوفر',
-                color:
-                    product.inStock ? AppColors.success : AppColors.danger,
+                color: product.inStock
+                    ? AppColors.successText
+                    : AppColors.dangerText,
                 background: product.inStock
                     ? AppColors.successSoft
                     : AppColors.dangerSoft,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _StatTile(
+                  icon: Icons.star_rounded,
+                  value: product.rating.toStringAsFixed(1),
+                  label: 'التقييم',
+                  color: AppColors.gold,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _StatTile(
+                  icon: Icons.local_fire_department_rounded,
+                  value: '${product.sold}',
+                  label: 'تم بيعه',
+                  color: AppColors.coralText,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _StatTile(
+                  icon: Icons.inventory_2_rounded,
+                  value: product.inStock ? '${product.stock}' : 'نفد',
+                  label: 'المخزون',
+                  color: product.inStock
+                      ? AppColors.successText
+                      : AppColors.dangerText,
+                ),
               ),
             ],
           ),
@@ -120,7 +158,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                   color: AppColors.primary)),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
+          if (!product.inStock) ...[
+            _OutOfStockNotice(
+              onShowAlternatives: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                    builder: (_) => OutOfStockScreen(product: product)),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,54 +235,30 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
             ],
           ),
-          if (related.isNotEmpty) ...[
+          if (alternatives.isNotEmpty) ...[
             const SizedBox(height: 24),
-            const SectionHeader(title: 'منتجات مشابهة'),
+            SectionHeader(
+                title: product.inStock
+                    ? 'منتجات مشابهة'
+                    : 'بدائل متوفرة الآن'),
             SizedBox(
-              height: 194,
+              height: 208,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                itemCount: related.length,
+                itemCount: alternatives.length,
                 separatorBuilder: (_, __) => const SizedBox(width: 10),
                 itemBuilder: (context, index) {
-                  final item = related[index];
+                  final item = alternatives[index];
                   return SizedBox(
-                    width: 130,
-                    child: AppCard(
-                      padding: const EdgeInsets.all(9),
-                      onTap: () => Navigator.of(context).pushReplacement(
+                    width: 145,
+                    child: _RelatedProductCard(
+                      product: item,
+                      onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(
                           builder: (_) => ProductDetailScreen(product: item),
                         ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            height: 72,
-                            width: double.infinity,
-                            child: ProductImage(
-                              product: item,
-                              radius: BorderRadius.circular(12),
-                              iconSize: 31,
-                            ),
-                          ),
-                          const SizedBox(height: 7),
-                          Text(item.name,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 12,
-                                  height: 1.3,
-                                  fontWeight: FontWeight.w600)),
-                          const Spacer(),
-                          Text(formatMoney(item.price),
-                              style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary)),
-                        ],
-                      ),
+                      onAdd: () => _addRelated(context, item),
                     ),
                   );
                 },
@@ -322,6 +345,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         SnackBar(content: Text('تمت إضافة ${product.name} إلى السلة')),
       );
     }
+  }
+
+  Future<void> _addRelated(BuildContext context, Product product) async {
+    final state = context.read<AppState>();
+    final ok = await state.addToCart(product);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok
+              ? 'تمت إضافة ${product.name} إلى السلة'
+              : (state.lastError ?? 'تعذر إضافة المنتج، حاول مرة أخرى'),
+        ),
+      ),
+    );
   }
 }
 
@@ -453,6 +491,239 @@ class _ProductHero extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  final IconData icon;
+  final String value;
+  final String label;
+  final Color color;
+
+  const _StatTile({
+    required this.icon,
+    required this.value,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 27,
+            height: 27,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.10),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, size: 15, color: color),
+          ),
+          const SizedBox(width: 5),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 9.5,
+                    color: AppColors.grayLight,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OutOfStockNotice extends StatelessWidget {
+  final VoidCallback onShowAlternatives;
+
+  const _OutOfStockNotice({required this.onShowAlternatives});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: AppGradients.coral,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.coral.withOpacity(0.20)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.72),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: AppColors.coral.withOpacity(0.18)),
+            ),
+            child: const Icon(Icons.inventory_2_rounded,
+                color: AppColors.coralText, size: 22),
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'غير متوفر حالياً',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.coralText,
+                  ),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'اختر بديلاً متوفراً أو فعّل التنبيه ليصلك فور توفره.',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    height: 1.55,
+                    color: AppColors.gray,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            onPressed: onShowAlternatives,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.coralText,
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              textStyle: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: const Text('البدائل'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RelatedProductCard extends StatelessWidget {
+  final Product product;
+  final VoidCallback onTap;
+  final VoidCallback onAdd;
+
+  const _RelatedProductCard({
+    required this.product,
+    required this.onTap,
+    required this.onAdd,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 88,
+            width: double.infinity,
+            child: ProductImage(
+              product: product,
+              radius: const BorderRadius.vertical(
+                top: Radius.circular(19),
+              ),
+              iconSize: 34,
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(9, 7, 9, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.3,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const Spacer(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          formatMoney(product.price),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ),
+                      InkWell(
+                        onTap: onAdd,
+                        borderRadius: BorderRadius.circular(9),
+                        child: Container(
+                          width: 30,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            gradient: AppGradients.nightSoft,
+                            borderRadius: BorderRadius.circular(9),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.primary.withOpacity(0.24),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: const Icon(Icons.add_rounded,
+                              size: 17, color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
