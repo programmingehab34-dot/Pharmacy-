@@ -57,34 +57,46 @@ class _OutOfStockScreenState extends State<OutOfStockScreen> {
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: AppColors.line),
             ),
-            child: Stack(
-              children: [
-                Center(
-                  child: Container(
-                    width: 110,
-                    height: 110,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      AppCategories.iconFor(product.category),
-                      size: 52,
-                      color: AppColors.grayLight,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColorFiltered(
+                    colorFilter: const ColorFilter.matrix([
+                      0.72, 0, 0, 0, 30,
+                      0, 0.72, 0, 0, 30,
+                      0, 0, 0.72, 0, 30,
+                      0, 0, 0, 1, 0,
+                    ]),
+                    child: ProductImage(
+                      product: product,
+                      fit: BoxFit.cover,
+                      iconSize: 52,
+                      radius: BorderRadius.zero,
                     ),
                   ),
-                ),
-                Positioned(
-                  top: 14,
-                  right: 14,
-                  child: Pill(
-                    text: 'غير متوفر حالياً',
-                    icon: Icons.remove_shopping_cart_rounded,
-                    color: AppColors.danger,
-                    background: AppColors.dangerSoft,
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, Color(0x99000000)],
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                  Positioned(
+                    top: 14,
+                    right: 14,
+                    child: Pill(
+                      text: 'غير متوفر حالياً',
+                      icon: Icons.remove_shopping_cart_rounded,
+                      color: AppColors.danger,
+                      background: AppColors.dangerSoft,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),

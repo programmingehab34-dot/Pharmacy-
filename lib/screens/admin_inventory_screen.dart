@@ -146,15 +146,14 @@ class _InventoryTile extends StatelessWidget {
       padding: const EdgeInsets.all(11),
       child: Row(
         children: [
-          Container(
+          SizedBox(
             width: 44,
             height: 44,
-            decoration: BoxDecoration(
-              color: AppColors.ice,
-              borderRadius: BorderRadius.circular(11),
+            child: ProductImage(
+              product: product,
+              radius: BorderRadius.circular(11),
+              iconSize: 21,
             ),
-            child: Icon(AppCategories.iconFor(product.category),
-                size: 21, color: AppColors.primary),
           ),
           const SizedBox(width: 10),
           Expanded(

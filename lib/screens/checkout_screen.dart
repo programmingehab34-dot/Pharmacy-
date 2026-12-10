@@ -181,17 +181,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     padding: const EdgeInsets.only(bottom: 9),
                     child: Row(
                       children: [
-                        Container(
+                        SizedBox(
                           width: 34,
                           height: 34,
-                          decoration: BoxDecoration(
-                            color: AppColors.ice,
-                            borderRadius: BorderRadius.circular(9),
+                          child: ProductImage(
+                            product: item.product,
+                            radius: BorderRadius.circular(9),
+                            iconSize: 17,
                           ),
-                          child: Icon(
-                              AppCategories.iconFor(item.product.category),
-                              size: 17,
-                              color: AppColors.primary),
                         ),
                         const SizedBox(width: 9),
                         Expanded(

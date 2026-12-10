@@ -370,22 +370,56 @@ class _HeroBanner extends StatelessWidget {
     return Container(
       height: 172,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(26),
         gradient: const LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [AppColors.primaryLight, AppColors.primaryDark],
+          colors: [
+            Color(0xFF08263B),
+            AppColors.primaryDark,
+            AppColors.primary,
+          ],
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withOpacity(0.28),
-            blurRadius: 20,
-            offset: const Offset(0, 9),
+            color: AppColors.navy.withOpacity(0.32),
+            blurRadius: 28,
+            offset: const Offset(0, 13),
           ),
         ],
       ),
       child: Stack(
         children: [
+          Positioned(
+            top: -70,
+            right: -50,
+            child: Container(
+              width: 210,
+              height: 210,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.gold.withOpacity(0.30),
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: -38,
+            right: -18,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withOpacity(0.10),
+                  width: 1,
+                ),
+              ),
+            ),
+          ),
           Positioned(
             top: -40,
             left: -30,
@@ -393,7 +427,7 @@ class _HeroBanner extends StatelessWidget {
               width: 150,
               height: 150,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.08),
+                color: Colors.white.withOpacity(0.07),
                 shape: BoxShape.circle,
               ),
             ),
@@ -405,7 +439,7 @@ class _HeroBanner extends StatelessWidget {
               width: 130,
               height: 130,
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.07),
+                color: AppColors.gold.withOpacity(0.08),
                 shape: BoxShape.circle,
               ),
             ),
@@ -416,8 +450,18 @@ class _HeroBanner extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.14),
+                color: AppColors.gold.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: AppColors.goldLight.withOpacity(0.30),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.14),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ],
               ),
               child: const Icon(Icons.local_pharmacy_rounded,
                   color: Colors.white, size: 38),
@@ -508,6 +552,13 @@ class _QuickAction extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.line),
+            boxShadow: [
+              BoxShadow(
+                color: color.withOpacity(0.08),
+                blurRadius: 16,
+                offset: const Offset(0, 7),
+              ),
+            ],
           ),
           child: Column(
             children: [
@@ -550,6 +601,13 @@ class _OfferBanner extends StatelessWidget {
         color: AppColors.coralSoft,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFFFD5CA)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.coral.withOpacity(0.08),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Row(
         children: [

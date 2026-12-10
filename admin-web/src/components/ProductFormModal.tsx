@@ -1,6 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Image as ImageIcon, Loader2, Pill } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  Image as ImageIcon,
+  Loader2,
+  Pill,
+  Trash2,
+  UploadCloud,
+} from 'lucide-react';
 import { Modal } from './Modal';
+import { useToast } from './Toast';
+import { uploadProductImage } from '../lib/api';
 import { CATEGORIES } from '../lib/constants';
 import type { Product, ProductInput } from '../lib/types';
 
@@ -87,15 +95,21 @@ export function ProductFormModal({
   onClose,
   onSubmit,
 }: ProductFormModalProps) {
+  const toast = useToast();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [imageError, setImageError] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setForm(product ? fromProduct(product) : EMPTY_FORM);
     setValidationError(null);
     setImageError(false);
+    setUploadingImage(false);
+    setUploadError(null);
   }, [open, product]);
 
   useEffect(() => {
@@ -104,6 +118,24 @@ export function ProductFormModal({
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const handleImageFile = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadError(null);
+    setUploadingImage(true);
+    try {
+      const url = await uploadProductImage(file);
+      update('image_url', url);
+      toast.success('تم رفع صورة المنتج.');
+    } catch (error) {
+      setUploadError(
+        error instanceof Error ? error.message : 'تعذّر رفع صورة المنتج.',
+      );
+    } finally {
+      setUploadingImage(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -138,11 +170,8 @@ export function ProductFormModal({
       return;
     }
 
-    const imageUrl = form.image_url.trim();
-    if (imageUrl && !/^https?:\/\//i.test(imageUrl)) {
-      setValidationError(
-        'رابط الصورة يجب أن يبدأ بـ http:// أو https://.',
-      );
+    if (uploadingImage) {
+      setValidationError('انتظر اكتمال رفع الصورة ثم احفظ المنتج.');
       return;
     }
 
@@ -154,15 +183,12 @@ export function ProductFormModal({
       stock,
       requires_prescription: form.requires_prescription,
       active: form.active,
-      image_url: imageUrl || null,
+      image_url: form.image_url.trim() || null,
     });
   };
 
   const error = validationError || submitError;
-  const imageUrl =
-    form.image_url.trim() && /^https?:\/\//i.test(form.image_url.trim())
-      ? form.image_url.trim()
-      : null;
+  const imageUrl = form.image_url.trim() || null;
 
   return (
     <Modal
@@ -310,51 +336,104 @@ export function ProductFormModal({
             </span>
             <div>
               <h4>صورة المنتج</h4>
-              <p>اختياري. رفع الصور مباشرة سيتوفر في مرحلة لاحقة.</p>
+              <p>
+                ارفع صورة من جهازك مباشرة. تُحفظ في Supabase Storage وتظهر
+                للعميل داخل التطبيق.
+              </p>
             </div>
           </div>
 
-          <div className="image-field-row">
-            <span className="image-preview">
-              {imageUrl && !imageError ? (
+          <input
+            ref={fileInputRef}
+            id="product-image-input"
+            className="image-file-input"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+            onChange={(event) =>
+              void handleImageFile(event.target.files?.[0])
+            }
+            disabled={saving || uploadingImage}
+          />
+
+          <label
+            className={`image-uploader${imageUrl ? ' has-image' : ''}${
+              uploadingImage ? ' uploading' : ''
+            }`}
+            htmlFor="product-image-input"
+            onDragOver={(event) => event.preventDefault()}
+            onDrop={(event) => {
+              event.preventDefault();
+              if (saving || uploadingImage) return;
+              void handleImageFile(event.dataTransfer.files?.[0]);
+            }}
+          >
+            {uploadingImage ? (
+              <span className="image-uploader-state">
+                <Loader2 size={30} className="spin" />
+                <strong>جارٍ رفع الصورة…</strong>
+                <small>لا تغلق النافذة حتى يكتمل الرفع</small>
+              </span>
+            ) : imageUrl && !imageError ? (
+              <>
                 <img
                   src={imageUrl}
                   alt="معاينة المنتج"
                   onError={() => setImageError(true)}
                 />
-              ) : (
-                <Pill size={26} />
-              )}
-            </span>
-            <label className="field image-url-field">
-              <span className="field-label">رابط الصورة</span>
-              <input
-                className="input input-ltr"
-                type="url"
-                dir="ltr"
-                value={form.image_url}
-                onChange={(event) => update('image_url', event.target.value)}
-                placeholder="https://example.com/product.jpg"
-                disabled={saving}
-              />
-              {imageError ? (
-                <small className="field-error">
-                  تعذّر تحميل الصورة من هذا الرابط. تأكد من أن الرابط مباشر
-                  للصورة.
-                </small>
-              ) : null}
-            </label>
-            {form.image_url ? (
+                <span className="image-uploader-overlay">
+                  <UploadCloud size={22} />
+                  <span>اضغط لاستبدال الصورة</span>
+                </span>
+              </>
+            ) : (
+              <span className="image-uploader-state">
+                <span className="image-uploader-icon">
+                  <UploadCloud size={27} />
+                </span>
+                <strong>اسحب الصورة هنا أو اضغط للاختيار</strong>
+                <small>JPG أو PNG أو WebP — حتى 5 ميجابايت</small>
+              </span>
+            )}
+          </label>
+
+          {imageError ? (
+            <small className="field-error">
+              تعذّر عرض الصورة المحفوظة. ارفع صورة جديدة.
+            </small>
+          ) : null}
+
+          {uploadError ? (
+            <div className="alert alert-danger" role="alert">
+              {uploadError}
+            </div>
+          ) : null}
+
+          {imageUrl ? (
+            <div className="image-uploader-actions">
               <button
                 type="button"
-                className="btn btn-ghost btn-sm image-clear"
-                onClick={() => update('image_url', '')}
-                disabled={saving}
+                className="btn btn-ghost btn-sm"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={saving || uploadingImage}
               >
-                مسح
+                <UploadCloud size={15} />
+                استبدال الصورة
               </button>
-            ) : null}
-          </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm danger-text"
+                onClick={() => {
+                  update('image_url', '');
+                  setImageError(false);
+                  setUploadError(null);
+                }}
+                disabled={saving || uploadingImage}
+              >
+                <Trash2 size={15} />
+                إزالة الصورة
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div className="toggle-grid">

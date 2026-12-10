@@ -211,17 +211,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Container(
+                          SizedBox(
                             height: 72,
                             width: double.infinity,
-                            decoration: BoxDecoration(
-                              color: AppColors.ice,
-                              borderRadius: BorderRadius.circular(11),
+                            child: ProductImage(
+                              product: item,
+                              radius: BorderRadius.circular(12),
+                              iconSize: 31,
                             ),
-                            child: Icon(
-                                AppCategories.iconFor(item.category),
-                                color: AppColors.primary,
-                                size: 31),
                           ),
                           const SizedBox(height: 7),
                           Text(item.name,
@@ -335,60 +332,127 @@ class _ProductHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 230,
-      decoration: BoxDecoration(
-        color: AppColors.ice,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.iceDeep),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: -30,
-            right: -20,
-            child: Container(
-              width: 130,
-              height: 130,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.55),
-                shape: BoxShape.circle,
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.96, end: 1),
+      duration: const Duration(milliseconds: 650),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) =>
+          Transform.scale(scale: value, child: child),
+      child: Container(
+        height: 244,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withOpacity(0.18),
+              blurRadius: 30,
+              offset: const Offset(0, 14),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ProductImage(
+                product: product,
+                fit: BoxFit.cover,
+                iconSize: 64,
+                radius: BorderRadius.zero,
               ),
-            ),
-          ),
-          Center(
-            child: Container(
-              width: 128,
-              height: 128,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.75),
-                shape: BoxShape.circle,
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Colors.transparent, Color(0xD9082032)],
+                  ),
+                ),
               ),
-              child: Icon(AppCategories.iconFor(product.category),
-                  size: 62, color: AppColors.primary),
-            ),
+              Positioned(
+                top: 14,
+                right: 14,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.92),
+                    borderRadius: BorderRadius.circular(999),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.ink.withOpacity(0.12),
+                        blurRadius: 12,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.verified_rounded,
+                          size: 15, color: AppColors.gold),
+                      SizedBox(width: 5),
+                      Text(
+                        'أصلي 100%',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 15,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        product.category,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 5),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.14),
+                        borderRadius: BorderRadius.circular(999),
+                        border:
+                            Border.all(color: Colors.white.withOpacity(0.18)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.star_rounded,
+                              size: 14, color: AppColors.goldLight),
+                          const SizedBox(width: 3),
+                          Text(
+                            product.rating.toStringAsFixed(1),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          Positioned(
-            bottom: 14,
-            left: 14,
-            child: Row(
-              children: [
-                const Icon(Icons.verified_rounded,
-                    size: 15, color: AppColors.success),
-                const SizedBox(width: 4),
-                const Text('أصلي 100%',
-                    style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.success)),
-                const SizedBox(width: 10),
-                Text('الرمز: ${product.id ?? 0}',
-                    style: const TextStyle(
-                        fontSize: 10.5, color: AppColors.gray)),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

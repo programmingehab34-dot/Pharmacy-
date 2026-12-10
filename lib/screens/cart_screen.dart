@@ -212,15 +212,14 @@ class _CartTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
+          SizedBox(
             width: 74,
             height: 74,
-            decoration: BoxDecoration(
-              color: AppColors.ice,
-              borderRadius: BorderRadius.circular(13),
+            child: ProductImage(
+              product: item.product,
+              radius: BorderRadius.circular(13),
+              iconSize: 33,
             ),
-            child: Icon(AppCategories.iconFor(item.product.category),
-                size: 33, color: AppColors.primary),
           ),
           const SizedBox(width: 11),
           Expanded(

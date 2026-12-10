@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
+import { useAdminRealtime } from '../hooks/useAdminRealtime';
 import { BrandLockup } from './Brand';
 import { formatFullDate, initials } from '../lib/format';
 
@@ -159,7 +160,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           <LogOut size={16} />
           تسجيل الخروج
         </button>
-        <p className="sidebar-version">لوحة التحكم · المرحلة الثانية</p>
+        <p className="sidebar-version">لوحة التحكم · المرحلة الثالثة</p>
       </div>
     </aside>
   );
@@ -167,6 +168,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
 
 export function AppLayout({ children }: { children?: ReactNode }) {
   const { profile, signOut } = useAuth();
+  const live = useAdminRealtime(Boolean(profile));
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -228,6 +230,19 @@ export function AppLayout({ children }: { children?: ReactNode }) {
           </div>
 
           <div className="topbar-end">
+            <span
+              className={`live-pill${live ? ' online' : ''}`}
+              title={
+                live
+                  ? 'متصل بالتحديثات اللحظية من Supabase'
+                  : 'جارٍ الاتصال بالتحديثات اللحظية…'
+              }
+            >
+              <span className="live-dot" aria-hidden="true" />
+              <span className="live-label">
+                {live ? 'تحديث لحظي' : 'جارٍ الاتصال'}
+              </span>
+            </span>
             <span className="date-pill">
               <CalendarDays size={16} />
               {formatFullDate()}

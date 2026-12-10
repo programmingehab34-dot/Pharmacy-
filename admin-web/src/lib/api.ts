@@ -151,6 +151,52 @@ export async function fetchProducts(): Promise<Product[]> {
   return (data ?? []) as Product[];
 }
 
+/**
+ * يرفع صورة المنتج إلى Bucket عام ويُرجع رابطها المباشر.
+ * الصورة تُحفظ في Storage، وليس كرابط خارجي.
+ */
+export async function uploadProductImage(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) {
+    throw new Error('اختر ملف صورة صالحاً (JPG أو PNG أو WebP).');
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error('حجم الصورة أكبر من 5 ميجابايت. اختر صورة أصغر.');
+  }
+
+  const rawExtension = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
+  const extension = /^[a-z0-9]+$/.test(rawExtension)
+    ? rawExtension
+    : 'jpg';
+  const path = `products/${Date.now()}-${Math.random()
+    .toString(36)
+    .slice(2, 10)}.${extension}`;
+
+  const { error } = await supabase.storage
+    .from('product-images')
+    .upload(path, file, {
+      cacheControl: '31536000',
+      contentType: file.type || 'image/jpeg',
+      upsert: false,
+    });
+
+  if (error) {
+    if (
+      isPermissionError(error) ||
+      /bucket.*not found|not found.*bucket/i.test(error.message)
+    ) {
+      throw new Error(
+        'تعذّر رفع الصورة. شغّل ملف supabase/phase3.sql في SQL Editor ثم أعد المحاولة.',
+      );
+    }
+    fail(error, 'تعذّر رفع صورة المنتج.');
+  }
+
+  const { data } = supabase.storage
+    .from('product-images')
+    .getPublicUrl(path);
+  return data.publicUrl;
+}
+
 export async function createProduct(input: ProductInput): Promise<Product> {
   const { data, error } = await supabase
     .from('products')

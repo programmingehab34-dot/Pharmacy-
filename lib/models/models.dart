@@ -95,6 +95,7 @@ class Product {
   final bool requiresPrescription;
   final double rating;
   final int sold;
+  final String? imageUrl;
 
   const Product({
     this.id,
@@ -107,6 +108,7 @@ class Product {
     this.requiresPrescription = false,
     this.rating = 4.5,
     this.sold = 0,
+    this.imageUrl,
   });
 
   bool get inStock => stock > 0;
@@ -122,20 +124,25 @@ class Product {
         'requires_prescription': requiresPrescription ? 1 : 0,
         'rating': rating,
         'sold': sold,
+        'image_url': imageUrl,
       };
 
-  factory Product.fromMap(Map<String, dynamic> map) => Product(
-        id: map['id'] == null ? null : _asInt(map['id']),
-        name: _asString(map['name']),
-        description: _asString(map['description']),
-        price: _asDouble(map['price']),
-        oldPrice: _asDouble(map['old_price']),
-        category: _asString(map['category']),
-        stock: _asInt(map['stock']),
-        requiresPrescription: _asBool(map['requires_prescription']),
-        rating: _asDouble(map['rating'], 4.5),
-        sold: _asInt(map['sold']),
-      );
+  factory Product.fromMap(Map<String, dynamic> map) {
+    final image = _asString(map['image_url']).trim();
+    return Product(
+      id: map['id'] == null ? null : _asInt(map['id']),
+      name: _asString(map['name']),
+      description: _asString(map['description']),
+      price: _asDouble(map['price']),
+      oldPrice: _asDouble(map['old_price']),
+      category: _asString(map['category']),
+      stock: _asInt(map['stock']),
+      requiresPrescription: _asBool(map['requires_prescription']),
+      rating: _asDouble(map['rating'], 4.5),
+      sold: _asInt(map['sold']),
+      imageUrl: image.isEmpty ? null : image,
+    );
+  }
 }
 
 class CartItem {

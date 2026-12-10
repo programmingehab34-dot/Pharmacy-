@@ -9,6 +9,10 @@ class AppColors {
   static const iceDeep = Color(0xFFD3E6FA);
   static const coral = Color(0xFFFF7A59);
   static const coralSoft = Color(0xFFFFE9E3);
+  static const gold = Color(0xFFC99A4B);
+  static const goldLight = Color(0xFFE8C98A);
+  static const goldSoft = Color(0xFFFBF3E4);
+  static const navy = Color(0xFF071B2C);
   static const ink = Color(0xFF161C23);
   static const gray = Color(0xFF717880);
   static const grayLight = Color(0xFF9AA1AA);
@@ -122,7 +126,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
         surfaceTintColor: Colors.white,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           side: const BorderSide(color: AppColors.line),
         ),
       ),
@@ -203,6 +207,23 @@ class AppTheme {
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          minimumSize: const Size.fromHeight(52),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          textStyle: const TextStyle(
+            fontFamily: 'IBMPlexSansArabic',
+            fontSize: 15.5,
+            fontWeight: FontWeight.w600,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
         ),
       ),
       chipTheme: ChipThemeData(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../core/app_theme.dart';
 import '../models/models.dart';
@@ -23,13 +24,20 @@ class AppCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = radius ?? BorderRadius.circular(18);
+    final borderRadius = radius ?? BorderRadius.circular(20);
     final content = Container(
       padding: padding,
       decoration: BoxDecoration(
         color: color ?? Colors.white,
         borderRadius: borderRadius,
         border: Border.all(color: border?.color ?? AppColors.line),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.ink.withOpacity(0.035),
+            blurRadius: 20,
+            offset: const Offset(0, 9),
+          ),
+        ],
       ),
       child: child,
     );
@@ -387,27 +395,118 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = OrderStatusInfo.of(status);
-    return Container(
-      padding: EdgeInsets.symmetric(
-          horizontal: compact ? 8 : 10, vertical: compact ? 4 : 5),
-      decoration: BoxDecoration(
-        color: info.soft,
-        borderRadius: BorderRadius.circular(9),
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 320),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 0.94, end: 1).animate(animation),
+          child: child,
+        ),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(info.icon, size: compact ? 12 : 14, color: info.color),
-          const SizedBox(width: 4),
-          Text(
-            info.label,
-            style: TextStyle(
-              fontSize: compact ? 10.5 : 11.5,
-              fontWeight: FontWeight.w700,
-              color: info.color,
+      child: Container(
+        key: ValueKey(status),
+        padding: EdgeInsets.symmetric(
+            horizontal: compact ? 8 : 10, vertical: compact ? 4 : 5),
+        decoration: BoxDecoration(
+          color: info.soft,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: info.color.withOpacity(0.12)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(info.icon, size: compact ? 12 : 14, color: info.color),
+            const SizedBox(width: 4),
+            Text(
+              info.label,
+              style: TextStyle(
+                fontSize: compact ? 10.5 : 11.5,
+                fontWeight: FontWeight.w700,
+                color: info.color,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ProductImage extends StatelessWidget {
+  final Product product;
+  final double? width;
+  final double? height;
+  final BorderRadius? radius;
+  final BoxFit fit;
+  final double iconSize;
+
+  const ProductImage({
+    super.key,
+    required this.product,
+    this.width,
+    this.height,
+    this.radius,
+    this.fit = BoxFit.cover,
+    this.iconSize = 38,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = radius ?? BorderRadius.circular(16);
+    final fallback = Container(
+      width: width,
+      height: height,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [AppColors.ice, AppColors.iceDeep],
+        ),
+      ),
+      child: Center(
+        child: Icon(
+          AppCategories.iconFor(product.category),
+          size: iconSize,
+          color: AppColors.primary,
+        ),
+      ),
+    );
+
+    final url = product.imageUrl;
+    if (url == null || url.isEmpty) {
+      return ClipRRect(borderRadius: borderRadius, child: fallback);
+    }
+
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: Image.network(
+        url,
+        width: width,
+        height: height,
+        fit: fit,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, __, ___) => fallback,
+        frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+          if (wasSynchronouslyLoaded || frame != null) return child;
+          return Container(
+            width: width,
+            height: height,
+            color: AppColors.ice,
+            child: const Center(
+              child: SizedBox(
+                width: 21,
+                height: 21,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -441,18 +540,15 @@ class ProductCard extends StatelessWidget {
         children: [
           Stack(
             children: [
-              Container(
-                height: 108,
+              SizedBox(
+                height: 118,
                 width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: AppColors.ice,
-                  borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(17)),
-                ),
-                child: Icon(
-                  AppCategories.iconFor(product.category),
-                  size: 46,
-                  color: AppColors.primary,
+                child: ProductImage(
+                  product: product,
+                  iconSize: 46,
+                  radius: const BorderRadius.vertical(
+                    top: Radius.circular(20),
+                  ),
                 ),
               ),
               if (product.requiresPrescription)
@@ -462,11 +558,48 @@ class ProductCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Colors.white.withOpacity(0.92),
                       borderRadius: BorderRadius.circular(7),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.ink.withOpacity(0.08),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: const Icon(Icons.description_rounded,
                         size: 13, color: AppColors.coral),
+                  ),
+                ),
+              if (product.oldPrice > product.price && product.price > 0)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 7, vertical: 4),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [AppColors.coral, Color(0xFFE85E3F)],
+                      ),
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.coral.withOpacity(0.28),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      '${((1 - product.price / product.oldPrice) * 100).round()}%−',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
                 ),
             ],
@@ -516,8 +649,28 @@ class ProductCard extends StatelessWidget {
                         width: 32,
                         height: 32,
                         decoration: BoxDecoration(
-                          color: product.inStock ? AppColors.primary : AppColors.line,
-                          borderRadius: BorderRadius.circular(9),
+                          color: product.inStock ? null : AppColors.line,
+                          gradient: product.inStock
+                              ? const LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    AppColors.primaryLight,
+                                    AppColors.primaryDark,
+                                  ],
+                                )
+                              : null,
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: product.inStock
+                              ? [
+                                  BoxShadow(
+                                    color:
+                                        AppColors.primary.withOpacity(0.26),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ]
+                              : null,
                         ),
                         child: Icon(
                           product.inStock
@@ -544,15 +697,14 @@ class ProductCard extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Container(
+          SizedBox(
             width: 74,
             height: 74,
-            decoration: BoxDecoration(
-              color: AppColors.ice,
-              borderRadius: BorderRadius.circular(13),
+            child: ProductImage(
+              product: product,
+              radius: BorderRadius.circular(14),
+              iconSize: 34,
             ),
-            child: Icon(AppCategories.iconFor(product.category),
-                size: 34, color: AppColors.primary),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -583,8 +735,24 @@ class ProductCard extends StatelessWidget {
               width: 34,
               height: 34,
               decoration: BoxDecoration(
-                color: product.inStock ? AppColors.primary : AppColors.line,
-                borderRadius: BorderRadius.circular(9),
+                color: product.inStock ? null : AppColors.line,
+                gradient: product.inStock
+                    ? const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [AppColors.primaryLight, AppColors.primaryDark],
+                      )
+                    : null,
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: product.inStock
+                    ? [
+                        BoxShadow(
+                          color: AppColors.primary.withOpacity(0.24),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
               ),
               child: Icon(
                 product.inStock
@@ -751,6 +919,10 @@ class AppLogo extends StatelessWidget {
           colors: [AppColors.primaryLight, AppColors.primaryDark],
         ),
         borderRadius: BorderRadius.circular(size * 0.3),
+        border: Border.all(
+          color: AppColors.goldLight.withOpacity(0.55),
+          width: 1.2,
+        ),
         boxShadow: [
           BoxShadow(
             color: AppColors.primary.withOpacity(0.25),
@@ -759,8 +931,25 @@ class AppLogo extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(Icons.local_pharmacy_rounded,
-          color: Colors.white, size: size * 0.56),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(Icons.local_pharmacy_rounded,
+              color: Colors.white, size: size * 0.56),
+          Positioned(
+            top: size * 0.13,
+            right: size * 0.13,
+            child: Container(
+              width: size * 0.13,
+              height: size * 0.13,
+              decoration: const BoxDecoration(
+                color: AppColors.goldLight,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
     if (!showText) return mark;
     return Row(
@@ -919,43 +1108,158 @@ class AppBottomNav extends StatelessWidget {
     required this.onChanged,
   });
 
+  static const _items = [
+    _NavItemData(
+      icon: Icons.home_outlined,
+      activeIcon: Icons.home_rounded,
+      label: 'الرئيسية',
+    ),
+    _NavItemData(
+      icon: Icons.grid_view_outlined,
+      activeIcon: Icons.grid_view_rounded,
+      label: 'الأقسام',
+    ),
+    _NavItemData(
+      icon: Icons.support_agent_outlined,
+      activeIcon: Icons.support_agent_rounded,
+      label: 'الصيدلاني',
+    ),
+    _NavItemData(
+      icon: Icons.receipt_long_outlined,
+      activeIcon: Icons.receipt_long_rounded,
+      label: 'طلباتي',
+    ),
+    _NavItemData(
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'حسابي',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: AppColors.line)),
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      child: Container(
+        padding: const EdgeInsets.all(7),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(color: AppColors.line),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.ink.withOpacity(0.10),
+              blurRadius: 30,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: Row(
+          children: List.generate(_items.length, (i) {
+            return Expanded(
+              child: _NavTile(
+                item: _items[i],
+                selected: index == i,
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  onChanged(i);
+                },
+              ),
+            );
+          }),
+        ),
       ),
-      child: NavigationBar(
-        selectedIndex: index,
-        onDestinationSelected: onChanged,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'الرئيسية',
+    );
+  }
+}
+
+class _NavItemData {
+  final IconData icon;
+  final IconData activeIcon;
+  final String label;
+
+  const _NavItemData({
+    required this.icon,
+    required this.activeIcon,
+    required this.label,
+  });
+}
+
+class _NavTile extends StatelessWidget {
+  final _NavItemData item;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _NavTile({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(19),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: selected
+                  ? const [AppColors.primaryLight, AppColors.primaryDark]
+                  : const [Colors.transparent, Colors.transparent],
+            ),
+            borderRadius: BorderRadius.circular(19),
+            boxShadow: [
+              BoxShadow(
+                color: selected
+                    ? AppColors.primary.withOpacity(0.28)
+                    : Colors.transparent,
+                blurRadius: 16,
+                offset: const Offset(0, 7),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view_rounded),
-            label: 'الأقسام',
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedScale(
+                scale: selected ? 1.08 : 1,
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutBack,
+                child: Icon(
+                  selected ? item.activeIcon : item.icon,
+                  size: 23,
+                  color: selected ? Colors.white : AppColors.gray,
+                ),
+              ),
+              const SizedBox(height: 3),
+              AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 220),
+                style: TextStyle(
+                  fontFamily: 'IBMPlexSansArabic',
+                  fontSize: 10,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? Colors.white : AppColors.grayLight,
+                ),
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: Icon(Icons.support_agent_outlined),
-            selectedIcon: Icon(Icons.support_agent_rounded),
-            label: 'الصيدلاني',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long_rounded),
-            label: 'طلباتي',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded),
-            label: 'حسابي',
-          ),
-        ],
+        ),
       ),
     );
   }

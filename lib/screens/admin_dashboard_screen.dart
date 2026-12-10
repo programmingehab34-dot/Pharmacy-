@@ -285,19 +285,14 @@ class AdminDashboardScreen extends StatelessWidget {
                             padding: const EdgeInsets.all(11),
                             child: Row(
                               children: [
-                                Container(
+                                SizedBox(
                                   width: 38,
                                   height: 38,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.warningSoft,
-                                    borderRadius:
-                                        BorderRadius.circular(10),
+                                  child: ProductImage(
+                                    product: product,
+                                    radius: BorderRadius.circular(10),
+                                    iconSize: 19,
                                   ),
-                                  child: Icon(
-                                      AppCategories.iconFor(
-                                          product.category),
-                                      size: 19,
-                                      color: AppColors.warning),
                                 ),
                                 const SizedBox(width: 9),
                                 Expanded(

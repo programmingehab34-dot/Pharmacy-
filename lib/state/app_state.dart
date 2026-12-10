@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -7,6 +9,13 @@ import '../models/models.dart';
 
 class AppState extends ChangeNotifier {
   SupabaseRepository? _repo;
+
+  RealtimeChannel? _liveChannel;
+  Timer? _liveRefreshTimer;
+  bool _liveOrdersDirty = false;
+  bool _liveNotificationsDirty = false;
+  bool _liveProductsDirty = false;
+  bool liveConnected = false;
 
   AppUser? user;
   List<Product> products = [];
@@ -93,7 +102,10 @@ class AppState extends ChangeNotifier {
       } catch (error) {
         debugPrint('AppState settings error: $error');
       }
-      if (user != null) await _reloadUserData();
+      if (user != null) {
+        await _reloadUserData();
+        await _subscribeLive();
+      }
     } catch (error) {
       debugPrint('AppState init error: $error');
       initError = _friendlyError(
@@ -139,6 +151,117 @@ class AppState extends ChangeNotifier {
     notifications = results[4] as List<AppNotification>;
     favoriteIds = results[5] as Set<int>;
     cards = [];
+  }
+
+  // ------------------------------------------------------------ realtime
+
+  Future<void> _subscribeLive() async {
+    final repo = _repo;
+    final current = user;
+    await _unsubscribeLive();
+    if (repo == null || current == null || current.id == null) return;
+
+    final userId = current.id!;
+    final channel = repo.client.channel('customer-live-$userId');
+    final userFilter = PostgresChangeFilter(
+      type: PostgresChangeFilterType.eq,
+      column: 'user_id',
+      value: userId,
+    );
+
+    channel
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'orders',
+          filter: userFilter,
+          callback: (_) => _scheduleLiveRefresh(orders: true),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'notifications',
+          filter: userFilter,
+          callback: (_) => _scheduleLiveRefresh(notifications: true),
+        )
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'products',
+          callback: (_) => _scheduleLiveRefresh(products: true),
+        )
+        .subscribe((status, error) {
+      liveConnected = status == RealtimeSubscribeStatus.subscribed;
+      if (error != null) {
+        debugPrint('AppState realtime error: $error');
+      }
+      notifyListeners();
+    });
+
+    _liveChannel = channel;
+  }
+
+  Future<void> _unsubscribeLive() async {
+    _liveRefreshTimer?.cancel();
+    _liveRefreshTimer = null;
+    _liveOrdersDirty = false;
+    _liveNotificationsDirty = false;
+    _liveProductsDirty = false;
+    liveConnected = false;
+
+    final channel = _liveChannel;
+    _liveChannel = null;
+    final repo = _repo;
+    if (channel != null && repo != null) {
+      try {
+        await repo.client.removeChannel(channel);
+      } catch (error) {
+        debugPrint('AppState realtime unsubscribe error: $error');
+      }
+    }
+  }
+
+  void _scheduleLiveRefresh({
+    bool orders = false,
+    bool notifications = false,
+    bool products = false,
+  }) {
+    _liveOrdersDirty = _liveOrdersDirty || orders;
+    _liveNotificationsDirty = _liveNotificationsDirty || notifications;
+    _liveProductsDirty = _liveProductsDirty || products;
+    _liveRefreshTimer?.cancel();
+    _liveRefreshTimer = Timer(
+      const Duration(milliseconds: 280),
+      () => unawaited(_applyLiveRefresh()),
+    );
+  }
+
+  Future<void> _applyLiveRefresh() async {
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return;
+
+    final wantOrders = _liveOrdersDirty;
+    final wantNotifications = _liveNotificationsDirty;
+    final wantProducts = _liveProductsDirty;
+    _liveOrdersDirty = false;
+    _liveNotificationsDirty = false;
+    _liveProductsDirty = false;
+
+    try {
+      if (wantOrders) {
+        orders = await repo.getOrders(current.id!);
+      }
+      if (wantNotifications) {
+        notifications = await repo.getNotifications(current.id!);
+      }
+      if (wantProducts) {
+        products = await repo.getProducts();
+      }
+      notifyListeners();
+    } catch (error) {
+      debugPrint('AppState realtime refresh error: $error');
+    }
   }
 
   Future<void> refreshAll() async {
@@ -191,6 +314,7 @@ class AppState extends ChangeNotifier {
       user = await repo.signIn(email, password);
       if (user == null) return 'تعذر تسجيل الدخول، حاول مرة أخرى';
       await _reloadUserData();
+      await _subscribeLive();
       return null;
     } catch (error) {
       try {
@@ -237,6 +361,7 @@ class AppState extends ChangeNotifier {
         return 'تم إنشاء الحساب. يرجى تأكيد بريدك الإلكتروني ثم تسجيل الدخول.';
       }
       await _reloadUserData();
+      await _subscribeLive();
       return null;
     } catch (error) {
       if (user != null) {
@@ -253,6 +378,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
+    await _unsubscribeLive();
     try {
       await _repo?.signOut();
     } catch (error) {
@@ -904,5 +1030,11 @@ class AppState extends ChangeNotifier {
     }
 
     return fallback;
+  }
+
+  @override
+  void dispose() {
+    unawaited(_unsubscribeLive());
+    super.dispose();
   }
 }
