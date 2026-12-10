@@ -120,31 +120,45 @@ class _ProductShowcaseScreenState extends State<ProductShowcaseScreen> {
             ),
           ),
           Expanded(
-            child: products.isEmpty
-                ? const EmptyState(
-                    icon: Icons.search_off_rounded,
-                    title: 'لا توجد منتجات',
-                    subtitle: 'لم نجد منتجات مطابقة لبحثك، جرّب كلمة أخرى أو قسماً مختلفاً.',
-                  )
-                : GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-                    itemCount: products.length,
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 0.63,
+            child: RefreshIndicator(
+              onRefresh: () => context.read<AppState>().refreshAll(),
+              child: products.isEmpty
+                  ? LayoutBuilder(
+                      builder: (context, constraints) =>
+                          SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: SizedBox(
+                          height: constraints.maxHeight,
+                          child: const EmptyState(
+                            icon: Icons.search_off_rounded,
+                            title: 'لا توجد منتجات',
+                            subtitle:
+                                'لم نجد منتجات مطابقة لبحثك، جرّب كلمة أخرى أو قسماً مختلفاً.',
+                          ),
+                        ),
+                      ),
+                    )
+                  : GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemCount: products.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 0.63,
+                      ),
+                      itemBuilder: (context, index) {
+                        final product = products[index];
+                        return ProductCard(
+                          product: product,
+                          onTap: () => _openProduct(context, product),
+                          onAdd: () => _add(context, product),
+                        );
+                      },
                     ),
-                    itemBuilder: (context, index) {
-                      final product = products[index];
-                      return ProductCard(
-                        product: product,
-                        onTap: () => _openProduct(context, product),
-                        onAdd: () => _add(context, product),
-                      );
-                    },
-                  ),
+            ),
           ),
         ],
       ),

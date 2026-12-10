@@ -269,6 +269,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             child: product != null
                                 ? ProductImage(
                                     product: product,
+                                    width: 44,
+                                    height: 44,
                                     radius: BorderRadius.circular(11),
                                     iconSize: 21,
                                   )

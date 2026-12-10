@@ -368,6 +368,8 @@ class _OrderCard extends StatelessWidget {
                 child: product != null
                     ? ProductImage(
                         product: product,
+                        width: 52,
+                        height: 52,
                         radius: BorderRadius.circular(13),
                         iconSize: 25,
                       )
