@@ -616,6 +616,7 @@ class AppState extends ChangeNotifier {
     required Address address,
     required String paymentMethod,
     String notes = '',
+    String? clientOrderId,
   }) async {
     final repo = _repo;
     final current = user;
@@ -635,11 +636,20 @@ class AppState extends ChangeNotifier {
         addressId: address.id!,
         paymentMethod: 'cash',
         notes: notes,
+        clientOrderId: clientOrderId,
       );
-      cart = await repo.getCart(current.id!);
-      orders = await repo.getOrders(current.id!);
-      notifications = await repo.getNotifications(current.id!);
-      products = await repo.getProducts();
+
+      // الطلب أُنشئ بنجاح. أي فشل في تحديث القوائم المحلية بعد ذلك
+      // يجب ألا يوهم العميل بأن الطلب لم يُنشأ.
+      try {
+        cart = await repo.getCart(current.id!);
+        orders = await repo.getOrders(current.id!);
+        notifications = await repo.getNotifications(current.id!);
+        products = await repo.getProducts();
+      } catch (refreshError) {
+        debugPrint('Post-checkout refresh error: $refreshError');
+      }
+
       lastError = null;
       return order;
     } catch (error) {
@@ -648,6 +658,28 @@ class AppState extends ChangeNotifier {
     } finally {
       busy = false;
       notifyListeners();
+    }
+  }
+
+  Future<Order?> fetchOrder(int orderId) async {
+    final repo = _repo;
+    if (repo == null) return null;
+    try {
+      final order = await repo.getOrder(orderId);
+      if (order != null) {
+        final index = orders.indexWhere((item) => item.id == orderId);
+        if (index >= 0) {
+          orders[index] = order;
+        } else {
+          orders = [order, ...orders];
+        }
+        notifyListeners();
+      }
+      return order;
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+      return null;
     }
   }
 

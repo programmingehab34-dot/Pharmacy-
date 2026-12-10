@@ -27,10 +27,52 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
     duration: const Duration(milliseconds: 2200),
   )..repeat();
 
+  bool _fetchingOrder = false;
+  bool _fetchAttempted = false;
+  String? _fetchError;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _ensureOrder());
+  }
+
   @override
   void dispose() {
     _pulse.dispose();
     super.dispose();
+  }
+
+  Future<void> _ensureOrder() async {
+    final orderId = widget.orderId;
+    if (orderId == null) return;
+    final state = context.read<AppState>();
+    if (state.orders.any((order) => order.id == orderId)) {
+      if (mounted) {
+        setState(() {
+          _fetchAttempted = true;
+          _fetchError = null;
+        });
+      }
+      return;
+    }
+    if (_fetchingOrder) return;
+
+    setState(() {
+      _fetchAttempted = true;
+      _fetchingOrder = true;
+      _fetchError = null;
+    });
+
+    final order = await state.fetchOrder(orderId);
+    if (!mounted) return;
+    setState(() {
+      _fetchingOrder = false;
+      _fetchError = order == null
+          ? (state.lastError ??
+              'لم نتمكن من العثور على هذا الطلب. تحقق من اتصالك وحاول مجدداً.')
+          : null;
+    });
   }
 
   @override
@@ -39,6 +81,45 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
     final order = _resolveOrder(state);
 
     if (order == null) {
+      final waitingForFetch = widget.orderId != null &&
+          (_fetchingOrder || !_fetchAttempted);
+      if (waitingForFetch) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('تتبع الطلب')),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
+            children: const [
+              ShimmerBox(
+                height: 218,
+                radius: BorderRadius.all(Radius.circular(26)),
+              ),
+              SizedBox(height: 16),
+              ShimmerBox(
+                height: 188,
+                radius: BorderRadius.all(Radius.circular(22)),
+              ),
+              SizedBox(height: 16),
+              ShimmerBox(
+                height: 250,
+                radius: BorderRadius.all(Radius.circular(20)),
+              ),
+            ],
+          ),
+        );
+      }
+      if (_fetchError != null) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('تتبع الطلب')),
+          body: SafeArea(
+            child: ErrorStateView(
+              title: 'تعذر تحميل الطلب',
+              message: _fetchError!,
+              retryLabel: 'إعادة المحاولة',
+              onRetry: _ensureOrder,
+            ),
+          ),
+        );
+      }
       return Scaffold(
         appBar: AppBar(title: const Text('تتبع الطلب')),
         body: EmptyState(
@@ -163,8 +244,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
   }
 
   Order? _resolveOrder(AppState state) {
-    if (state.orders.isEmpty) return null;
     if (widget.orderId == null) {
+      if (state.orders.isEmpty) return null;
       return state.currentOrders.isEmpty
           ? state.orders.first
           : state.currentOrders.first;
@@ -172,7 +253,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
     for (final order in state.orders) {
       if (order.id == widget.orderId) return order;
     }
-    return state.orders.first;
+    return null;
   }
 
   void _openSupport(BuildContext context) {

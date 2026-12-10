@@ -251,16 +251,49 @@ class SupabaseRepository {
     return rows.map((row) => _orderFromRow(row)).toList();
   }
 
+  Future<Order?> getOrder(int orderId) async {
+    final row = await client
+        .from('orders')
+        .select('*, items:order_items(*)')
+        .eq('id', orderId)
+        .maybeSingle();
+    if (row == null) return null;
+    return _orderFromRow(row);
+  }
+
   Future<Order> checkout({
     required int addressId,
     required String paymentMethod,
     String notes = '',
+    String? clientOrderId,
   }) async {
-    final result = await client.rpc('checkout', params: {
-      'p_address_id': addressId,
-      'p_payment_method': paymentMethod,
-      'p_notes': notes,
-    });
+    dynamic result;
+    final token = clientOrderId?.trim();
+    if (token != null && token.isNotEmpty) {
+      try {
+        result = await client.rpc('checkout', params: {
+          'p_address_id': addressId,
+          'p_payment_method': paymentMethod,
+          'p_notes': notes,
+          'p_client_order_id': token,
+        });
+      } on PostgrestException catch (error) {
+        // Phase 4 لم تُشغّل بعد: نكمل بالنسخة القديمة بدل تعطيل الطلب.
+        if (!_isMissingCheckoutRpc(error)) rethrow;
+        result = await client.rpc('checkout', params: {
+          'p_address_id': addressId,
+          'p_payment_method': paymentMethod,
+          'p_notes': notes,
+        });
+      }
+    } else {
+      result = await client.rpc('checkout', params: {
+        'p_address_id': addressId,
+        'p_payment_method': paymentMethod,
+        'p_notes': notes,
+      });
+    }
+
     final orderId = _asInt(result);
     final row = await client
         .from('orders')
@@ -268,6 +301,15 @@ class SupabaseRepository {
         .eq('id', orderId)
         .single();
     return _orderFromRow(row);
+  }
+
+  bool _isMissingCheckoutRpc(PostgrestException error) {
+    final code = error.code ?? '';
+    final message = error.message.toLowerCase();
+    return code == 'PGRST202' ||
+        code == 'PGRST203' ||
+        message.contains('could not find the function') ||
+        message.contains('function public.checkout');
   }
 
   Future<void> updateOrderStatus(int orderId, String status) async {

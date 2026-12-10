@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../core/ids.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
@@ -18,6 +19,8 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final _notesController = TextEditingController();
+  // يُولد مرة واحدة ويُعاد استخدامه عند إعادة المحاولة داخل نفس الشاشة.
+  late final String _clientOrderId = newClientOrderId();
   String _payment = 'cash';
   int? _addressId;
   bool _placing = false;
@@ -206,6 +209,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         address: address,
         paymentMethod: _payment,
         notes: _notesController.text.trim(),
+        clientOrderId: _clientOrderId,
       );
       if (!mounted) return;
       if (order == null) {
