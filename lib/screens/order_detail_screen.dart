@@ -81,12 +81,12 @@ class OrderDetailScreen extends StatelessWidget {
                           style: TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: info.color)),
+                              color: info.textColor)),
                       const SizedBox(height: 3),
                       Text(formatDateTime(order.createdAt),
-                          style: TextStyle(
-                              fontSize: 10.5,
-                              color: info.color.withOpacity(0.8))),
+                          style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.gray)),
                     ],
                   ),
                 ),
@@ -101,9 +101,9 @@ class OrderDetailScreen extends StatelessWidget {
                     ),
                     child: Text('تتبع',
                         style: TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: info.color)),
+                            color: info.textColor)),
                   ),
               ],
             ),

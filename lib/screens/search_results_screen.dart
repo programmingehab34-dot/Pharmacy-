@@ -138,7 +138,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                                 ? 'الأقل سعراً'
                                 : 'الأعلى سعراً',
                         style: const TextStyle(
-                            fontSize: 10.5, color: AppColors.grayLight),
+                            fontSize: 12, color: AppColors.grayLight),
                       ),
                     ],
                   ),
@@ -192,7 +192,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
         selected: selected,
         onSelected: (_) => setState(() => _category = category),
         labelStyle: TextStyle(
-          fontSize: 11.5,
+          fontSize: 12,
           fontWeight: FontWeight.w600,
           color: selected ? Colors.white : AppColors.ink,
         ),

@@ -139,12 +139,6 @@ class AppSearchField extends StatelessWidget {
         hintText: hint,
         fillColor: Colors.white,
         prefixIcon: const Icon(Icons.search_rounded, size: 22),
-        suffixIcon: readOnly
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.tune_rounded, size: 20),
-                onPressed: onTap,
-              ),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       ),
@@ -347,7 +341,7 @@ class QuantityStepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = small ? 30.0 : 36.0;
+    final size = small ? 36.0 : 40.0;
     return Container(
       decoration: BoxDecoration(
         color: AppColors.bg,
@@ -409,23 +403,23 @@ class StatusChip extends StatelessWidget {
       child: Container(
         key: ValueKey(status),
         padding: EdgeInsets.symmetric(
-            horizontal: compact ? 8 : 10, vertical: compact ? 4 : 5),
+            horizontal: compact ? 8 : 10, vertical: compact ? 5 : 6),
         decoration: BoxDecoration(
           color: info.soft,
           borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: info.color.withOpacity(0.12)),
+          border: Border.all(color: info.color.withOpacity(0.14)),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(info.icon, size: compact ? 12 : 14, color: info.color),
+            Icon(info.icon, size: compact ? 13 : 14, color: info.textColor),
             const SizedBox(width: 4),
             Text(
               info.label,
               style: TextStyle(
-                fontSize: compact ? 10.5 : 11.5,
+                fontSize: compact ? 12 : 12.5,
                 fontWeight: FontWeight.w700,
-                color: info.color,
+                color: info.textColor,
               ),
             ),
           ],
@@ -480,6 +474,12 @@ class ProductImage extends StatelessWidget {
       return ClipRRect(borderRadius: borderRadius, child: fallback);
     }
 
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final cacheWidth = width != null && width!.isFinite ? (width! * dpr).round() : null;
+    final cacheHeight = (width == null && height != null && height!.isFinite)
+        ? (height! * dpr).round()
+        : null;
+
     return ClipRRect(
       borderRadius: borderRadius,
       child: Image.network(
@@ -487,6 +487,8 @@ class ProductImage extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
+        cacheWidth: cacheWidth,
+        cacheHeight: cacheHeight,
         filterQuality: FilterQuality.medium,
         errorBuilder: (_, __, ___) => fallback,
         frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
@@ -573,30 +575,28 @@ class ProductCard extends StatelessWidget {
                   ),
                 ),
               if (product.oldPrice > product.price && product.price > 0)
-                Positioned(
+                PositionedDirectional(
                   top: 8,
-                  right: 8,
+                  end: 8,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 7, vertical: 4),
+                        horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.coral, Color(0xFFE85E3F)],
-                      ),
+                      color: AppColors.coralText,
                       borderRadius: BorderRadius.circular(8),
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.coral.withOpacity(0.28),
+                          color: AppColors.coral.withOpacity(0.22),
                           blurRadius: 10,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
                     child: Text(
-                      '${((1 - product.price / product.oldPrice) * 100).round()}%−',
+                      'خصم ${((1 - product.price / product.oldPrice) * 100).round()}%',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 9.5,
+                        fontSize: 11,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -614,7 +614,7 @@ class ProductCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       height: 1.35,
                       fontWeight: FontWeight.w600,
                       color: AppColors.ink),
@@ -624,7 +624,7 @@ class ProductCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 10.5, color: AppColors.grayLight)),
+                        fontSize: 12, color: AppColors.grayLight)),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -642,42 +642,54 @@ class ProductCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    InkWell(
-                      onTap: onAdd,
-                      borderRadius: BorderRadius.circular(9),
-                      child: Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                          color: product.inStock ? null : AppColors.line,
-                          gradient: product.inStock
-                              ? const LinearGradient(
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                  colors: [
-                                    AppColors.primaryLight,
-                                    AppColors.primaryDark,
-                                  ],
-                                )
-                              : null,
-                          borderRadius: BorderRadius.circular(10),
-                          boxShadow: product.inStock
-                              ? [
-                                  BoxShadow(
-                                    color:
-                                        AppColors.primary.withOpacity(0.26),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ]
-                              : null,
-                        ),
-                        child: Icon(
-                          product.inStock
-                              ? Icons.add_rounded
-                              : Icons.remove_shopping_cart_rounded,
-                          size: 18,
-                          color: Colors.white,
+                    Semantics(
+                      button: true,
+                      label: product.inStock
+                          ? 'أضف ${product.name} إلى السلة'
+                          : '${product.name} غير متوفر',
+                      child: InkWell(
+                        onTap: onAdd,
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Center(
+                            child: Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: product.inStock ? null : AppColors.line,
+                                gradient: product.inStock
+                                    ? const LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          AppColors.primaryLight,
+                                          AppColors.primaryDark,
+                                        ],
+                                      )
+                                    : null,
+                                borderRadius: BorderRadius.circular(10),
+                                boxShadow: product.inStock
+                                    ? [
+                                        BoxShadow(
+                                          color: AppColors.primary
+                                              .withOpacity(0.26),
+                                          blurRadius: 10,
+                                          offset: const Offset(0, 4),
+                                        ),
+                                      ]
+                                    : null,
+                              ),
+                              child: Icon(
+                                product.inStock
+                                    ? Icons.add_rounded
+                                    : Icons.remove_shopping_cart_rounded,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -715,7 +727,7 @@ class ProductCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 13.5,
+                        fontSize: 14,
                         fontWeight: FontWeight.w600,
                         height: 1.35,
                         color: AppColors.ink)),
@@ -728,38 +740,53 @@ class ProductCard extends StatelessWidget {
               ],
             ),
           ),
-          InkWell(
-            onTap: onAdd,
-            borderRadius: BorderRadius.circular(9),
-            child: Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: product.inStock ? null : AppColors.line,
-                gradient: product.inStock
-                    ? const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [AppColors.primaryLight, AppColors.primaryDark],
-                      )
-                    : null,
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: product.inStock
-                    ? [
-                        BoxShadow(
-                          color: AppColors.primary.withOpacity(0.24),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Icon(
-                product.inStock
-                    ? Icons.add_rounded
-                    : Icons.remove_shopping_cart_rounded,
-                size: 19,
-                color: Colors.white,
+          Semantics(
+            button: true,
+            label: product.inStock
+                ? 'أضف ${product.name} إلى السلة'
+                : '${product.name} غير متوفر',
+            child: InkWell(
+              onTap: onAdd,
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: product.inStock ? null : AppColors.line,
+                      gradient: product.inStock
+                          ? const LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                AppColors.primaryLight,
+                                AppColors.primaryDark
+                              ],
+                            )
+                          : null,
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: product.inStock
+                          ? [
+                              BoxShadow(
+                                color: AppColors.primary.withOpacity(0.24),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: Icon(
+                      product.inStock
+                          ? Icons.add_rounded
+                          : Icons.remove_shopping_cart_rounded,
+                      size: 19,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -845,13 +872,13 @@ class InfoRow extends StatelessWidget {
           Icon(icon, size: 17, color: AppColors.grayLight),
           const SizedBox(width: 8),
           Text(label,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.gray)),
+              style: const TextStyle(fontSize: 13, color: AppColors.gray)),
           const Spacer(),
           Flexible(
             child: Text(value,
-                textAlign: TextAlign.left,
+                textAlign: TextAlign.end,
                 style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: valueColor ?? AppColors.ink)),
           ),
@@ -1042,7 +1069,7 @@ class SettingsTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                              fontSize: 11, color: AppColors.grayLight)),
+                              fontSize: 12, color: AppColors.grayLight)),
                     ],
                   ],
                 ),
@@ -1075,7 +1102,7 @@ class Pill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(8),
@@ -1084,12 +1111,12 @@ class Pill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: color),
+            Icon(icon, size: 13, color: color),
             const SizedBox(width: 4),
           ],
           Text(text,
               style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: color)),
         ],

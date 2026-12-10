@@ -102,7 +102,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             children: [
               Text(product.category,
                   style: const TextStyle(
-                      fontSize: 11.5, color: AppColors.grayLight)),
+                      fontSize: 12, color: AppColors.grayLight)),
               const Spacer(),
               Pill(
                 text: product.inStock ? 'متوفر' : 'غير متوفر',
@@ -151,7 +151,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     child: Text(
                       'هذا المنتج يتطلب وصفة طبية. يمكنك رفع الروشتة وسيراجعها الصيدلاني قبل تأكيد الطلب.',
                       style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 12,
                           height: 1.6,
                           color: Color(0xFF8C2C17)),
                     ),
@@ -225,7 +225,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: 12,
                                   height: 1.3,
                                   fontWeight: FontWeight.w600)),
                           const Spacer(),
@@ -395,7 +395,7 @@ class _ProductHero extends StatelessWidget {
                       Text(
                         'أصلي 100%',
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: AppColors.ink,
                         ),
@@ -440,7 +440,7 @@ class _ProductHero extends StatelessWidget {
                             product.rating.toStringAsFixed(1),
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 10.5,
+                              fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

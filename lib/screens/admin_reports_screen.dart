@@ -295,13 +295,13 @@ class AdminReportsScreen extends StatelessWidget {
             Expanded(
               child: Text(label,
                   style: const TextStyle(
-                      fontSize: 11.5, color: AppColors.ink)),
+                      fontSize: 12, color: AppColors.ink)),
             ),
             Text('$count',
                 style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: info.color)),
+                    color: info.textColor)),
           ],
         ),
         const SizedBox(height: 5),

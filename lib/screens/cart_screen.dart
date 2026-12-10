@@ -67,7 +67,7 @@ class CartScreen extends StatelessWidget {
                           child: Text(
                             'أضف بقيمة ${formatMoney(freeThreshold - state.cartSubtotal)} للحصول على توصيل مجاني',
                             style: const TextStyle(
-                                fontSize: 11.5, color: AppColors.warning),
+                                fontSize: 12, color: AppColors.warning),
                           ),
                         ),
                       ],
@@ -253,7 +253,7 @@ class _CartTile extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(item.product.category,
                     style: const TextStyle(
-                        fontSize: 10.5, color: AppColors.grayLight)),
+                        fontSize: 12, color: AppColors.grayLight)),
                 const SizedBox(height: 8),
                 Row(
                   children: [

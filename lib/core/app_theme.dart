@@ -9,22 +9,26 @@ class AppColors {
   static const iceDeep = Color(0xFFD3E6FA);
   static const coral = Color(0xFFFF7A59);
   static const coralSoft = Color(0xFFFFE9E3);
+  static const coralText = Color(0xFFB23A1E);
   static const gold = Color(0xFFC99A4B);
   static const goldLight = Color(0xFFE8C98A);
   static const goldSoft = Color(0xFFFBF3E4);
   static const navy = Color(0xFF071B2C);
   static const ink = Color(0xFF161C23);
-  static const gray = Color(0xFF717880);
-  static const grayLight = Color(0xFF9AA1AA);
+  static const gray = Color(0xFF5F6773);
+  static const grayLight = Color(0xFF6B7280);
   static const line = Color(0xFFE5EAF2);
   static const bg = Color(0xFFF8F9FE);
   static const white = Color(0xFFFFFFFF);
   static const success = Color(0xFF1E9E6A);
   static const successSoft = Color(0xFFE4F6EE);
+  static const successText = Color(0xFF0F6B47);
   static const warning = Color(0xFFB77900);
   static const warningSoft = Color(0xFFFFF4DC);
+  static const warningText = Color(0xFF8A5A00);
   static const danger = Color(0xFFD64545);
   static const dangerSoft = Color(0xFFFDE8E8);
+  static const dangerText = Color(0xFFA32F2F);
 }
 
 class AppTheme {
@@ -398,33 +402,75 @@ class OrderStatusInfo {
   final String label;
   final Color color;
   final Color soft;
+  final Color textColor;
   final IconData icon;
 
-  const OrderStatusInfo(this.label, this.color, this.soft, this.icon);
+  const OrderStatusInfo(
+    this.label,
+    this.color,
+    this.soft,
+    this.icon, {
+    Color? textColor,
+  }) : textColor = textColor ?? color;
 
   static OrderStatusInfo of(String status) {
     switch (status) {
       case 'pending':
         return const OrderStatusInfo(
-            'بانتظار التأكيد', AppColors.warning, AppColors.warningSoft, Icons.schedule_rounded);
+          'بانتظار التأكيد',
+          AppColors.warning,
+          AppColors.warningSoft,
+          Icons.schedule_rounded,
+          textColor: AppColors.warningText,
+        );
       case 'confirmed':
         return const OrderStatusInfo(
-            'تم التأكيد', AppColors.primary, AppColors.ice, Icons.verified_rounded);
+          'تم التأكيد',
+          AppColors.primary,
+          AppColors.ice,
+          Icons.verified_rounded,
+          textColor: AppColors.primaryDark,
+        );
       case 'preparing':
         return const OrderStatusInfo(
-            'قيد التجهيز', AppColors.primary, AppColors.ice, Icons.inventory_2_rounded);
+          'قيد التجهيز',
+          AppColors.primary,
+          AppColors.ice,
+          Icons.inventory_2_rounded,
+          textColor: AppColors.primaryDark,
+        );
       case 'shipped':
         return const OrderStatusInfo(
-            'في الطريق', AppColors.coral, AppColors.coralSoft, Icons.local_shipping_rounded);
+          'في الطريق',
+          AppColors.coral,
+          AppColors.coralSoft,
+          Icons.local_shipping_rounded,
+          textColor: AppColors.coralText,
+        );
       case 'delivered':
         return const OrderStatusInfo(
-            'تم التسليم', AppColors.success, AppColors.successSoft, Icons.check_circle_rounded);
+          'تم التسليم',
+          AppColors.success,
+          AppColors.successSoft,
+          Icons.check_circle_rounded,
+          textColor: AppColors.successText,
+        );
       case 'cancelled':
         return const OrderStatusInfo(
-            'ملغي', AppColors.danger, AppColors.dangerSoft, Icons.cancel_rounded);
+          'ملغي',
+          AppColors.danger,
+          AppColors.dangerSoft,
+          Icons.cancel_rounded,
+          textColor: AppColors.dangerText,
+        );
       default:
         return const OrderStatusInfo(
-            'قيد المعالجة', AppColors.primary, AppColors.ice, Icons.schedule_rounded);
+          'قيد المعالجة',
+          AppColors.primary,
+          AppColors.ice,
+          Icons.schedule_rounded,
+          textColor: AppColors.primaryDark,
+        );
     }
   }
 }

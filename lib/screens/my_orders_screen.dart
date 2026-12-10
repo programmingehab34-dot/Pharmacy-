@@ -148,7 +148,7 @@ class _OrderCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(formatDateTime(order.createdAt),
                         style: const TextStyle(
-                            fontSize: 10.5, color: AppColors.grayLight)),
+                            fontSize: 12, color: AppColors.grayLight)),
                   ],
                 ),
               ),
@@ -165,12 +165,12 @@ class _OrderCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        fontSize: 11.5, color: AppColors.gray),
+                        fontSize: 12, color: AppColors.gray),
                   ),
                 ),
                 Text('${order.itemCount} قطعة',
                     style: const TextStyle(
-                        fontSize: 10.5, color: AppColors.grayLight)),
+                        fontSize: 12, color: AppColors.grayLight)),
               ],
             ),
           const Divider(height: 20),
@@ -178,7 +178,7 @@ class _OrderCard extends StatelessWidget {
             children: [
               const Text('الإجمالي',
                   style:
-                      TextStyle(fontSize: 11.5, color: AppColors.gray)),
+                      TextStyle(fontSize: 12, color: AppColors.gray)),
               const SizedBox(width: 5),
               Text(formatMoney(order.total),
                   style: const TextStyle(

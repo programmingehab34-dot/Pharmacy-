@@ -287,8 +287,9 @@ class _ConsultCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color, soft) = switch (consult.status) {
-      'pending' => ('بانتظار الرد', AppColors.coral, AppColors.coralSoft),
-      'accepted' => ('قيد المتابعة', AppColors.success, AppColors.successSoft),
+      'pending' => ('بانتظار الرد', AppColors.coralText, AppColors.coralSoft),
+      'accepted' =>
+        ('قيد المتابعة', AppColors.successText, AppColors.successSoft),
       _ => ('مغلقة', AppColors.gray, AppColors.bg),
     };
 

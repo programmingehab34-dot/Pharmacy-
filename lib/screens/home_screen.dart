@@ -42,6 +42,63 @@ class HomeScreen extends StatelessWidget {
                 readOnly: true,
                 onTap: () => _push(context, const SearchResultsScreen()),
               ),
+              if (currentOrder != null) ...[
+                const SizedBox(height: 16),
+                AppCard(
+                  onTap: () => _push(context, const OrderTrackingScreen()),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 46,
+                            height: 46,
+                            decoration: BoxDecoration(
+                              color: AppColors.ice,
+                              borderRadius: BorderRadius.circular(13),
+                            ),
+                            child: const Icon(
+                                Icons.local_shipping_rounded,
+                                color: AppColors.primary),
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Text('طلبك الحالي',
+                                        style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.primary)),
+                                    const SizedBox(width: 6),
+                                    Text('#${currentOrder.id}',
+                                        style: const TextStyle(
+                                            fontSize: 12,
+                                            color: AppColors.gray)),
+                                  ],
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                    '${currentOrder.itemCount} منتجات • ${formatMoney(currentOrder.total)}',
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        color: AppColors.gray)),
+                              ],
+                            ),
+                          ),
+                          StatusChip(
+                              status: currentOrder.status, compact: true),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      const _MiniTracker(),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 18),
               _HeroBanner(
                 onTap: () =>
@@ -54,7 +111,7 @@ class HomeScreen extends StatelessWidget {
                     child: _QuickAction(
                       icon: Icons.upload_file_rounded,
                       label: 'ارفع روشتتك',
-                      color: AppColors.coral,
+                      color: AppColors.coralText,
                       background: AppColors.coralSoft,
                       onTap: () => _push(
                           context, const UploadPrescriptionScreen()),
@@ -71,12 +128,16 @@ class HomeScreen extends StatelessWidget {
                           _push(context, const ConsultSetupScreen()),
                     ),
                   ),
-                  const SizedBox(width: 10),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
                   Expanded(
                     child: _QuickAction(
                       icon: Icons.alarm_rounded,
                       label: 'تذكير الأدوية',
-                      color: AppColors.success,
+                      color: AppColors.successText,
                       background: AppColors.successSoft,
                       onTap: () =>
                           _push(context, const MedRemindersScreen()),
@@ -87,7 +148,7 @@ class HomeScreen extends StatelessWidget {
                     child: _QuickAction(
                       icon: Icons.local_shipping_rounded,
                       label: 'تتبع طلبك',
-                      color: AppColors.warning,
+                      color: AppColors.warningText,
                       background: AppColors.warningSoft,
                       onTap: () =>
                           _push(context, const OrderTrackingScreen()),
@@ -153,59 +214,6 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               const _OfferBanner(),
-              if (currentOrder != null) ...[
-                const SizedBox(height: 24),
-                SectionHeader(
-                  title: 'طلبك الحالي',
-                  actionText: 'التفاصيل',
-                  onAction: () =>
-                      _push(context, const OrderTrackingScreen()),
-                ),
-                AppCard(
-                  onTap: () => _push(context, const OrderTrackingScreen()),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              color: AppColors.ice,
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: const Icon(
-                                Icons.local_shipping_rounded,
-                                color: AppColors.primary),
-                          ),
-                          const SizedBox(width: 11),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('طلب #${currentOrder.id}',
-                                    style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 2),
-                                Text(
-                                    '${currentOrder.itemCount} منتجات • ${formatMoney(currentOrder.total)}',
-                                    style: const TextStyle(
-                                        fontSize: 11.5,
-                                        color: AppColors.gray)),
-                              ],
-                            ),
-                          ),
-                          StatusChip(
-                              status: currentOrder.status, compact: true),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      const _MiniTracker(),
-                    ],
-                  ),
-                ),
-              ],
               const SizedBox(height: 24),
               AppCard(
                 color: AppColors.primaryDark,
@@ -236,7 +244,7 @@ class HomeScreen extends StatelessWidget {
                           SizedBox(height: 3),
                           Text('استشارة مجانية وسريعة عبر المحادثة',
                               style: TextStyle(
-                                  color: Colors.white70, fontSize: 11.5)),
+                                  color: Colors.white70, fontSize: 12.5)),
                         ],
                       ),
                     ),
@@ -266,7 +274,7 @@ class HomeScreen extends StatelessWidget {
                   SizedBox(width: 6),
                   Text('منتجات أصلية 100% • توصيل سريع • دفع آمن',
                       style:
-                          TextStyle(fontSize: 10.5, color: AppColors.grayLight)),
+                          TextStyle(fontSize: 12, color: AppColors.grayLight)),
                 ],
               ),
             ],
@@ -332,7 +340,7 @@ class _Header extends StatelessWidget {
             children: [
               Text('$greeting 👋',
                   style: const TextStyle(
-                      fontSize: 11.5, color: AppColors.gray)),
+                      fontSize: 12.5, color: AppColors.gray)),
               Text(userName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -476,13 +484,13 @@ class _HeroBanner extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppColors.coral,
+                    color: AppColors.coralText,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const Text('توصيل إلى بابك',
                       style: TextStyle(
                           color: Colors.white,
-                          fontSize: 10,
+                          fontSize: 11.5,
                           fontWeight: FontWeight.w700)),
                 ),
                 const SizedBox(height: 8),
@@ -497,7 +505,7 @@ class _HeroBanner extends StatelessWidget {
                 const SizedBox(height: 4),
                 const Text(
                   'اطلب أدويتك ومنتجات العناية، والدفع عند الاستلام',
-                  style: TextStyle(color: Colors.white70, fontSize: 11),
+                  style: TextStyle(color: Colors.white70, fontSize: 12.5),
                 ),
                 const Spacer(),
                 SizedBox(
@@ -577,7 +585,7 @@ class _QuickAction extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 style: const TextStyle(
-                    fontSize: 10.5,
+                    fontSize: 12,
                     height: 1.3,
                     fontWeight: FontWeight.w600,
                     color: AppColors.ink),
@@ -634,7 +642,7 @@ class _OfferBanner extends StatelessWidget {
                 SizedBox(height: 2),
                 Text('للطلبات التي تتجاوز 10,000 ر.ي داخل المدينة',
                     style: TextStyle(
-                        fontSize: 11, color: Color(0xFF9C4B36))),
+                        fontSize: 12, color: Color(0xFF9C4B36))),
               ],
             ),
           ),

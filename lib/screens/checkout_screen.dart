@@ -110,13 +110,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         const SizedBox(height: 4),
                         Text(address.fullAddress,
                             style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12,
                                 height: 1.55,
                                 color: AppColors.gray)),
                         const SizedBox(height: 3),
                         Text(address.phone,
                             style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12,
                                 color: AppColors.grayLight)),
                       ],
                     ),
@@ -129,13 +129,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           const SizedBox(height: 18),
           const _StepTitle(number: '2', title: 'طريقة الدفع'),
           const SizedBox(height: 9),
-          _PaymentTile(
-            value: 'cash',
-            groupValue: 'cash',
+          const _PaymentTile(
             title: 'الدفع عند الاستلام',
             subtitle: 'ادفع نقداً للمندوب عند وصول الطلب',
             icon: Icons.payments_outlined,
-            onChanged: (_) {},
           ),
           const SizedBox(height: 8),
           Container(
@@ -154,12 +151,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   child: Text(
                     'الدفع الإلكتروني والبطاقات غير مفعّلة حالياً. الدفع عند الاستلام فقط.',
                     style: TextStyle(
-                        fontSize: 11, height: 1.6, color: AppColors.gray),
+                        fontSize: 12, height: 1.6, color: AppColors.gray),
                   ),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          const _TrustStrip(),
           const SizedBox(height: 18),
           const _StepTitle(number: '3', title: 'ملاحظات الطلب'),
           const SizedBox(height: 9),
@@ -197,12 +196,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontSize: 11.5, color: AppColors.gray),
+                                fontSize: 12, color: AppColors.gray),
                           ),
                         ),
                         Text(formatMoney(item.lineTotal),
                             style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: 12,
                                 fontWeight: FontWeight.w600)),
                       ],
                     ),
@@ -324,6 +323,43 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 }
 
+class _TrustStrip extends StatelessWidget {
+  const _TrustStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Wrap(
+      spacing: 14,
+      runSpacing: 6,
+      children: [
+        _TrustItem(icon: Icons.verified_user_rounded, text: 'منتجات أصلية'),
+        _TrustItem(icon: Icons.medical_services_rounded, text: 'مراجعة صيدلاني'),
+        _TrustItem(icon: Icons.local_shipping_rounded, text: 'توصيل سريع'),
+      ],
+    );
+  }
+}
+
+class _TrustItem extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _TrustItem({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: AppColors.successText),
+        const SizedBox(width: 4),
+        Text(text,
+            style: const TextStyle(fontSize: 12, color: AppColors.gray)),
+      ],
+    );
+  }
+}
+
 class _StepTitle extends StatelessWidget {
   final String number;
   final String title;
@@ -345,7 +381,7 @@ class _StepTitle extends StatelessWidget {
           child: Text(number,
               style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w700)),
         ),
         const SizedBox(width: 8),
@@ -360,33 +396,21 @@ class _StepTitle extends StatelessWidget {
 }
 
 class _PaymentTile extends StatelessWidget {
-  final String value;
-  final String groupValue;
   final String title;
   final String subtitle;
   final IconData icon;
-  final ValueChanged<String> onChanged;
-  final Widget? trailing;
 
   const _PaymentTile({
-    required this.value,
-    required this.groupValue,
     required this.title,
     required this.subtitle,
     required this.icon,
-    required this.onChanged,
-    this.trailing,
   });
 
   @override
   Widget build(BuildContext context) {
-    final selected = value == groupValue;
     return AppCard(
-      onTap: () => onChanged(value),
-      border: BorderSide(
-          color: selected ? AppColors.primary : AppColors.line,
-          width: selected ? 1.5 : 1),
-      color: selected ? AppColors.ice.withOpacity(0.45) : Colors.white,
+      border: const BorderSide(color: AppColors.primary, width: 1.5),
+      color: AppColors.ice.withOpacity(0.45),
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
@@ -394,12 +418,10 @@ class _PaymentTile extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: selected ? AppColors.primary : AppColors.ice,
+              color: AppColors.primary,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(icon,
-                size: 21,
-                color: selected ? Colors.white : AppColors.primary),
+            child: Icon(icon, size: 21, color: Colors.white),
           ),
           const SizedBox(width: 11),
           Expanded(
@@ -408,32 +430,26 @@ class _PaymentTile extends StatelessWidget {
               children: [
                 Text(title,
                     style: const TextStyle(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
                         color: AppColors.ink)),
                 const SizedBox(height: 2),
                 Text(subtitle,
                     style: const TextStyle(
-                        fontSize: 10.5, color: AppColors.grayLight)),
+                        fontSize: 12, color: AppColors.gray)),
               ],
             ),
           ),
-          trailing ??
-              Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                      color: selected ? AppColors.primary : AppColors.line,
-                      width: 1.5),
-                ),
-                child: selected
-                    ? const Center(
-                        child: Icon(Icons.check_rounded,
-                            size: 13, color: AppColors.primary))
-                    : null,
-              ),
+          Container(
+            width: 22,
+            height: 22,
+            decoration: const BoxDecoration(
+              color: AppColors.primary,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.check_rounded,
+                size: 14, color: Colors.white),
+          ),
         ],
       ),
     );
