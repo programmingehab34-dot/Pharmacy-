@@ -114,27 +114,42 @@ class _OrderList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (orders.isEmpty) {
-      return EmptyState(
-        icon: Icons.receipt_long_outlined,
-        title: emptyTitle,
-        subtitle: emptySubtitle,
+      return RefreshIndicator(
+        onRefresh: () => context.read<AppState>().refreshAll(),
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: SizedBox(
+              height: constraints.maxHeight,
+              child: EmptyState(
+                icon: Icons.receipt_long_outlined,
+                title: emptyTitle,
+                subtitle: emptySubtitle,
+              ),
+            ),
+          ),
+        ),
       );
     }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 26),
-      children: [
-        if (showTrack) ...[
-          _CurrentOrdersHero(
-            orders: orders,
-            liveConnected: liveConnected,
-          ),
-          const SizedBox(height: 14),
+    return RefreshIndicator(
+      onRefresh: () => context.read<AppState>().refreshAll(),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 26),
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          if (showTrack) ...[
+            _CurrentOrdersHero(
+              orders: orders,
+              liveConnected: liveConnected,
+            ),
+            const SizedBox(height: 14),
+          ],
+          for (var i = 0; i < orders.length; i++) ...[
+            _OrderCard(order: orders[i], showTrack: showTrack),
+            if (i != orders.length - 1) const SizedBox(height: 12),
+          ],
         ],
-        for (var i = 0; i < orders.length; i++) ...[
-          _OrderCard(order: orders[i], showTrack: showTrack),
-          if (i != orders.length - 1) const SizedBox(height: 12),
-        ],
-      ],
+      ),
     );
   }
 }
