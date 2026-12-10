@@ -472,7 +472,13 @@ class ProductImage extends StatelessWidget {
       ),
     );
 
-    final url = product.imageUrl;
+    final rawUrl = product.imageUrl?.trim();
+    final uri = rawUrl == null ? null : Uri.tryParse(rawUrl);
+    final url = (uri != null &&
+            (uri.scheme == 'http' || uri.scheme == 'https') &&
+            uri.host.isNotEmpty)
+        ? rawUrl
+        : null;
     if (url == null || url.isEmpty) {
       return ClipRRect(borderRadius: borderRadius, child: fallback);
     }

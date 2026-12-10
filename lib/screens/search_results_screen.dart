@@ -377,6 +377,10 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   }
 
   void _openProduct(Product product) {
+    final term = _query.trim();
+    if (term.isNotEmpty) {
+      context.read<AppState>().addRecentSearch(term);
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ProductDetailScreen(product: product),
