@@ -44,6 +44,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
   }
 
   Future<void> _ensureOrder() async {
+    if (!mounted) return;
     final orderId = widget.orderId;
     if (orderId == null) return;
     final state = context.read<AppState>();

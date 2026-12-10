@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
+import '../widgets/visuals.dart';
 import 'address_screen.dart';
 import 'admin_dashboard_screen.dart';
 import 'edit_profile_screen.dart';
@@ -69,96 +70,112 @@ class ProfileScreen extends StatelessWidget {
               children: [
                 Container(
                   padding: const EdgeInsets.all(17),
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(22),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [AppColors.primaryLight, AppColors.primaryDark],
-                    ),
+                    gradient: AppGradients.night,
+                    boxShadow: AppShadows.floating,
                   ),
-                  child: Column(
+                  child: Stack(
                     children: [
-                      Row(
+                      Positioned(
+                        top: -44,
+                        left: -30,
+                        child: GlowOrb(size: 135, opacity: 0.08),
+                      ),
+                      Positioned(
+                        bottom: -52,
+                        right: -24,
+                        child: GlowOrb(
+                          size: 135,
+                          color: AppColors.gold,
+                          opacity: 0.12,
+                        ),
+                      ),
+                      Column(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: const BoxDecoration(
-                                color: Colors.white, shape: BoxShape.circle),
-                            child: AppAvatar(name: user.name, size: 58),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(2),
+                                decoration: const BoxDecoration(
+                                    color: Colors.white, shape: BoxShape.circle),
+                                child: AppAvatar(name: user.name, size: 58),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(user.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w700)),
+                                    const SizedBox(height: 3),
+                                    Text(user.email,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 11)),
+                                    const SizedBox(height: 2),
+                                    Text(user.phone,
+                                        style: const TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 11)),
+                                  ],
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                      builder: (_) => const EditProfileScreen()),
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withOpacity(0.16),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: const Row(
+                                    children: [
+                                      Icon(Icons.edit_outlined,
+                                          size: 13, color: Colors.white),
+                                      SizedBox(width: 4),
+                                      Text('تعديل',
+                                          style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w600)),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.symmetric(vertical: 11),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
                               children: [
-                                Text(user.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700)),
-                                const SizedBox(height: 3),
-                                Text(user.email,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 11)),
-                                const SizedBox(height: 2),
-                                Text(user.phone,
-                                    style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 11)),
+                                _stat('${state.orders.length}', 'الطلبات'),
+                                _divider(),
+                                _stat('${state.addresses.length}', 'العناوين'),
+                                _divider(),
+                                _stat('${state.activeReminders}', 'التذكيرات'),
                               ],
                             ),
                           ),
-                          InkWell(
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                  builder: (_) => const EditProfileScreen()),
-                            ),
-                            borderRadius: BorderRadius.circular(10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 6),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.16),
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: const Row(
-                                children: [
-                                  Icon(Icons.edit_outlined,
-                                      size: 13, color: Colors.white),
-                                  SizedBox(width: 4),
-                                  Text('تعديل',
-                                      style: TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w600)),
-                                ],
-                              ),
-                            ),
-                          ),
                         ],
-                      ),
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Row(
-                          children: [
-                            _stat('${state.orders.length}', 'الطلبات'),
-                            _divider(),
-                            _stat('${state.addresses.length}', 'العناوين'),
-                            _divider(),
-                            _stat('${state.activeReminders}', 'التذكيرات'),
-                          ],
-                        ),
                       ),
                     ],
                   ),

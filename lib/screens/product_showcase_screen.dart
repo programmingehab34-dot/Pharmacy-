@@ -86,6 +86,39 @@ class _ProductShowcaseScreenState extends State<ProductShowcaseScreen> {
             ),
           ),
           const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 9),
+            child: Row(
+              children: [
+                Text(
+                  '${products.length} منتج',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.gray,
+                  ),
+                ),
+                const Spacer(),
+                if (_query.trim().isNotEmpty)
+                  TextButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _query = '');
+                    },
+                    style: TextButton.styleFrom(
+                      minimumSize: Size.zero,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    child: const Text(
+                      'مسح البحث',
+                      style: TextStyle(
+                          fontSize: 11.5, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+              ],
+            ),
+          ),
           Expanded(
             child: products.isEmpty
                 ? const EmptyState(
