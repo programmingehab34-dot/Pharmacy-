@@ -921,34 +921,6 @@ class ProductCard extends StatelessWidget {
                         size: 13, color: AppColors.coral),
                   ),
                 ),
-              if (product.oldPrice > product.price && product.price > 0)
-                PositionedDirectional(
-                  top: 8,
-                  end: 8,
-                  child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.coralText,
-                      borderRadius: BorderRadius.circular(8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.coral.withOpacity(0.22),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      'خصم ${((1 - product.price / product.oldPrice) * 100).round()}%',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
             ],
           ),
           Padding(
@@ -1194,36 +1166,15 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mark = Container(
+    final mark = Image.asset(
+      light
+          ? 'assets/images/pharmacy_logo_light.png'
+          : 'assets/images/pharmacy_logo.png',
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(size * 0.3),
-        border: Border.all(
-          color: light
-              ? Colors.white.withOpacity(0.35)
-              : AppColors.goldLight.withOpacity(0.55),
-          width: 1.2,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withOpacity(0.18),
-            blurRadius: 12,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: EdgeInsets.all(size * 0.035),
-        child: Image.asset(
-          'assets/images/pharmacy_logo.jpg',
-          fit: BoxFit.contain,
-          filterQuality: FilterQuality.high,
-          errorBuilder: (context, error, stackTrace) => _fallbackMark(),
-        ),
-      ),
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      errorBuilder: (context, error, stackTrace) => _fallbackMark(),
     );
     if (!showText) return mark;
     return Row(
@@ -1259,36 +1210,10 @@ class AppLogo extends StatelessWidget {
   }
 
   Widget _fallbackMark() {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [AppColors.primaryLight, AppColors.primaryDark],
-        ),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(
-            Icons.local_pharmacy_rounded,
-            color: Colors.white,
-            size: size * 0.56,
-          ),
-          Positioned(
-            top: size * 0.13,
-            right: size * 0.13,
-            child: Container(
-              width: size * 0.13,
-              height: size * 0.13,
-              decoration: const BoxDecoration(
-                color: AppColors.goldLight,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return Icon(
+      Icons.local_pharmacy_rounded,
+      color: light ? Colors.white : AppColors.primary,
+      size: size * 0.82,
     );
   }
 }

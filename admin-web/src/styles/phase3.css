@@ -63,8 +63,8 @@ body {
 }
 
 .sidebar .logo-mark {
-  color: var(--gold);
-  filter: drop-shadow(0 8px 18px rgba(201, 154, 75, 0.35));
+  color: inherit;
+  filter: none;
 }
 
 .sidebar .brand-text strong {

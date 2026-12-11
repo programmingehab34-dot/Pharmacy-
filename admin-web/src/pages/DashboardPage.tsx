@@ -143,14 +143,13 @@ export function DashboardPage() {
     0,
   );
   const recentOrders = data.recentOrders;
-  const firstName = (profile?.name || 'المدير').trim().split(/\s+/)[0];
 
   return (
     <div className="dashboard">
       <section className="hero-card">
         <div className="hero-copy">
           <span className="eyebrow light">{formatFullDate()}</span>
-          <h2>مرحباً، {firstName} 👋</h2>
+          <h2>{profile?.name || 'المدير'}</h2>
           <p>هذه صورة سريعة عن صيدليتك خلال آخر سبعة أيام.</p>
 
           <div className="hero-stats">

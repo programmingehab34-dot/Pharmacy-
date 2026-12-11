@@ -130,7 +130,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-brand">
-        <BrandLockup />
+        <BrandLockup light />
       </div>
 
       <nav className="sidebar-nav" aria-label="التنقل الرئيسي">

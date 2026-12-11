@@ -10,7 +10,6 @@ import 'categories_screen.dart';
 import 'consult_setup_screen.dart';
 import 'med_reminders_screen.dart';
 import 'notifications_screen.dart';
-import 'order_tracking_screen.dart';
 import 'product_detail_screen.dart';
 import 'product_showcase_screen.dart';
 import 'search_results_screen.dart';
@@ -31,8 +30,6 @@ class HomeScreen extends StatelessWidget {
           }))
         .take(8)
         .toList();
-    final currentOrder =
-        state.currentOrders.isEmpty ? null : state.currentOrders.first;
 
     return Scaffold(
       body: SafeArea(
@@ -55,75 +52,6 @@ class HomeScreen extends StatelessWidget {
                   message: 'تعذر تحديث بعض البيانات، تحقق من اتصالك.',
                   actionLabel: 'تحديث',
                   onAction: () => state.refreshAll(),
-                ),
-              ],
-              if (currentOrder != null) ...[
-                const SizedBox(height: 16),
-                AppCard(
-                  onTap: () => _push(context, const OrderTrackingScreen()),
-                  color: AppColors.ice.withOpacity(0.38),
-                  border:
-                      BorderSide(color: AppColors.primary.withOpacity(0.22)),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              gradient: AppGradients.nightSoft,
-                              borderRadius: BorderRadius.circular(13),
-                              boxShadow: AppShadows.primary,
-                            ),
-                            child: const Icon(Icons.local_shipping_rounded,
-                                color: Colors.white),
-                          ),
-                          const SizedBox(width: 11),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Text('طلبك الحالي',
-                                        style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.primaryDark)),
-                                    const SizedBox(width: 6),
-                                    Text('#${currentOrder.id}',
-                                        style: const TextStyle(
-                                            fontSize: 12,
-                                            color: AppColors.gray)),
-                                    if (state.liveConnected) ...[
-                                      const SizedBox(width: 7),
-                                      const PulseDot(
-                                          color: AppColors.success, size: 6),
-                                      const Text('مباشر',
-                                          style: TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.successText)),
-                                    ],
-                                  ],
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                    '${currentOrder.itemCount} منتجات • ${formatMoney(currentOrder.total)}',
-                                    style: const TextStyle(
-                                        fontSize: 12, color: AppColors.gray)),
-                              ],
-                            ),
-                          ),
-                          StatusChip(
-                              status: currentOrder.status, compact: true),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      _MiniTracker(status: currentOrder.status),
-                    ],
-                  ),
                 ),
               ],
               const SizedBox(height: 18),
@@ -153,11 +81,7 @@ class HomeScreen extends StatelessWidget {
                       onTap: () => _push(context, const ConsultSetupScreen()),
                     ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
+                  const SizedBox(width: 10),
                   Expanded(
                     child: _QuickAction(
                       icon: Icons.alarm_rounded,
@@ -167,21 +91,11 @@ class HomeScreen extends StatelessWidget {
                       onTap: () => _push(context, const MedRemindersScreen()),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _QuickAction(
-                      icon: Icons.local_shipping_rounded,
-                      label: 'تتبع طلبك',
-                      color: AppColors.warningText,
-                      background: AppColors.warningSoft,
-                      onTap: () => _push(context, const OrderTrackingScreen()),
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 24),
               SectionHeader(
-                title: 'تسوق حسب القسم',
+                title: 'حسب القسم',
                 actionText: 'عرض الكل',
                 onAction: () => _push(context, const CategoriesScreen()),
               ),
@@ -234,8 +148,6 @@ class HomeScreen extends StatelessWidget {
                   },
                 ),
               ),
-              const SizedBox(height: 22),
-              const _OfferBanner(),
               const SizedBox(height: 24),
               AppCard(
                 color: AppColors.primaryDark,
@@ -321,31 +233,20 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hour = DateTime.now().hour;
-    final greeting = hour < 12
-        ? 'صباح الخير'
-        : hour < 17
-            ? 'مساء الخير'
-            : 'مساء النور';
     return Row(
       children: [
-        const AppLogo(size: 42, showText: false),
+        const AppLogo(size: 46, showText: false),
         const SizedBox(width: 10),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('$greeting 👋',
-                  style:
-                      const TextStyle(fontSize: 12.5, color: AppColors.gray)),
-              Text(userName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink)),
-            ],
+          child: Text(
+            userName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
           ),
         ),
         SoftButton(
@@ -373,7 +274,6 @@ class _HeroBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 172,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(26),
         gradient: const LinearGradient(
@@ -449,75 +349,87 @@ class _HeroBanner extends StatelessWidget {
               ),
             ),
           ),
-          Positioned(
-            left: 18,
-            top: 24,
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: AppColors.gold.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: AppColors.goldLight.withOpacity(0.30),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.14),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: const Icon(Icons.local_pharmacy_rounded,
-                  color: Colors.white, size: 38),
-            ),
-          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 96, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.fromLTRB(18, 20, 20, 18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.coralText,
-                    borderRadius: BorderRadius.circular(8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.coralText,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text('توصيل إلى بابك',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700)),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'عنايتك اليومية\nفي مكان واحد',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            height: 1.25,
+                            fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'اطلب أدويتك ومنتجات العناية، والدفع عند الاستلام',
+                        style: TextStyle(
+                            color: Colors.white70, fontSize: 12.5),
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        height: 38,
+                        child: FilledButton(
+                          onPressed: onTap,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: AppColors.primaryDark,
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 16),
+                            minimumSize: const Size(0, 38),
+                            textStyle: const TextStyle(
+                                fontSize: 12, fontWeight: FontWeight.w700),
+                          ),
+                          child: const Text('تسوق الآن'),
+                        ),
+                      ),
+                    ],
                   ),
-                  child: const Text('توصيل إلى بابك',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700)),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'عنايتك اليومية\nفي مكان واحد',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 22,
-                      height: 1.25,
-                      fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'اطلب أدويتك ومنتجات العناية، والدفع عند الاستلام',
-                  style: TextStyle(color: Colors.white70, fontSize: 12.5),
-                ),
-                const Spacer(),
-                SizedBox(
-                  height: 38,
-                  child: FilledButton(
-                    onPressed: onTap,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: AppColors.primaryDark,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      minimumSize: const Size(0, 38),
-                      textStyle: const TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700),
+                const SizedBox(width: 12),
+                Container(
+                  width: 92,
+                  height: 92,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.20),
                     ),
-                    child: const Text('تسوق الآن'),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.18),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Image.asset(
+                    'assets/images/medication_hero.jpg',
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                    filterQuality: FilterQuality.high,
                   ),
                 ),
               ],
@@ -589,180 +501,6 @@ class _QuickAction extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _OfferBanner extends StatelessWidget {
-  const _OfferBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.coralSoft,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFFFD5CA)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.coral.withOpacity(0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: AppColors.coral,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: const Icon(Icons.local_shipping_rounded,
-                color: Colors.white, size: 23),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('توصيل مجاني',
-                    style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF8C2C17))),
-                SizedBox(height: 2),
-                Text('للطلبات التي تتجاوز 10,000 ر.ي داخل المدينة',
-                    style: TextStyle(fontSize: 12, color: Color(0xFF9C4B36))),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MiniTracker extends StatelessWidget {
-  final String status;
-
-  const _MiniTracker({required this.status});
-
-  int get _activeIndex {
-    switch (status) {
-      case 'confirmed':
-      case 'preparing':
-        return 1;
-      case 'shipped':
-        return 2;
-      case 'delivered':
-        return 3;
-      default:
-        return 0;
-    }
-  }
-
-  bool get _delivered => status == 'delivered';
-
-  @override
-  Widget build(BuildContext context) {
-    const icons = [
-      Icons.receipt_long_rounded,
-      Icons.inventory_2_rounded,
-      Icons.local_shipping_rounded,
-      Icons.check_circle_rounded,
-    ];
-    const labels = ['الطلب', 'التجهيز', 'التوصيل', 'التسليم'];
-    final active = _activeIndex;
-
-    return Row(
-      children: [
-        for (var i = 0; i < icons.length; i++) ...[
-          _step(
-            icons[i],
-            labels[i],
-            done: i < active || _delivered,
-            current: i == active && !_delivered,
-          ),
-          if (i < icons.length - 1) _line(done: i < active),
-        ],
-      ],
-    );
-  }
-
-  Widget _step(IconData icon, String label,
-      {required bool done, required bool current}) {
-    final filled = done || current;
-    return Column(
-      children: [
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 360),
-          curve: Curves.easeOutCubic,
-          width: current ? 31 : 28,
-          height: current ? 31 : 28,
-          decoration: BoxDecoration(
-            gradient: done ? AppGradients.nightSoft : null,
-            color: done
-                ? null
-                : current
-                    ? Colors.white
-                    : AppColors.white,
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: filled ? AppColors.primary : AppColors.line,
-              width: current ? 2 : 1.2,
-            ),
-            boxShadow: current
-                ? [
-                    BoxShadow(
-                      color: AppColors.primary.withOpacity(0.28),
-                      blurRadius: 12,
-                      offset: const Offset(0, 5),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Icon(
-            done ? Icons.check_rounded : icon,
-            size: current ? 15 : 13.5,
-            color: done
-                ? Colors.white
-                : filled
-                    ? AppColors.primary
-                    : AppColors.grayLight,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 9.5,
-            fontWeight: filled ? FontWeight.w700 : FontWeight.w500,
-            color: current
-                ? AppColors.primaryDark
-                : done
-                    ? AppColors.ink
-                    : AppColors.grayLight,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _line({required bool done}) {
-    return Expanded(
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 360),
-        height: 2.5,
-        margin: const EdgeInsets.only(bottom: 18),
-        decoration: BoxDecoration(
-          color: done ? AppColors.primary : AppColors.line,
-          borderRadius: BorderRadius.circular(99),
         ),
       ),
     );

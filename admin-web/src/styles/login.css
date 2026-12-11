@@ -43,8 +43,8 @@
 }
 
 .login-brand-panel .logo-mark {
-  color: rgba(255, 255, 255, 0.18);
-  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.18));
+  color: inherit;
+  filter: none;
 }
 
 .login-brand-panel .brand-text strong {

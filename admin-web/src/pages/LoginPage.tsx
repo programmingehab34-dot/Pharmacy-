@@ -85,7 +85,7 @@ export function LoginPage() {
     <div className="login-page">
       <section className="login-brand-panel" aria-label="عن لوحة التحكم">
         <div className="login-brand-top">
-          <BrandLockup />
+          <BrandLockup light />
         </div>
 
         <div className="login-brand-copy">

@@ -68,6 +68,38 @@ class AdminDashboardScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(18, 4, 18, 26),
               children: [
+                Row(
+                  children: [
+                    const AppLogo(size: 52, showText: false),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            state.user?.name ?? 'مدير الصيدلية',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          const Text(
+                            'إدارة صيدلية العلا',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              color: AppColors.gray,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
@@ -78,50 +110,13 @@ class AdminDashboardScreen extends StatelessWidget {
                       colors: [AppColors.primaryLight, AppColors.primaryDark],
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('مرحباً بك مجدداً 👋',
-                                    style: TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 11)),
-                                SizedBox(height: 3),
-                                Text('إدارة صيدلية العلا',
-                                    style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 19,
-                                        fontWeight: FontWeight.w700)),
-                              ],
-                            ),
-                          ),
-                          Container(
-                            width: 48,
-                            height: 48,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: const Icon(Icons.local_pharmacy_rounded,
-                                color: Colors.white, size: 24),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          _heroStat('${orders.length}', 'إجمالي الطلبات'),
-                          _heroDivider(),
-                          _heroStat('$pending', 'قيد المعالجة'),
-                          _heroDivider(),
-                          _heroStat(formatMoney(revenue), 'المبيعات'),
-                        ],
-                      ),
+                      _heroStat('${orders.length}', 'إجمالي الطلبات'),
+                      _heroDivider(),
+                      _heroStat('$pending', 'قيد المعالجة'),
+                      _heroDivider(),
+                      _heroStat(formatMoney(revenue), 'المبيعات'),
                     ],
                   ),
                 ),

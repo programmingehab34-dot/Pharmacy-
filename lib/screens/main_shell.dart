@@ -37,16 +37,7 @@ class _MainShellState extends State<MainShell> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      gradient: AppGradients.ice,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.iceDeep),
-                      boxShadow: AppShadows.card,
-                    ),
-                    child: const AppLogo(size: 64, showText: false),
-                  ),
+                  const AppLogo(size: 64, showText: false),
                   const SizedBox(height: 20),
                   const Text(
                     'جارٍ تجهيز صيدليتك...',

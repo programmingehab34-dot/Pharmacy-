@@ -90,13 +90,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           Row(
                             children: [
-                              Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.10),
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                                child: const AppLogo(size: 52, showText: false),
+                              const AppLogo(
+                                size: 52,
+                                showText: false,
+                                light: true,
                               ),
                               const SizedBox(width: 12),
                               const Column(
@@ -298,7 +295,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _error = error);
       return;
     }
-    AppFeedback.success(context, 'تم تسجيل الدخول بنجاح، أهلاً بعودتك 👋');
+    AppFeedback.success(context, 'تم تسجيل الدخول بنجاح، أهلاً بعودتك');
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
