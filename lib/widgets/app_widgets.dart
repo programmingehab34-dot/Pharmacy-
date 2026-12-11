@@ -313,15 +313,12 @@ class EmptyState extends StatelessWidget {
             Text(subtitle,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                    fontSize: 13.5,
-                    height: 1.6,
-                    color: AppColors.gray)),
+                    fontSize: 13.5, height: 1.6, color: AppColors.gray)),
             if (actionText != null) ...[
               const SizedBox(height: 18),
               SizedBox(
                 width: 200,
-                child: PrimaryButton(
-                    label: actionText!, onPressed: onAction),
+                child: PrimaryButton(label: actionText!, onPressed: onAction),
               ),
             ],
           ],
@@ -497,7 +494,8 @@ class _ProductCartControlState extends State<ProductCartControl> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {
-      AppFeedback.success(context, 'تمت استعادة ${widget.product.name} إلى السلة');
+      AppFeedback.success(
+          context, 'تمت استعادة ${widget.product.name} إلى السلة');
     } else {
       AppFeedback.error(
         context,
@@ -663,7 +661,8 @@ class ProductImage extends StatelessWidget {
   static IconData _iconFor(Product product) {
     final name = product.name.toLowerCase();
     bool has(List<String> words) => words.any(name.contains);
-    if (has(['حقن', 'أمبول', 'امبول', 'فيال', 'إنسولين', 'انسولين', 'injection'])) {
+    if (has(
+        ['حقن', 'أمبول', 'امبول', 'فيال', 'إنسولين', 'انسولين', 'injection'])) {
       return Icons.vaccines_rounded;
     }
     if (has(['بخاخ', 'استنشاق', 'رذاذ', 'spray', 'inhaler'])) {
@@ -696,7 +695,11 @@ class ProductImage extends StatelessWidget {
   static const _categoryPalette = <String, (Color, Color, Color)>{
     'مسكنات': (Color(0xFFEAF4FF), Color(0xFFD7E9FB), Color(0xFF1C6090)),
     'فيتامينات': (Color(0xFFEAF8F1), Color(0xFFD8EFE4), Color(0xFF0E7C5A)),
-    'العناية بالبشرة': (Color(0xFFFBEFF2), Color(0xFFF6DDE5), Color(0xFFC96C8A)),
+    'العناية بالبشرة': (
+      Color(0xFFFBEFF2),
+      Color(0xFFF6DDE5),
+      Color(0xFFC96C8A)
+    ),
     'الأم والطفل': (Color(0xFFF4F0FB), Color(0xFFE8DFF7), Color(0xFF7A5CC7)),
     'السكري': (Color(0xFFEDF6FD), Color(0xFFDCECF8), Color(0xFF2E7DAF)),
     'القلب والضغط': (Color(0xFFFDEEEE), Color(0xFFF8DCDC), Color(0xFFD45B5B)),
@@ -729,7 +732,8 @@ class ProductImage extends StatelessWidget {
             child: Container(
               width: 72,
               height: 72,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: palette.$3.withOpacity(0.06)),
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle, color: palette.$3.withOpacity(0.06)),
             ),
           ),
           Positioned(
@@ -738,7 +742,9 @@ class ProductImage extends StatelessWidget {
             child: Container(
               width: 84,
               height: 84,
-              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(0.55)),
+              decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withOpacity(0.55)),
             ),
           ),
           Center(
@@ -815,7 +821,8 @@ class ProductImage extends StatelessWidget {
     }
 
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final cacheWidth = width != null && width!.isFinite ? (width! * dpr).round() : null;
+    final cacheWidth =
+        width != null && width!.isFinite ? (width! * dpr).round() : null;
     final cacheHeight = (width == null && height != null && height!.isFinite)
         ? (height! * dpr).round()
         : null;
@@ -919,8 +926,8 @@ class ProductCard extends StatelessWidget {
                   top: 8,
                   end: 8,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: AppColors.coralText,
                       borderRadius: BorderRadius.circular(8),
@@ -974,6 +981,8 @@ class ProductCard extends StatelessWidget {
                         children: [
                           Text(
                             formatMoney(product.price),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -1322,8 +1331,8 @@ class SettingsTile extends StatelessWidget {
                   color: iconBackground ?? AppColors.ice,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon,
-                    size: 21, color: iconColor ?? AppColors.primary),
+                child:
+                    Icon(icon, size: 21, color: iconColor ?? AppColors.primary),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -1388,9 +1397,7 @@ class Pill extends StatelessWidget {
           ],
           Text(text,
               style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: color)),
+                  fontSize: 12, fontWeight: FontWeight.w700, color: color)),
         ],
       ),
     );

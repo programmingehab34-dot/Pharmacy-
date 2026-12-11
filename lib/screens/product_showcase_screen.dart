@@ -148,7 +148,7 @@ class _ProductShowcaseScreenState extends State<ProductShowcaseScreen> {
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
-                        childAspectRatio: 0.63,
+                        mainAxisExtent: 252,
                       ),
                       itemBuilder: (context, index) {
                         final product = products[index];

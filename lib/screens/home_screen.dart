@@ -186,7 +186,7 @@ class HomeScreen extends StatelessWidget {
                 onAction: () => _push(context, const CategoriesScreen()),
               ),
               SizedBox(
-                height: 104,
+                height: 116,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: AppCategories.list.length,

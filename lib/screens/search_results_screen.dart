@@ -61,8 +61,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           product.name.contains(_query.trim()) ||
           product.category.contains(_query.trim()) ||
           product.description.contains(_query.trim());
-      final matchesCategory = _category == AppCategories.all ||
-          product.category == _category;
+      final matchesCategory =
+          _category == AppCategories.all || product.category == _category;
       return matchesQuery && matchesCategory;
     }).toList();
 
@@ -198,7 +198,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
             crossAxisCount: 3,
             crossAxisSpacing: 9,
             mainAxisSpacing: 9,
-            childAspectRatio: 0.94,
+            mainAxisExtent: 112,
           ),
           itemBuilder: (context, index) {
             final category = AppCategories.list[index];
@@ -250,7 +250,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       return EmptyState(
         icon: Icons.search_off_rounded,
         title: 'لا توجد نتائج',
-        subtitle: 'لم نجد منتجات تطابق "$label". جرّب كلمات أخرى أو تصفح الأقسام.',
+        subtitle:
+            'لم نجد منتجات تطابق "$label". جرّب كلمات أخرى أو تصفح الأقسام.',
         actionText: 'عرض كل المنتجات',
         onAction: _clearSearch,
       );
@@ -272,8 +273,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
           child: Row(
             children: [
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppColors.ice,
                   borderRadius: BorderRadius.circular(9),
@@ -305,8 +305,8 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                 onTap: () => _openFilters(context),
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 4, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
                   child: Row(
                     children: [
                       const Icon(Icons.sort_rounded,
@@ -339,7 +339,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               crossAxisCount: 2,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              childAspectRatio: 0.68,
+              mainAxisExtent: 252,
             ),
             itemBuilder: (context, index) {
               final product = results[index];
@@ -466,16 +466,14 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
         child: Row(
           children: [
             Icon(icon,
-                size: 19,
-                color: selected ? AppColors.primary : AppColors.gray),
+                size: 19, color: selected ? AppColors.primary : AppColors.gray),
             const SizedBox(width: 9),
             Expanded(
               child: Text(
                 label,
                 style: TextStyle(
                   fontSize: 12.5,
-                  fontWeight:
-                      selected ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: selected ? AppColors.primary : AppColors.ink,
                 ),
               ),

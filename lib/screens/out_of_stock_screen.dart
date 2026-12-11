@@ -110,8 +110,8 @@ class _OutOfStockScreenState extends State<OutOfStockScreen> {
                 ? null
                 : () => Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (_) => ProductShowcaseScreen(
-                            category: product.category),
+                        builder: (_) =>
+                            ProductShowcaseScreen(category: product.category),
                       ),
                     ),
           ),
@@ -167,12 +167,11 @@ class _OutOfStockScreenState extends State<OutOfStockScreen> {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: alternatives.length,
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: 0.68,
+                mainAxisExtent: 252,
               ),
               itemBuilder: (context, index) {
                 final item = alternatives[index];
@@ -192,8 +191,7 @@ class _OutOfStockScreenState extends State<OutOfStockScreen> {
           const SizedBox(height: 20),
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                  builder: (_) => const ProductShowcaseScreen()),
+              MaterialPageRoute(builder: (_) => const ProductShowcaseScreen()),
             ),
             icon: const Icon(Icons.grid_view_rounded, size: 18),
             label: const Text('تصفح منتجات مشابهة'),
@@ -249,13 +247,11 @@ class _OutOfStockHero extends StatelessWidget {
               top: 14,
               right: 14,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppColors.dangerSoft,
                   borderRadius: BorderRadius.circular(99),
-                  border: Border.all(
-                      color: AppColors.danger.withOpacity(0.22)),
+                  border: Border.all(color: AppColors.danger.withOpacity(0.22)),
                 ),
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
