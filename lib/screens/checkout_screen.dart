@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
-import '../core/ids.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
@@ -19,8 +18,8 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   final _notesController = TextEditingController();
-  // يُولد مرة واحدة ويُعاد استخدامه عند إعادة المحاولة داخل نفس الشاشة.
-  late final String _clientOrderId = newClientOrderId();
+  // يُحفظ محلياً ويُعاد استخدامه بعد إغلاق الشاشة أو التطبيق.
+  String? _clientOrderId;
   String _payment = 'cash';
   int? _addressId;
   bool _placing = false;
@@ -205,11 +204,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       BuildContext context, AppState state, Address address) async {
     setState(() => _placing = true);
     try {
+      final clientOrderId =
+          _clientOrderId ?? await state.ensureCheckoutToken();
+      _clientOrderId = clientOrderId;
       final order = await state.placeOrder(
         address: address,
         paymentMethod: _payment,
         notes: _notesController.text.trim(),
-        clientOrderId: _clientOrderId,
+        clientOrderId: clientOrderId,
       );
       if (!mounted) return;
       if (order == null) {
@@ -220,6 +222,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         );
         return;
       }
+      _clientOrderId = null;
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => OrderTrackingScreen(orderId: order.id),

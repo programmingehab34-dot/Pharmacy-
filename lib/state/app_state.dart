@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/ids.dart';
 import '../core/supabase_config.dart';
 import '../data/supabase_repository.dart';
 import '../models/models.dart';
@@ -31,6 +32,8 @@ class AppState extends ChangeNotifier {
   List<String> recentSearches = [];
 
   static const _recentSearchesKey = 'recent_searches_v1';
+  static const _checkoutTokenKeyPrefix = 'pending_checkout_token_v1_';
+  static const _checkoutFingerprintKeyPrefix = 'pending_checkout_fingerprint_v1_';
 
   bool loading = true;
   bool busy = false;
@@ -120,6 +123,57 @@ class AppState extends ChangeNotifier {
     } catch (error) {
       debugPrint('AppState recent searches save error: $error');
     }
+  }
+
+  // ------------------------------------------------------ checkout token
+
+  /// يحافظ على نفس مفتاح إتمام الطلب بعد إغلاق التطبيق أو انقطاع الشبكة.
+  /// المفتاح مرتبط بسلة المستخدم حتى لا يُعاد استخدامه لطلب مختلف.
+  Future<String> ensureCheckoutToken() async {
+    final userId = user?.id;
+    if (userId == null) return newClientOrderId();
+
+    final fingerprint = _cartFingerprint();
+    final tokenKey = '$_checkoutTokenKeyPrefix$userId';
+    final fingerprintKey = '$_checkoutFingerprintKeyPrefix$userId';
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final existingToken = prefs.getString(tokenKey);
+      final existingFingerprint = prefs.getString(fingerprintKey);
+      if (existingToken != null &&
+          existingToken.trim().isNotEmpty &&
+          existingFingerprint == fingerprint) {
+        return existingToken;
+      }
+
+      final token = newClientOrderId();
+      await prefs.setString(tokenKey, token);
+      await prefs.setString(fingerprintKey, fingerprint);
+      return token;
+    } catch (error) {
+      debugPrint('AppState checkout token error: $error');
+      return newClientOrderId();
+    }
+  }
+
+  Future<void> clearCheckoutToken() async {
+    final userId = user?.id;
+    if (userId == null) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('$_checkoutTokenKeyPrefix$userId');
+      await prefs.remove('$_checkoutFingerprintKeyPrefix$userId');
+    } catch (error) {
+      debugPrint('AppState checkout token clear error: $error');
+    }
+  }
+
+  String _cartFingerprint() {
+    final parts = cart
+        .map((item) => '${item.product.id ?? 0}:${item.quantity}')
+        .toList()
+      ..sort();
+    return parts.join('|');
   }
 
   // --------------------------------------------------------------- init
@@ -638,6 +692,9 @@ class AppState extends ChangeNotifier {
         notes: notes,
         clientOrderId: clientOrderId,
       );
+
+      // لم يعد هناك داعٍ لإعادة استخدام المفتاح بعد نجاح الطلب.
+      await clearCheckoutToken();
 
       // الطلب أُنشئ بنجاح. أي فشل في تحديث القوائم المحلية بعد ذلك
       // يجب ألا يوهم العميل بأن الطلب لم يُنشأ.
