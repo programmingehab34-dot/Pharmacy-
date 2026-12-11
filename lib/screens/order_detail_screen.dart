@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_dialogs.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
@@ -475,40 +476,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<void> _cancelOrder(
       BuildContext context, AppState state, Order order) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: Container(
-          width: 56,
-          height: 56,
-          decoration: const BoxDecoration(
-            color: AppColors.dangerSoft,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(Icons.cancel_outlined, color: AppColors.danger, size: 28),
-        ),
-        title: const Text('إلغاء الطلب؟'),
-        content: Text(
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'إلغاء الطلب؟',
+      message:
           'سيتم إلغاء الطلب #${order.id}. يمكنك إلغاء الطلب فقط قبل بدء التجهيز.',
-          style: const TextStyle(height: 1.6),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('رجوع'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.danger,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('نعم، إلغاء الطلب'),
-          ),
-        ],
-      ),
+      icon: Icons.cancel_outlined,
+      confirmLabel: 'نعم، إلغاء الطلب',
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     setState(() => _cancelling = true);
     final ok = await state.updateOrderStatus(order.id!, 'cancelled');
     if (!context.mounted) return;

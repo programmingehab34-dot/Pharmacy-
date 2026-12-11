@@ -6,6 +6,7 @@ import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/app_dialogs.dart';
 import '../widgets/app_widgets.dart';
 
 class AddCardScreen extends StatelessWidget {
@@ -123,26 +124,22 @@ class AddCardScreen extends StatelessWidget {
 
   Future<void> _confirmDelete(
       BuildContext context, AppState state, PaymentCard card) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('حذف البطاقة'),
-        content: Text(
-            'هل تريد حذف بطاقة ${card.brand} المنتهية بـ ${card.last4}؟'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('إلغاء'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('حذف',
-                style: TextStyle(color: AppColors.danger)),
-          ),
-        ],
-      ),
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'حذف البطاقة',
+      message:
+          'هل تريد حذف بطاقة ${card.brand} المنتهية بـ ${card.last4}؟',
+      icon: Icons.credit_card_off_rounded,
+      confirmLabel: 'حذف',
     );
-    if (confirmed == true) await state.deleteCard(card);
+    if (!confirmed) return;
+    await state.deleteCard(card);
+    if (!context.mounted) return;
+    if (state.lastError == null) {
+      AppFeedback.info(context, 'تم حذف البطاقة');
+    } else {
+      AppFeedback.error(context, state.lastError!);
+    }
   }
 }
 

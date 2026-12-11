@@ -5,6 +5,7 @@ import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/app_dialogs.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 import 'checkout_screen.dart';
@@ -338,27 +339,14 @@ void _startCheckout(BuildContext context, AppState state) {
 }
 
 Future<void> _confirmClearCart(BuildContext context, AppState state) async {
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('تفريغ السلة'),
-      content: const Text('هل تريد إزالة كل المنتجات من السلة؟'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('إلغاء'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text(
-            'تفريغ',
-            style: TextStyle(color: AppColors.danger),
-          ),
-        ),
-      ],
-    ),
+  final confirmed = await AppDialogs.confirm(
+    context,
+    title: 'تفريغ السلة',
+    message: 'هل تريد إزالة كل المنتجات من السلة؟ لا يمكن التراجع عن هذه الخطوة.',
+    icon: Icons.remove_shopping_cart_rounded,
+    confirmLabel: 'تفريغ السلة',
   );
-  if (confirmed != true) return;
+  if (!confirmed) return;
 
   final ok = await state.clearCart();
   if (!context.mounted) return;

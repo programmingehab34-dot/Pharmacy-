@@ -7,6 +7,7 @@ import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/app_dialogs.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 
@@ -112,25 +113,14 @@ class AddressScreen extends StatelessWidget {
 
   Future<void> _confirmDelete(
       BuildContext context, AppState state, Address address) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('حذف العنوان'),
-        content: Text('هل تريد حذف عنوان "${address.label}"؟'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('إلغاء'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('حذف',
-                style: TextStyle(color: AppColors.danger)),
-          ),
-        ],
-      ),
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'حذف العنوان',
+      message: 'هل تريد حذف عنوان "${address.label}"؟',
+      icon: Icons.delete_outline_rounded,
+      confirmLabel: 'حذف',
     );
-    if (confirmed == true && context.mounted) {
+    if (confirmed && context.mounted) {
       await state.deleteAddress(address);
       if (!context.mounted) return;
       if (state.lastError == null) {

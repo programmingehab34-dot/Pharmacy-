@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/app_dialogs.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 import 'address_screen.dart';
@@ -353,25 +354,14 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _logout(BuildContext context, AppState state) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('تسجيل الخروج'),
-        content: const Text('هل تريد تسجيل الخروج من حسابك؟'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('إلغاء'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('خروج',
-                style: TextStyle(color: AppColors.danger)),
-          ),
-        ],
-      ),
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'تسجيل الخروج',
+      message: 'هل تريد تسجيل الخروج من حسابك؟ ستحتاج إلى تسجيل الدخول مرة أخرى للوصول إلى طلباتك.',
+      icon: Icons.logout_rounded,
+      confirmLabel: 'خروج',
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     await state.logout();
     if (!context.mounted) return;
     Navigator.of(context).popUntil((route) => route.isFirst);

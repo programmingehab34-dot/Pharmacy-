@@ -5,6 +5,7 @@ import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/app_dialogs.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 
@@ -512,25 +513,21 @@ class _ReminderCard extends StatelessWidget {
 
   Future<void> _confirmDelete(
       BuildContext context, AppState state, Reminder reminder) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('حذف التذكير'),
-        content: Text('هل تريد حذف تذكير ${reminder.medicine}؟'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('إلغاء'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('حذف',
-                style: TextStyle(color: AppColors.danger)),
-          ),
-        ],
-      ),
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'حذف التذكير',
+      message: 'هل تريد حذف تذكير ${reminder.medicine}؟',
+      icon: Icons.alarm_off_rounded,
+      confirmLabel: 'حذف',
     );
-    if (confirmed == true) await state.deleteReminder(reminder);
+    if (!confirmed) return;
+    await state.deleteReminder(reminder);
+    if (!context.mounted) return;
+    if (state.lastError == null) {
+      AppFeedback.info(context, 'تم حذف التذكير');
+    } else {
+      AppFeedback.error(context, state.lastError!);
+    }
   }
 }
 

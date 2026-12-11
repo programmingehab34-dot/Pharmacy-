@@ -749,26 +749,53 @@ class ProductImage extends StatelessWidget {
                   width: iconSize * 1.35,
                   height: iconSize * 1.35,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.78),
+                    color: Colors.white.withOpacity(0.82),
                     borderRadius: BorderRadius.circular(iconSize * 0.42),
-                    border: Border.all(color: palette.$3.withOpacity(0.10)),
+                    border: Border.all(color: palette.$3.withOpacity(0.12)),
                     boxShadow: [
-                      BoxShadow(color: palette.$3.withOpacity(0.10), blurRadius: 18, offset: const Offset(0, 8)),
+                      BoxShadow(
+                        color: palette.$3.withOpacity(0.12),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
                     ],
                   ),
-                  child: Icon(_iconFor(product), size: iconSize * 0.72, color: palette.$3),
-                ),
-                SizedBox(height: iconSize * 0.18),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    product.category,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: (iconSize * 0.24).clamp(9.0, 12.0), fontWeight: FontWeight.w700, color: palette.$3.withOpacity(0.75)),
+                  child: Icon(
+                    _iconFor(product),
+                    size: iconSize * 0.72,
+                    color: palette.$3,
                   ),
                 ),
+                if (iconSize >= 24) ...[
+                  SizedBox(height: iconSize * 0.16),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: iconSize * 2.9),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.72),
+                        borderRadius: BorderRadius.circular(99),
+                        border: Border.all(
+                          color: palette.$3.withOpacity(0.08),
+                        ),
+                      ),
+                      child: Text(
+                        product.category,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: (iconSize * 0.23).clamp(8.5, 11.5),
+                          fontWeight: FontWeight.w700,
+                          color: palette.$3.withOpacity(0.8),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
