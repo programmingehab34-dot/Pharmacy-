@@ -54,6 +54,10 @@ jobs:
           done
           sed -i 's/android:label="[^"]*"/android:label="العلا فارما"/' android/app/src/main/AndroidManifest.xml
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' android/app/build.gradle
+          # R8 in Flutter 3.19's AGP 7.3 cannot parse sealed Kotlin classes in
+          # record_android. Flutter's --no-shrink flag is ignored on 3.19, so
+          # disable shrinking through the property the Flutter Gradle plugin reads.
+          echo "shrink=false" >> android/gradle.properties
           # Release builds need explicit network permission for Supabase and image upload.
           if ! grep -q "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml; then
             sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' android/app/src/main/AndroidManifest.xml
@@ -86,9 +90,9 @@ jobs:
           if [ -z "${SUPABASE_ANON_KEY:-}" ]; then
             echo "::warning::SUPABASE_ANON_KEY secret is not set; the APK will open on the setup-required screen."
             # R8 in the Flutter 3.19 toolchain cannot process sealed classes from record_android.
-            flutter build apk --release --split-per-abi --no-shrink
+            flutter build apk --release --split-per-abi
           else
-            flutter build apk --release --split-per-abi --no-shrink \
+            flutter build apk --release --split-per-abi \
               --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
           fi
 
@@ -98,9 +102,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${SUPABASE_ANON_KEY:-}" ]; then
-            flutter build apk --release --no-shrink
+            flutter build apk --release
           else
-            flutter build apk --release --no-shrink \
+            flutter build apk --release \
               --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
           fi
 
