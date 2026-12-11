@@ -1,10 +1,10 @@
 name: al_ola_pharmacy
 description: Al-Ola Pharmacy - Modern Arabic Pharmacy Application
 publish_to: 'none'
-version: 2.3.3+10
+version: 2.4.0+11
 
 environment:
-  sdk: ">=3.0.0 <4.0.0"
+  sdk: ">=3.3.0 <4.0.0"
 
 dependencies:
   flutter:
@@ -21,6 +21,9 @@ dependencies:
   shared_preferences: 2.2.3
   geolocator: 10.1.1
   geocoding: 2.2.2
+  record: 5.1.2
+  audioplayers: 6.0.0
+  path_provider: 2.1.4
 
 dependency_overrides:
   geolocator_android: 4.4.1

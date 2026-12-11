@@ -6,7 +6,7 @@ import '../state/app_state.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
-import 'consult_setup_screen.dart';
+import 'chat_inbox_screen.dart';
 
 class HelpSupportScreen extends StatefulWidget {
   const HelpSupportScreen({super.key});
@@ -87,12 +87,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             _SupportHero(
               supportHours: settings.supportHours,
               onChat: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ConsultSetupScreen()),
-              ),
-              onCall: () => Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (_) =>
-                      const ConsultSetupScreen(initialType: 'call'),
+                  builder: (_) => const ChatInboxScreen(asPharmacist: false),
                 ),
               ),
             ),
@@ -337,12 +333,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 class _SupportHero extends StatelessWidget {
   final String supportHours;
   final VoidCallback onChat;
-  final VoidCallback onCall;
 
   const _SupportHero({
     required this.supportHours,
     required this.onChat,
-    required this.onCall,
   });
 
   @override
@@ -453,40 +447,21 @@ class _SupportHero extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: onChat,
-                      icon: const Icon(Icons.chat_bubble_outline_rounded,
-                          size: 17),
-                      label: const Text('محادثة فورية'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: AppColors.primaryDark,
-                        minimumSize: const Size.fromHeight(43),
-                        textStyle: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w700),
-                      ),
-                    ),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onChat,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded,
+                      size: 17),
+                  label: const Text('محادثة فورية مع الصيدلاني'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.primaryDark,
+                    minimumSize: const Size.fromHeight(43),
+                    textStyle: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(width: 9),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: onCall,
-                      icon: const Icon(Icons.call_rounded, size: 17),
-                      label: const Text('اتصال'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: BorderSide(
-                            color: Colors.white.withOpacity(0.4)),
-                        minimumSize: const Size.fromHeight(43),
-                        textStyle: const TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),

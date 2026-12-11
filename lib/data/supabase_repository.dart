@@ -553,11 +553,23 @@ class SupabaseRepository {
   }
 
   Future<List<Map<String, dynamic>>> getConsultations() async {
-    final rows = await client
-        .from('consultations')
-        .select('*, profile:profiles(name)')
-        .order('created_at', ascending: false);
-    return rows.map((row) => _map(row)).toList();
+    const select =
+        '*, profile:profiles!consultations_user_id_fkey(name,email,phone)';
+    try {
+      final rows = await client
+          .from('consultations')
+          .select(select)
+          .order('last_message_at', ascending: false, nullsFirst: false)
+          .order('created_at', ascending: false);
+      return rows.map((row) => _map(row)).toList();
+    } catch (_) {
+      // يظل التطبيق قادراً على عرض المحادثات قبل تشغيل phase5_chat.sql.
+      final rows = await client
+          .from('consultations')
+          .select(select)
+          .order('created_at', ascending: false);
+      return rows.map((row) => _map(row)).toList();
+    }
   }
 
   Future<void> updateConsultationStatus(int id, String status) async {
@@ -579,11 +591,131 @@ class SupabaseRepository {
     required int consultationId,
     required String body,
     bool pharmacist = false,
+    String kind = 'text',
+    String? mediaPath,
+    String? mediaMime,
+    String? mediaName,
+    int? mediaSize,
+    int? durationMs,
+    int? width,
+    int? height,
+    String? clientId,
   }) async {
-    await client.from('consultation_messages').insert({
+    final payload = <String, dynamic>{
       'consultation_id': consultationId,
       'sender': pharmacist ? 'pharmacist' : 'user',
       'body': body,
-    });
+      'kind': kind,
+      'media_path': mediaPath,
+      'media_mime': mediaMime,
+      'media_name': mediaName,
+      'media_size': mediaSize,
+      'duration_ms': durationMs,
+      'width': width,
+      'height': height,
+      'client_id': clientId,
+    };
+    try {
+      await client.from('consultation_messages').insert(payload);
+    } catch (error) {
+      // توافق مع قاعدة بيانات لم يُشغّل عليها ملف الترحيل بعد.
+      if (kind == 'text' && mediaPath == null) {
+        await client.from('consultation_messages').insert({
+          'consultation_id': consultationId,
+          'sender': pharmacist ? 'pharmacist' : 'user',
+          'body': body,
+        });
+        return;
+      }
+      rethrow;
+    }
+  }
+
+  Future<String> uploadChatMedia({
+    required int consultationId,
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
+  }) async {
+    final conversation = await client
+        .from('consultations')
+        .select('user_id')
+        .eq('id', consultationId)
+        .single();
+    final ownerId = _asInt(conversation['user_id']);
+    final safeName = fileName
+        .replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_')
+        .trim();
+    final name = safeName.isEmpty
+        ? '${DateTime.now().millisecondsSinceEpoch}'
+        : safeName;
+    final path =
+        '$ownerId/$consultationId/${DateTime.now().millisecondsSinceEpoch}_$name';
+    await client.storage.from('chat-media').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(contentType: mimeType),
+        );
+    return path;
+  }
+
+  Future<void> sendChatMedia({
+    required int consultationId,
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
+    required String kind,
+    bool pharmacist = false,
+    int? durationMs,
+    int? width,
+    int? height,
+  }) async {
+    final path = await uploadChatMedia(
+      consultationId: consultationId,
+      bytes: bytes,
+      fileName: fileName,
+      mimeType: mimeType,
+    );
+    final body = switch (kind) {
+      'image' => 'صورة',
+      'audio' => 'رسالة صوتية',
+      _ => 'مرفق',
+    };
+    await sendConsultationMessage(
+      consultationId: consultationId,
+      body: body,
+      pharmacist: pharmacist,
+      kind: kind,
+      mediaPath: path,
+      mediaMime: mimeType,
+      mediaName: fileName,
+      mediaSize: bytes.length,
+      durationMs: durationMs,
+      width: width,
+      height: height,
+      clientId: '${DateTime.now().microsecondsSinceEpoch}',
+    );
+  }
+
+  Future<String?> createChatMediaUrl(String path) async {
+    if (path.trim().isEmpty) return null;
+    return client.storage.from('chat-media').createSignedUrl(path, 3600);
+  }
+
+  Future<void> markConsultationRead(
+    int consultationId, {
+    required bool asPharmacist,
+  }) async {
+    try {
+      await client.rpc(
+        'mark_consultation_read',
+        params: {
+          'p_consultation_id': consultationId,
+          'p_as_pharmacist': asPharmacist,
+        },
+      );
+    } catch (_) {
+      // القراءة لا يجب أن تمنع تحميل المحادثة قبل تطبيق ترحيل SQL.
+    }
   }
 }

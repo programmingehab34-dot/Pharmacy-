@@ -1,46 +1,66 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
-  CheckCircle2,
+  Bell,
   Clock3,
   FilterX,
   MessageSquare,
   RefreshCw,
   Search,
   X,
-  XCircle,
 } from 'lucide-react';
 import { EmptyState } from '../components/EmptyState';
 import { Pagination } from '../components/Pagination';
 import { StatusPill } from '../components/StatusPill';
 import { ConsultationModal } from '../components/ConsultationModal';
 import { fetchConsultations } from '../lib/api';
+import { CONSULTATION_STATUS_META, PAGE_SIZE } from '../lib/constants';
 import {
-  CONSULTATION_STATUSES,
-  CONSULTATION_STATUS_META,
-  PAGE_SIZE,
-} from '../lib/constants';
-import {
-  formatDate,
   formatNumber,
   formatRelative,
   initials,
   truncate,
 } from '../lib/format';
+import { supabase } from '../lib/supabase';
 import type { Consultation, ConsultationStatus } from '../lib/types';
 
-type StatusFilter = ConsultationStatus | 'all';
+type InboxFilter =
+  | ConsultationStatus
+  | 'all'
+  | 'unread'
+  | 'waiting';
 
-const STATUS_FILTERS: Array<[StatusFilter, string]> = [
+const FILTERS: Array<[InboxFilter, string]> = [
   ['all', 'الكل'],
-  ...CONSULTATION_STATUSES.map(
-    (item): [StatusFilter, string] => [
-      item,
-      CONSULTATION_STATUS_META[item].label,
-    ],
-  ),
+  ['unread', 'غير مقروء'],
+  ['waiting', 'بانتظار الرد'],
+  ['pending', 'جديدة'],
+  ['accepted', 'قيد المتابعة'],
+  ['completed', 'مكتملة'],
+  ['cancelled', 'ملغاة'],
 ];
+
+const isClosed = (consultation: Consultation) =>
+  consultation.status === 'completed' || consultation.status === 'cancelled';
+
+const unreadCount = (consultation: Consultation) =>
+  consultation.pharmacist_unread_count ?? 0;
+
+const isWaiting = (consultation: Consultation) =>
+  !isClosed(consultation) &&
+  consultation.last_message_sender === 'user';
+
+const lastActivity = (consultation: Consultation) =>
+  consultation.last_message_at || consultation.created_at;
+
+const previewOf = (consultation: Consultation) => {
+  const preview = (consultation.last_message_preview ?? '').trim();
+  if (preview) return preview;
+  if ((consultation.notes ?? '').trim()) return consultation.notes;
+  if ((consultation.topic ?? '').trim()) return consultation.topic;
+  return 'ابدأ المحادثة مع المريض';
+};
 
 function ConsultationsSkeleton() {
   return (
@@ -57,39 +77,122 @@ function ConsultationsSkeleton() {
 }
 
 export function ConsultationsPage() {
+  const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<StatusFilter>('all');
+  const [filter, setFilter] = useState<InboxFilter>('all');
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const consultationsQuery = useQuery({
     queryKey: ['consultations'],
     queryFn: fetchConsultations,
-    refetchInterval: 30_000,
+    refetchInterval: 60_000,
   });
 
   const consultations = consultationsQuery.data ?? [];
 
   useEffect(() => {
+    const channel = supabase
+      .channel('admin-consultations-inbox')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'consultations' },
+        () => {
+          void queryClient.invalidateQueries({ queryKey: ['consultations'] });
+          void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+        },
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'consultation_messages' },
+        () => {
+          void queryClient.invalidateQueries({ queryKey: ['consultations'] });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
+
+  // ظهور "الصيدلاني متصل الآن" في تطبيق المرضى أثناء فتح لوحة المحادثات.
+  useEffect(() => {
+    const presence = supabase.channel('pharmacy-presence', {
+      config: {
+        presence: {
+          key: `admin-web-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        },
+      },
+    });
+    presence.subscribe((status) => {
+      if (status === 'SUBSCRIBED') {
+        void presence.track({
+          role: 'pharmacist',
+          source: 'admin-web',
+          at: new Date().toISOString(),
+        });
+      }
+    });
+    return () => {
+      void supabase.removeChannel(presence);
+    };
+  }, []);
+
+  useEffect(() => {
     setPage(1);
-  }, [search, status]);
+  }, [search, filter]);
+
+  const sorted = useMemo(
+    () =>
+      [...consultations].sort(
+        (a, b) =>
+          new Date(lastActivity(b)).getTime() -
+          new Date(lastActivity(a)).getTime(),
+      ),
+    [consultations],
+  );
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
-    return consultations.filter((consultation) => {
-      const matchesStatus =
-        status === 'all' || consultation.status === status;
-      const matchesSearch =
-        !query ||
+    return sorted.filter((consultation) => {
+      const matchesFilter = (() => {
+        if (filter === 'all') return true;
+        if (filter === 'unread') return unreadCount(consultation) > 0;
+        if (filter === 'waiting') return isWaiting(consultation);
+        return consultation.status === filter;
+      })();
+      if (!matchesFilter) return false;
+      if (!query) return true;
+      return (
         String(consultation.id) === query ||
         consultation.topic.toLowerCase().includes(query) ||
         consultation.notes.toLowerCase().includes(query) ||
+        previewOf(consultation).toLowerCase().includes(query) ||
         consultation.customer?.name.toLowerCase().includes(query) ||
         consultation.customer?.email.toLowerCase().includes(query) ||
-        consultation.customer?.phone.toLowerCase().includes(query);
-      return matchesStatus && matchesSearch;
+        consultation.customer?.phone.toLowerCase().includes(query)
+      );
     });
-  }, [consultations, search, status]);
+  }, [sorted, search, filter]);
+
+  const counts = useMemo(() => {
+    const result: Record<InboxFilter, number> = {
+      all: consultations.length,
+      unread: 0,
+      waiting: 0,
+      pending: 0,
+      accepted: 0,
+      completed: 0,
+      cancelled: 0,
+    };
+    for (const consultation of consultations) {
+      result[consultation.status] += 1;
+      if (unreadCount(consultation) > 0) result.unread += 1;
+      if (isWaiting(consultation)) result.waiting += 1;
+    }
+    return result;
+  }, [consultations]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
@@ -98,27 +201,13 @@ export function ConsultationsPage() {
     safePage * PAGE_SIZE,
   );
 
-  const counts = useMemo(() => {
-    const result: Record<StatusFilter, number> = {
-      all: consultations.length,
-      pending: 0,
-      accepted: 0,
-      completed: 0,
-      cancelled: 0,
-    };
-    for (const consultation of consultations) {
-      result[consultation.status] += 1;
-    }
-    return result;
-  }, [consultations]);
-
   const selected =
     consultations.find((consultation) => consultation.id === selectedId) ??
     null;
 
   const resetFilters = () => {
     setSearch('');
-    setStatus('all');
+    setFilter('all');
   };
 
   if (consultationsQuery.isLoading) return <ConsultationsSkeleton />;
@@ -129,7 +218,7 @@ export function ConsultationsPage() {
         <span className="error-card-icon">
           <AlertTriangle size={26} />
         </span>
-        <h2>تعذّر تحميل الاستشارات</h2>
+        <h2>تعذّر تحميل المحادثات</h2>
         <p>
           {consultationsQuery.error instanceof Error
             ? consultationsQuery.error.message
@@ -147,73 +236,76 @@ export function ConsultationsPage() {
     );
   }
 
-  const hasFilters = search.trim() !== '' || status !== 'all';
+  const hasFilters = search.trim() !== '' || filter !== 'all';
 
   return (
     <div className="phase-page">
-      <section className="summary-grid" aria-label="ملخص الاستشارات">
+      <section className="summary-grid" aria-label="ملخص المحادثات">
         <button
           type="button"
           className={`summary-tile tone-primary as-button${
-            status === 'all' ? ' selected' : ''
+            filter === 'all' ? ' selected' : ''
           }`}
-          onClick={() => setStatus('all')}
+          onClick={() => setFilter('all')}
         >
           <span className="summary-icon">
             <MessageSquare size={20} />
           </span>
           <span>
             <strong>{formatNumber(counts.all)}</strong>
-            <small>إجمالي الاستشارات</small>
+            <small>إجمالي المحادثات</small>
             <em className="summary-extra">{counts.cancelled} ملغاة</em>
           </span>
         </button>
 
         <button
           type="button"
-          className={`summary-tile tone-warning as-button${
-            status === 'pending' ? ' selected' : ''
+          className={`summary-tile tone-coral as-button${
+            filter === 'unread' ? ' selected' : ''
           }`}
-          onClick={() => setStatus('pending')}
+          onClick={() => setFilter('unread')}
+        >
+          <span className="summary-icon">
+            <Bell size={20} />
+          </span>
+          <span>
+            <strong>{formatNumber(counts.unread)}</strong>
+            <small>محادثات غير مقروءة</small>
+            <em className="summary-extra">رسائل جديدة من المرضى</em>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={`summary-tile tone-warning as-button${
+            filter === 'waiting' ? ' selected' : ''
+          }`}
+          onClick={() => setFilter('waiting')}
         >
           <span className="summary-icon">
             <Clock3 size={20} />
           </span>
           <span>
-            <strong>{formatNumber(counts.pending)}</strong>
-            <small>بانتظار القبول</small>
+            <strong>{formatNumber(counts.waiting)}</strong>
+            <small>بانتظار الرد</small>
+            <em className="summary-extra">آخر رسالة من المريض</em>
           </span>
         </button>
 
         <button
           type="button"
           className={`summary-tile tone-success as-button${
-            status === 'accepted' ? ' selected' : ''
+            filter === 'accepted' ? ' selected' : ''
           }`}
-          onClick={() => setStatus('accepted')}
+          onClick={() => setFilter('accepted')}
         >
           <span className="summary-icon">
-            <CheckCircle2 size={20} />
+            <MessageSquare size={20} />
           </span>
           <span>
             <strong>{formatNumber(counts.accepted)}</strong>
-            <small>مقبولة وجارية</small>
-          </span>
-        </button>
-
-        <button
-          type="button"
-          className={`summary-tile tone-coral as-button${
-            status === 'completed' ? ' selected' : ''
-          }`}
-          onClick={() => setStatus('completed')}
-        >
-          <span className="summary-icon">
-            <XCircle size={20} />
-          </span>
-          <span>
-            <strong>{formatNumber(counts.completed)}</strong>
-            <small>مكتملة</small>
+            <small>قيد المتابعة</small>
+            <em className="summary-extra">محادثات جارية</em>
           </span>
         </button>
       </section>
@@ -226,8 +318,8 @@ export function ConsultationsPage() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="ابحث باسم العميل أو الموضوع أو رقم الاستشارة…"
-              aria-label="بحث في الاستشارات"
+              placeholder="ابحث باسم المريض أو آخر رسالة أو رقم المحادثة…"
+              aria-label="بحث في المحادثات"
             />
             {search ? (
               <button
@@ -256,21 +348,27 @@ export function ConsultationsPage() {
           </button>
 
           <span className="toolbar-result">
-            {formatNumber(filtered.length)} نتيجة
+            {formatNumber(filtered.length)} محادثة
           </span>
         </div>
 
         <div className="toolbar-bottom">
           <div className="filter-group">
-            <span className="filter-label">الحالة</span>
-            {STATUS_FILTERS.map(([value, label]) => (
+            <span className="filter-label">تصفية</span>
+            {FILTERS.map(([value, label]) => (
               <button
                 key={value}
                 type="button"
-                className={`chip${status === value ? ' active' : ''}`}
-                onClick={() => setStatus(value)}
+                className={`chip${filter === value ? ' active' : ''}`}
+                onClick={() => setFilter(value)}
               >
                 {label}
+                {value === 'unread' && counts.unread > 0
+                  ? ` (${counts.unread})`
+                  : ''}
+                {value === 'waiting' && counts.waiting > 0
+                  ? ` (${counts.waiting})`
+                  : ''}
               </button>
             ))}
           </div>
@@ -294,13 +392,13 @@ export function ConsultationsPage() {
             icon={hasFilters ? FilterX : MessageSquare}
             title={
               hasFilters
-                ? 'لا توجد استشارات مطابقة'
-                : 'لا توجد استشارات بعد'
+                ? 'لا توجد محادثات مطابقة'
+                : 'لا توجد محادثات بعد'
             }
             text={
               hasFilters
-                ? 'جرّب تغيير البحث أو الحالة للعثور على الاستشارة.'
-                : 'ستظهر هنا طلبات الاستشارة القادمة من تطبيق العملاء.'
+                ? 'جرّب تغيير البحث أو التصفية للعثور على المحادثة.'
+                : 'ستظهر هنا محادثات المرضى القادمة من تطبيق العملاء.'
             }
             action={
               hasFilters ? (
@@ -320,12 +418,11 @@ export function ConsultationsPage() {
               <table className="data-table phase-table consultations-table">
                 <thead>
                   <tr>
-                    <th>العميل</th>
-                    <th>الموضوع</th>
-                    <th>وصف الحالة</th>
-                    <th>الموعد</th>
+                    <th>المريض</th>
+                    <th>آخر رسالة</th>
+                    <th>النشاط</th>
                     <th>الحالة</th>
-                    <th>تاريخ الطلب</th>
+                    <th>تاريخ البدء</th>
                     <th aria-label="إجراءات" />
                   </tr>
                 </thead>
@@ -378,33 +475,43 @@ function ConsultationRow({
   onOpen: () => void;
 }) {
   const meta = CONSULTATION_STATUS_META[consultation.status];
+  const unread = unreadCount(consultation);
   return (
-    <tr className="clickable-row" onClick={onOpen}>
+    <tr className={`clickable-row${unread > 0 ? ' unread-row' : ''}`} onClick={onOpen}>
       <td>
         <div className="person-cell">
           <span className="avatar small">
-            {initials(consultation.customer?.name || 'عميل')}
+            {initials(consultation.customer?.name || 'مريض')}
           </span>
           <div className="person-info">
-            <strong>{consultation.customer?.name || 'عميل'}</strong>
+            <strong>
+              {consultation.customer?.name || 'مريض'}
+              {unread > 0 ? (
+                <span className="unread-badge">{unread > 99 ? '99+' : unread}</span>
+              ) : null}
+            </strong>
             <small>{consultation.customer?.email || '—'}</small>
           </div>
         </div>
       </td>
       <td>
-        <div className="topic-cell">
-          <strong>{consultation.topic || 'استشارة دوائية'}</strong>
-          <small>#{consultation.id}</small>
+        <div className="inbox-preview">
+          <strong>{truncate(previewOf(consultation), 64)}</strong>
+          <small>{consultation.topic || 'استشارة صيدلانية'}</small>
         </div>
       </td>
-      <td className="muted-cell">{truncate(consultation.notes, 72)}</td>
       <td className="date-cell">
-        {consultation.scheduled_at
-          ? formatDate(consultation.scheduled_at)
-          : 'غير محدد'}
+        <div className="inbox-activity">
+          <strong>{formatRelative(lastActivity(consultation))}</strong>
+          {isWaiting(consultation) ? <small>بانتظار ردك</small> : null}
+        </div>
       </td>
       <td>
-        <StatusPill label={meta.label} tone={meta.tone} />
+        {isWaiting(consultation) ? (
+          <StatusPill label="بانتظار الرد" tone="warning" />
+        ) : (
+          <StatusPill label={meta.label} tone={meta.tone} />
+        )}
       </td>
       <td className="date-cell">{formatRelative(consultation.created_at)}</td>
       <td>
@@ -415,8 +522,8 @@ function ConsultationRow({
             event.stopPropagation();
             onOpen();
           }}
-          aria-label={`فتح الاستشارة ${consultation.id}`}
-          title="فتح الاستشارة"
+          aria-label={`فتح المحادثة ${consultation.id}`}
+          title="فتح المحادثة"
         >
           <MessageSquare size={17} />
         </button>
@@ -433,37 +540,43 @@ function ConsultationMobileCard({
   onOpen: () => void;
 }) {
   const meta = CONSULTATION_STATUS_META[consultation.status];
+  const unread = unreadCount(consultation);
   return (
-    <article className="phase-mobile-card">
+    <article className={`phase-mobile-card${unread > 0 ? ' unread-row' : ''}`}>
       <div className="order-mobile-head">
         <div className="person-cell">
           <span className="avatar small">
-            {initials(consultation.customer?.name || 'عميل')}
+            {initials(consultation.customer?.name || 'مريض')}
           </span>
           <div className="person-info">
-            <strong>{consultation.customer?.name || 'عميل'}</strong>
+            <strong>
+              {consultation.customer?.name || 'مريض'}
+              {unread > 0 ? (
+                <span className="unread-badge">{unread > 99 ? '99+' : unread}</span>
+              ) : null}
+            </strong>
             <small>{consultation.customer?.email || '—'}</small>
           </div>
         </div>
-        <StatusPill label={meta.label} tone={meta.tone} />
+        {isWaiting(consultation) ? (
+          <StatusPill label="بانتظار الرد" tone="warning" />
+        ) : (
+          <StatusPill label={meta.label} tone={meta.tone} />
+        )}
       </div>
 
       <div className="mobile-topic">
-        <strong>{consultation.topic || 'استشارة دوائية'}</strong>
-        <p>{truncate(consultation.notes, 110)}</p>
+        <strong>{truncate(previewOf(consultation), 90)}</strong>
+        <p>{consultation.topic || 'استشارة صيدلانية'}</p>
       </div>
 
       <div className="phase-mobile-meta">
         <div>
-          <span>الموعد</span>
-          <strong>
-            {consultation.scheduled_at
-              ? formatDate(consultation.scheduled_at)
-              : 'غير محدد'}
-          </strong>
+          <span>آخر رسالة</span>
+          <strong>{formatRelative(lastActivity(consultation))}</strong>
         </div>
         <div>
-          <span>تاريخ الطلب</span>
+          <span>تاريخ البدء</span>
           <strong>{formatRelative(consultation.created_at)}</strong>
         </div>
         <div>

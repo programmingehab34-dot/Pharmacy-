@@ -1214,6 +1214,7 @@ class AppState extends ChangeNotifier {
   Future<bool> sendConsultationMessage({
     required int consultationId,
     required String body,
+    bool asPharmacist = false,
   }) async {
     final repo = _repo;
     if (repo == null) return false;
@@ -1221,11 +1222,99 @@ class AppState extends ChangeNotifier {
       await repo.sendConsultationMessage(
         consultationId: consultationId,
         body: body,
-        pharmacist: isAdmin,
+        pharmacist: asPharmacist && isAdmin,
       );
       return true;
     } catch (error) {
       lastError = _friendlyError(error);
+      return false;
+    }
+  }
+
+  // ----------------------------------------------------------- chat
+
+  Future<int?> createChatConversation() {
+    return createConsultation(
+      topic: 'محادثة صيدلانية',
+      notes: '',
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> getChatConversations() =>
+      getConsultations();
+
+  Future<List<Map<String, dynamic>>> getChatMessages(int consultationId) =>
+      getConsultationMessages(consultationId);
+
+  Future<bool> sendChatMessage({
+    required int consultationId,
+    required String body,
+    bool asPharmacist = false,
+  }) {
+    return sendConsultationMessage(
+      consultationId: consultationId,
+      body: body,
+      asPharmacist: asPharmacist,
+    );
+  }
+
+  Future<bool> sendChatMedia({
+    required int consultationId,
+    required Uint8List bytes,
+    required String fileName,
+    required String mimeType,
+    required String kind,
+    bool asPharmacist = false,
+    int? durationMs,
+    int? width,
+    int? height,
+  }) async {
+    final repo = _repo;
+    if (repo == null) return false;
+    try {
+      await repo.sendChatMedia(
+        consultationId: consultationId,
+        bytes: bytes,
+        fileName: fileName,
+        mimeType: mimeType,
+        kind: kind,
+        pharmacist: asPharmacist && isAdmin,
+        durationMs: durationMs,
+        width: width,
+        height: height,
+      );
+      return true;
+    } catch (error) {
+      lastError = _friendlyError(error);
+      return false;
+    }
+  }
+
+  Future<String?> createChatMediaUrl(String path) async {
+    final repo = _repo;
+    if (repo == null) return null;
+    try {
+      return await repo.createChatMediaUrl(path);
+    } catch (error) {
+      debugPrint('AppState chat media URL error: $error');
+      return null;
+    }
+  }
+
+  Future<bool> markChatRead(
+    int consultationId, {
+    required bool asPharmacist,
+  }) async {
+    final repo = _repo;
+    if (repo == null) return false;
+    try {
+      await repo.markConsultationRead(
+        consultationId,
+        asPharmacist: asPharmacist && isAdmin,
+      );
+      return true;
+    } catch (error) {
+      debugPrint('AppState mark chat read error: $error');
       return false;
     }
   }

@@ -64,7 +64,7 @@ class AR01Screen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // Features list
-            _buildFeatureItem(context, Icons.medical_services, 'حجز المواعيد'),
+            _buildFeatureItem(context, Icons.medical_services, 'الاستشارات الدوائية'),
             _buildFeatureItem(context, Icons.local_pharmacy, 'الصيدليات القريبة'),
             _buildFeatureItem(context, Icons.chat, 'التحدث مع صيدلي'),
             _buildFeatureItem(context, Icons.shopping_cart, 'عربة التسوق'),

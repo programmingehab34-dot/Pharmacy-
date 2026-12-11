@@ -119,6 +119,13 @@ export type ConsultationStatus =
   | 'completed'
   | 'cancelled';
 
+export type ConsultationMessageKind =
+  | 'text'
+  | 'image'
+  | 'audio'
+  | 'file'
+  | 'system';
+
 export interface Consultation {
   id: number;
   user_id: number;
@@ -129,6 +136,13 @@ export interface Consultation {
   status: ConsultationStatus;
   created_at: string;
   customer: Customer | null;
+  pharmacist_id?: number | null;
+  last_message_at?: string | null;
+  last_message_preview?: string;
+  last_message_sender?: 'user' | 'pharmacist' | null;
+  user_unread_count?: number;
+  pharmacist_unread_count?: number;
+  updated_at?: string;
 }
 
 export interface ConsultationMessage {
@@ -137,6 +151,17 @@ export interface ConsultationMessage {
   sender: 'user' | 'pharmacist';
   body: string;
   created_at: string;
+  kind?: ConsultationMessageKind;
+  media_path?: string | null;
+  media_mime?: string | null;
+  media_name?: string | null;
+  media_size?: number | null;
+  duration_ms?: number | null;
+  width?: number | null;
+  height?: number | null;
+  read_by_user_at?: string | null;
+  read_by_pharmacist_at?: string | null;
+  client_id?: string | null;
 }
 
 export type PrescriptionStatus =

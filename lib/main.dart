@@ -17,7 +17,7 @@ import 'screens/ar_03_screen.dart';
 import 'screens/cart_screen.dart';
 import 'screens/categories_screen.dart';
 import 'screens/checkout_screen.dart';
-import 'screens/consult_setup_screen.dart';
+import 'screens/chat_inbox_screen.dart';
 import 'screens/design_system_screen.dart';
 import 'screens/edit_profile_screen.dart';
 import 'screens/help_support_screen.dart';
@@ -30,7 +30,6 @@ import 'screens/order_detail_screen.dart';
 import 'screens/order_tracking_screen.dart';
 import 'screens/out_of_stock_screen.dart';
 import 'screens/payment_failed_screen.dart';
-import 'screens/pharmacist_chat_screen.dart';
 import 'screens/prescription_review_screen.dart';
 import 'screens/product_detail_screen.dart';
 import 'screens/product_showcase_screen.dart';
@@ -102,7 +101,8 @@ class AlOlaPharmacyApp extends StatelessWidget {
         '/ar/3': (context) => const AR03Screen(),
         '/categories': (context) => const CategoriesScreen(),
         '/checkout': (context) => const CheckoutScreen(),
-        '/consult-setup': (context) => const ConsultSetupScreen(),
+        '/consult-setup': (context) =>
+            const ChatInboxScreen(asPharmacist: false),
         '/edit-profile': (context) => const EditProfileScreen(),
         '/help': (context) => const HelpSupportScreen(),
         '/orders': (context) => const MyOrdersScreen(),
@@ -112,7 +112,7 @@ class AlOlaPharmacyApp extends StatelessWidget {
         '/order-tracking': (context) => const OrderTrackingScreen(),
         '/out-of-stock': (context) => const OutOfStockScreen(),
         '/payment-failed': (context) => const PaymentFailedScreen(),
-        '/chat': (context) => const PharmacistChatScreen(),
+        '/chat': (context) => const ChatInboxScreen(asPharmacist: false),
         '/prescription-review': (context) => const PrescriptionReviewScreen(),
         '/product': (context) => const ProductDetailScreen(),
         '/products': (context) => const ProductShowcaseScreen(),

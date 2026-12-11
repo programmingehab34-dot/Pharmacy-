@@ -21,7 +21,6 @@ import 'offline_screen.dart';
 import 'order_detail_screen.dart';
 import 'order_tracking_screen.dart';
 import 'payment_failed_screen.dart';
-import 'pharmacist_call_screen.dart';
 import 'prescription_review_screen.dart';
 import 'register_screen.dart';
 import 'product_showcase_screen.dart';
@@ -60,8 +59,7 @@ class MenuScreen extends StatelessWidget {
             _item(context, 'مراجعة الوصفة', Icons.fact_check, () => const PrescriptionReviewScreen()),
           ]),
           _section(context, 'الخدمات الطبية', [
-            _item(context, 'الأطباء والتخصصات', Icons.medical_information, () => const SpecialistsScreen()),
-            _item(context, 'اتصال بالصيدلي', Icons.call, () => const PharmacistCallScreen()),
+            _item(context, 'محادثات الصيدلاني', Icons.forum_rounded, () => const SpecialistsScreen()),
             _item(context, 'تذكير الأدوية', Icons.alarm, () => const MedRemindersScreen()),
             _item(context, 'الإشعارات', Icons.notifications, () => const NotificationsScreen()),
             _item(context, 'المساعدة والدعم', Icons.help_outline, () => const HelpSupportScreen()),
@@ -76,7 +74,7 @@ class MenuScreen extends StatelessWidget {
             _item(context, 'إدارة الطلبات', Icons.list_alt, () => const AdminOrdersScreen()),
             _item(context, 'إدارة المخزون', Icons.inventory_2, () => const AdminInventoryScreen()),
             _item(context, 'التقارير', Icons.bar_chart, () => const AdminReportsScreen()),
-            _item(context, 'الاستشارات', Icons.forum, () => const AdminConsultsScreen()),
+            _item(context, 'محادثات المرضى', Icons.forum, () => const AdminConsultsScreen()),
             _item(context, 'جداول العمل', Icons.calendar_month, () => const AdminShiftsScreen()),
           ]),
           _section(context, 'واجهات أخرى', [

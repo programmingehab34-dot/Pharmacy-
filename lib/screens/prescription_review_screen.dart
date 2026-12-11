@@ -7,7 +7,7 @@ import '../state/app_state.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import 'cart_screen.dart';
-import 'pharmacist_chat_screen.dart';
+import 'chat_inbox_screen.dart';
 
 class PrescriptionReviewScreen extends StatefulWidget {
   const PrescriptionReviewScreen({super.key});
@@ -243,7 +243,8 @@ class _PrescriptionReviewScreenState
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                  builder: (_) => const PharmacistChatScreen()),
+                builder: (_) => const ChatInboxScreen(asPharmacist: false),
+              ),
             ),
             icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
             label: const Text('استفسر من الصيدلاني'),

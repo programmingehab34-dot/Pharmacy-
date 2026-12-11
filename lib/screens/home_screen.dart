@@ -7,7 +7,7 @@ import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 import 'cart_screen.dart';
 import 'categories_screen.dart';
-import 'consult_setup_screen.dart';
+import 'chat_inbox_screen.dart';
 import 'med_reminders_screen.dart';
 import 'notifications_screen.dart';
 import 'product_detail_screen.dart';
@@ -78,7 +78,10 @@ class HomeScreen extends StatelessWidget {
                       label: 'استشر الصيدلاني',
                       color: AppColors.primary,
                       background: AppColors.ice,
-                      onTap: () => _push(context, const ConsultSetupScreen()),
+                      onTap: () => _push(
+                        context,
+                        const ChatInboxScreen(asPharmacist: false),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -184,8 +187,10 @@ class HomeScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     FilledButton(
-                      onPressed: () =>
-                          _push(context, const ConsultSetupScreen()),
+                      onPressed: () => _push(
+                        context,
+                        const ChatInboxScreen(asPharmacist: false),
+                      ),
                       style: FilledButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: AppColors.primaryDark,

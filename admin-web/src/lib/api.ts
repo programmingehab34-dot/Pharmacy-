@@ -4,6 +4,7 @@ import { LOW_STOCK_THRESHOLD, PRESCRIPTION_NOTIFICATIONS } from './constants';
 import type {
   Consultation,
   ConsultationMessage,
+  ConsultationMessageKind,
   ConsultationStatus,
   CustomerAddress,
   CustomerDetails,
@@ -355,15 +356,24 @@ export async function deleteOrder(id: number): Promise<void> {
    ============================================================ */
 
 export async function fetchConsultations(): Promise<Consultation[]> {
+  const select =
+    '*,customer:profiles!consultations_user_id_fkey(name,email,phone)';
   const { data, error } = await supabase
     .from('consultations')
-    .select(
-      '*,customer:profiles!consultations_user_id_fkey(name,email,phone)',
-    )
+    .select(select)
+    .order('last_message_at', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false });
 
-  if (error) fail(error, 'تعذّر تحميل الاستشارات.');
-  return (data ?? []) as unknown as Consultation[];
+  if (!error) return (data ?? []) as unknown as Consultation[];
+
+  // توافق مع قاعدة بيانات لم يُشغّل عليها ملف phase5_chat.sql بعد.
+  const fallback = await supabase
+    .from('consultations')
+    .select(select)
+    .order('created_at', { ascending: false });
+
+  if (fallback.error) fail(fallback.error, 'تعذّر تحميل الاستشارات.');
+  return (fallback.data ?? []) as unknown as Consultation[];
 }
 
 export async function fetchConsultationMessages(
@@ -382,14 +392,117 @@ export async function fetchConsultationMessages(
 export async function sendConsultationMessage(
   consultationId: number,
   body: string,
+  options: {
+    kind?: ConsultationMessageKind;
+    mediaPath?: string | null;
+    mediaMime?: string | null;
+    mediaName?: string | null;
+    mediaSize?: number | null;
+    durationMs?: number | null;
+    width?: number | null;
+    height?: number | null;
+  } = {},
 ): Promise<void> {
-  const { error } = await supabase.from('consultation_messages').insert({
+  const payload = {
     consultation_id: consultationId,
-    sender: 'pharmacist',
+    sender: 'pharmacist' as const,
     body: body.trim(),
-  });
+    kind: options.kind ?? 'text',
+    media_path: options.mediaPath ?? null,
+    media_mime: options.mediaMime ?? null,
+    media_name: options.mediaName ?? null,
+    media_size: options.mediaSize ?? null,
+    duration_ms: options.durationMs ?? null,
+    width: options.width ?? null,
+    height: options.height ?? null,
+    client_id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  };
 
-  if (error) fail(error, 'تعذّر إرسال الرد.');
+  const { error } = await supabase
+    .from('consultation_messages')
+    .insert(payload);
+
+  if (!error) return;
+
+  if ((options.kind ?? 'text') === 'text' && !options.mediaPath) {
+    const fallback = await supabase.from('consultation_messages').insert({
+      consultation_id: consultationId,
+      sender: 'pharmacist',
+      body: body.trim(),
+    });
+    if (!fallback.error) return;
+  }
+
+  fail(error, 'تعذّر إرسال الرد.');
+}
+
+export async function sendConsultationMedia(
+  consultationId: number,
+  file: File,
+  kind: 'image' | 'audio',
+  durationMs?: number,
+): Promise<void> {
+  const { data: conversation, error: conversationError } = await supabase
+    .from('consultations')
+    .select('user_id')
+    .eq('id', consultationId)
+    .single();
+
+  if (conversationError) {
+    fail(conversationError, 'تعذّر تحديد المحادثة.');
+  }
+
+  const ownerId = String(conversation?.user_id ?? 'unknown');
+  const safeName =
+    file.name.replace(/[^A-Za-z0-9._-]/g, '_').trim() || 'attachment';
+  const path = `${ownerId}/${consultationId}/${Date.now()}_${safeName}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from('chat-media')
+    .upload(path, file, {
+      contentType: file.type || undefined,
+      upsert: false,
+    });
+
+  if (uploadError) {
+    fail(uploadError, 'تعذّر رفع المرفق إلى المحادثة.');
+  }
+
+  await sendConsultationMessage(
+    consultationId,
+    kind === 'image' ? 'صورة' : 'رسالة صوتية',
+    {
+      kind,
+      mediaPath: path,
+      mediaMime: file.type || (kind === 'image' ? 'image/jpeg' : 'audio/webm'),
+      mediaName: file.name,
+      mediaSize: file.size,
+      durationMs: durationMs ?? null,
+    },
+  );
+}
+
+export async function getChatMediaUrl(path: string): Promise<string> {
+  if (!path.trim()) throw new Error('مسار المرفق غير صالح.');
+  const { data, error } = await supabase.storage
+    .from('chat-media')
+    .createSignedUrl(path, 3600);
+
+  if (error || !data?.signedUrl) {
+    fail(error, 'تعذّر فتح المرفق.');
+  }
+  return data.signedUrl;
+}
+
+export async function markConsultationRead(
+  consultationId: number,
+): Promise<void> {
+  const { error } = await supabase.rpc('mark_consultation_read', {
+    p_consultation_id: consultationId,
+    p_as_pharmacist: true,
+  });
+  // القراءة لا يجب أن تمنع المحادثة قبل تطبيق ترحيل SQL.
+  if (error) return;
 }
 
 export async function updateConsultationStatus(
