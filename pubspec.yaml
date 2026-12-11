@@ -28,6 +28,8 @@ dependencies:
 dependency_overrides:
   geolocator_android: 4.4.1
   geocoding_android: 3.0.0
+  # إصدار متوافق مع compileSdk 34 الموجود في Flutter 3.19 (5.1+ يطلب compileSdk 35).
+  audioplayers_android: 5.0.2
 
 dev_dependencies:
   flutter_test:
