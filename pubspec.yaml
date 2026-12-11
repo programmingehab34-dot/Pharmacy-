@@ -30,6 +30,9 @@ dependency_overrides:
   geocoding_android: 3.0.0
   # إصدار متوافق مع compileSdk 34 الموجود في Flutter 3.19 (5.1+ يطلب compileSdk 35).
   audioplayers_android: 5.0.2
+  # إصدار 1.3 يترجم بـ JVM 17 فينتج sealed attribute يرفضه D8/R8 من AGP 7.3 في Flutter 3.19،
+  # بينما 1.2.6 يترجم بـ JVM 1.8 وهو الإصدار المقترن أصلاً بـ record 5.1.2.
+  record_android: 1.2.6
 
 dev_dependencies:
   flutter_test:
