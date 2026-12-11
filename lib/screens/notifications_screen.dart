@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 
@@ -88,7 +89,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         actions: [
           if (state.unreadNotifications > 0)
             TextButton.icon(
-              onPressed: () => state.markAllNotificationsRead(),
+              onPressed: () async {
+                await state.markAllNotificationsRead();
+                if (!context.mounted) return;
+                AppFeedback.info(
+                  context,
+                  'تم تمييز كل الإشعارات كمقروءة',
+                );
+              },
               icon: const Icon(Icons.done_all_rounded, size: 17),
               label: const Text('تمييز الكل',
                   style: TextStyle(fontSize: 11.5)),
