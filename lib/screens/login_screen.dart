@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import 'register_screen.dart';
 
@@ -95,8 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: Colors.white.withOpacity(0.10),
                                   borderRadius: BorderRadius.circular(18),
                                 ),
-                                child: const AppLogo(
-                                    size: 52, showText: false),
+                                child: const AppLogo(size: 52, showText: false),
                               ),
                               const SizedBox(width: 12),
                               const Column(
@@ -154,110 +154,109 @@ class _LoginScreenState extends State<LoginScreen> {
                         fontWeight: FontWeight.w700,
                         color: AppColors.ink)),
                 const SizedBox(height: 4),
-                const Text('أهلاً بعودتك، سجّل الدخول لمتابعة طلباتك واستشاراتك',
+                const Text(
+                    'أهلاً بعودتك، سجّل الدخول لمتابعة طلباتك واستشاراتك',
                     textAlign: TextAlign.center,
-                    style:
-                        TextStyle(fontSize: 12, color: AppColors.gray)),
+                    style: TextStyle(fontSize: 12, color: AppColors.gray)),
                 const SizedBox(height: 24),
-              const Text('البريد الإلكتروني',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink)),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                decoration: const InputDecoration(
-                  hintText: 'name@example.com',
-                  prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
-                ),
-              ),
-              const SizedBox(height: 14),
-              const Text('كلمة المرور',
-                  style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink)),
-              const SizedBox(height: 6),
-              TextField(
-                controller: _password,
-                obscureText: _obscure,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.password],
-                onSubmitted: (_) => _login(),
-                decoration: InputDecoration(
-                  hintText: '••••••',
-                  prefixIcon:
-                      const Icon(Icons.lock_outline_rounded, size: 20),
-                  suffixIcon: IconButton(
-                    onPressed: () => setState(() => _obscure = !_obscure),
-                    icon: Icon(
-                      _obscure
-                          ? Icons.visibility_outlined
-                          : Icons.visibility_off_outlined,
-                      size: 19,
-                    ),
+                const Text('البريد الإلكتروني',
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink)),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: const InputDecoration(
+                    hintText: 'name@example.com',
+                    prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
                   ),
                 ),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: _showResetHelp,
-                  child: const Text('نسيت كلمة المرور؟',
-                      style: TextStyle(fontSize: 11.5)),
-                ),
-              ),
-              if (_error != null)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.dangerSoft,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.error_outline_rounded,
-                          size: 17, color: AppColors.danger),
-                      const SizedBox(width: 7),
-                      Expanded(
-                        child: Text(_error!,
-                            style: const TextStyle(
-                                fontSize: 11.5, color: AppColors.danger)),
+                const SizedBox(height: 14),
+                const Text('كلمة المرور',
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink)),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _password,
+                  obscureText: _obscure,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
+                  onSubmitted: (_) => _login(),
+                  decoration: InputDecoration(
+                    hintText: '••••••',
+                    prefixIcon:
+                        const Icon(Icons.lock_outline_rounded, size: 20),
+                    suffixIcon: IconButton(
+                      onPressed: () => setState(() => _obscure = !_obscure),
+                      icon: Icon(
+                        _obscure
+                            ? Icons.visibility_outlined
+                            : Icons.visibility_off_outlined,
+                        size: 19,
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              PrimaryButton(
-                label: 'تسجيل الدخول',
-                icon: Icons.login_rounded,
-                loading: _loading,
-                onPressed: _login,
-              ),
-              const SizedBox(height: 22),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('ليس لديك حساب؟',
-                      style:
-                          TextStyle(fontSize: 12, color: AppColors.gray)),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                          builder: (_) => const RegisterScreen()),
-                    ),
-                    child: const Text('إنشاء حساب جديد',
-                        style: TextStyle(fontSize: 12)),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: _showResetHelp,
+                    child: const Text('نسيت كلمة المرور؟',
+                        style: TextStyle(fontSize: 11.5)),
                   ),
-                ],
-              ),
-            ],
+                ),
+                if (_error != null)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerSoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.error_outline_rounded,
+                            size: 17, color: AppColors.danger),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(_error!,
+                              style: const TextStyle(
+                                  fontSize: 11.5, color: AppColors.danger)),
+                        ),
+                      ],
+                    ),
+                  ),
+                PrimaryButton(
+                  label: 'تسجيل الدخول',
+                  icon: Icons.login_rounded,
+                  loading: _loading,
+                  onPressed: _login,
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('ليس لديك حساب؟',
+                        style: TextStyle(fontSize: 12, color: AppColors.gray)),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                            builder: (_) => const RegisterScreen()),
+                      ),
+                      child: const Text('إنشاء حساب جديد',
+                          style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
         ),
       ),
     );
@@ -299,6 +298,7 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() => _error = error);
       return;
     }
+    AppFeedback.success(context, 'تم تسجيل الدخول بنجاح، أهلاً بعودتك 👋');
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import 'login_screen.dart';
 
@@ -94,8 +95,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 obscureText: _obscure,
                 decoration: InputDecoration(
                   hintText: '6 أحرف على الأقل',
-                  prefixIcon:
-                      const Icon(Icons.lock_outline_rounded, size: 20),
+                  prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
                   suffixIcon: IconButton(
                     onPressed: () => setState(() => _obscure = !_obscure),
                     icon: Icon(
@@ -114,8 +114,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 obscureText: _obscureConfirm,
                 decoration: InputDecoration(
                   hintText: 'أعد كتابة كلمة المرور',
-                  prefixIcon:
-                      const Icon(Icons.lock_outline_rounded, size: 20),
+                  prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
                   suffixIcon: IconButton(
                     onPressed: () =>
                         setState(() => _obscureConfirm = !_obscureConfirm),
@@ -132,8 +131,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: _agreed,
-                onChanged: (value) =>
-                    setState(() => _agreed = value ?? false),
+                onChanged: (value) => setState(() => _agreed = value ?? false),
                 title: const Text(
                   'أوافق على الشروط وسياسة الخصوصية',
                   style: TextStyle(fontSize: 11.5, color: AppColors.gray),
@@ -163,12 +161,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Text('لديك حساب بالفعل؟',
-                      style:
-                          TextStyle(fontSize: 12, color: AppColors.gray)),
+                      style: TextStyle(fontSize: 12, color: AppColors.gray)),
                   TextButton(
                     onPressed: () => Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                          builder: (_) => const LoginScreen()),
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
                     ),
                     child: const Text('تسجيل الدخول',
                         style: TextStyle(fontSize: 12)),
@@ -187,9 +183,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       padding: const EdgeInsets.only(bottom: 6),
       child: Text(text,
           style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: AppColors.ink)),
+              fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.ink)),
     );
   }
 
@@ -241,6 +235,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       setState(() => _error = error);
       return;
     }
+    AppFeedback.success(
+        context, 'تم إنشاء حسابك بنجاح، أهلاً بك في العلا فارما 🌿');
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 }

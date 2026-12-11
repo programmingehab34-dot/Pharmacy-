@@ -147,7 +147,7 @@ class _EmbeddedCartHeader extends StatelessWidget {
             color: AppColors.ice,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: const Icon(Icons.shopping_bag_rounded,
+          child: const Icon(Icons.shopping_cart_rounded,
               size: 20, color: AppColors.primary),
         ),
         const SizedBox(width: 9),
@@ -257,9 +257,8 @@ class _CartSummary extends StatelessWidget {
                     state.deliveryFee == 0
                         ? 'مجاني'
                         : formatMoney(state.deliveryFee),
-                    valueColor: state.deliveryFee == 0
-                        ? AppColors.successText
-                        : null,
+                    valueColor:
+                        state.deliveryFee == 0 ? AppColors.successText : null,
                   ),
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 6),
@@ -342,7 +341,8 @@ Future<void> _confirmClearCart(BuildContext context, AppState state) async {
   final confirmed = await AppDialogs.confirm(
     context,
     title: 'تفريغ السلة',
-    message: 'هل تريد إزالة كل المنتجات من السلة؟ لا يمكن التراجع عن هذه الخطوة.',
+    message:
+        'هل تريد إزالة كل المنتجات من السلة؟ لا يمكن التراجع عن هذه الخطوة.',
     icon: Icons.remove_shopping_cart_rounded,
     confirmLabel: 'تفريغ السلة',
   );
@@ -413,10 +413,9 @@ class _CartHero extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.12),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                          color: Colors.white.withOpacity(0.16)),
+                      border: Border.all(color: Colors.white.withOpacity(0.16)),
                     ),
-                    child: const Icon(Icons.shopping_bag_rounded,
+                    child: const Icon(Icons.shopping_cart_rounded,
                         color: Colors.white, size: 23),
                   ),
                   const SizedBox(width: 11),
@@ -444,13 +443,12 @@ class _CartHero extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 9, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.11),
                       borderRadius: BorderRadius.circular(99),
-                      border: Border.all(
-                          color: Colors.white.withOpacity(0.14)),
+                      border: Border.all(color: Colors.white.withOpacity(0.14)),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -495,9 +493,7 @@ class _CartHero extends StatelessWidget {
                     Text(
                       free ? '🎉' : 'باقي ${formatMoney(remaining)}',
                       style: TextStyle(
-                        color: free
-                            ? AppColors.success
-                            : AppColors.goldLight,
+                        color: free ? AppColors.success : AppColors.goldLight,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -612,8 +608,7 @@ class _CartTile extends StatelessWidget {
                     Tooltip(
                       message: 'إزالة من السلة',
                       child: InkWell(
-                        onTap: () =>
-                            _removeCartItem(hostContext, state, item),
+                        onTap: () => _removeCartItem(hostContext, state, item),
                         borderRadius: BorderRadius.circular(8),
                         child: const Padding(
                           padding: EdgeInsets.all(3),

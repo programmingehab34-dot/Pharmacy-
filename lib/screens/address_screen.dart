@@ -177,8 +177,7 @@ class _AddressHero extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.12),
                       borderRadius: BorderRadius.circular(13),
-                      border: Border.all(
-                          color: Colors.white.withOpacity(0.16)),
+                      border: Border.all(color: Colors.white.withOpacity(0.16)),
                     ),
                     child: const Icon(Icons.location_on_rounded,
                         color: Colors.white, size: 22),
@@ -210,13 +209,12 @@ class _AddressHero extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 9, vertical: 5),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
                     decoration: BoxDecoration(
                       color: Colors.white.withOpacity(0.11),
                       borderRadius: BorderRadius.circular(99),
-                      border: Border.all(
-                          color: Colors.white.withOpacity(0.14)),
+                      border: Border.all(color: Colors.white.withOpacity(0.14)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -246,8 +244,7 @@ class _AddressHero extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white.withOpacity(0.09),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                        color: Colors.white.withOpacity(0.12)),
+                    border: Border.all(color: Colors.white.withOpacity(0.12)),
                   ),
                   child: Row(
                     children: [
@@ -276,8 +273,7 @@ class _AddressHero extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white.withOpacity(0.09),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(
-                        color: Colors.white.withOpacity(0.12)),
+                    border: Border.all(color: Colors.white.withOpacity(0.12)),
                   ),
                   child: Row(
                     children: [
@@ -513,8 +509,8 @@ class _AddressCard extends StatelessWidget {
               if (!isDefault)
                 TextButton.icon(
                   onPressed: onSetDefault,
-                  icon: const Icon(Icons.check_circle_outline_rounded,
-                      size: 16),
+                  icon:
+                      const Icon(Icons.check_circle_outline_rounded, size: 16),
                   label: const Text('تعيين كافتراضي',
                       style: TextStyle(fontSize: 11)),
                   style: TextButton.styleFrom(
@@ -673,10 +669,17 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
 
       setState(() => _locationStatus = 'جارٍ تحديد موقعك الحالي...');
 
-      final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.high,
-        timeLimit: const Duration(seconds: 15),
-      );
+      Position position;
+      try {
+        position = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+          timeLimit: const Duration(seconds: 15),
+        );
+      } catch (_) {
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        if (lastKnown == null) rethrow;
+        position = lastKnown;
+      }
 
       String? city;
       String? district;
@@ -687,6 +690,7 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
         final placemarks = await placemarkFromCoordinates(
           position.latitude,
           position.longitude,
+          localeIdentifier: 'ar',
         );
         if (placemarks.isNotEmpty) {
           final place = placemarks.first;
@@ -705,7 +709,8 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
           if (building != null && street != null && building == street) {
             building = _pickFirst([place.subThoroughfare]);
           }
-          geocoded = [city, district, street, building].any((v) => v != null && v.isNotEmpty);
+          geocoded = [city, district, street, building]
+              .any((v) => v != null && v.isNotEmpty);
         }
       } catch (_) {
         // الإحداثيات وصلت؛ نسمح بإكمال العنوان يدوياً إذا فشل تحويلها لنص.
@@ -716,7 +721,9 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
         if (city != null && city.isNotEmpty) _city.text = city;
         if (district != null && district.isNotEmpty) _district.text = district;
         if (street != null && street.isNotEmpty) _street.text = street;
-        if (building != null && building.isNotEmpty && _building.text.trim().isEmpty) {
+        if (building != null &&
+            building.isNotEmpty &&
+            _building.text.trim().isEmpty) {
           _building.text = building;
         }
         _locating = false;
@@ -853,13 +860,12 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
               children: _quickLabels
                   .map(
                     (label) => ChoiceChip(
-                      label: Text(label,
-                          style: const TextStyle(fontSize: 11)),
+                      label: Text(label, style: const TextStyle(fontSize: 11)),
                       selected: _label.text.trim() == label,
                       onSelected: (_) {
                         _label.text = label;
-                        _label.selection = TextSelection.collapsed(
-                            offset: _label.text.length);
+                        _label.selection =
+                            TextSelection.collapsed(offset: _label.text.length);
                       },
                       visualDensity: VisualDensity.compact,
                     ),
@@ -875,19 +881,16 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
               children: [
                 Expanded(
                     child: _labelField('المدينة', _city,
-                        hint: 'صنعاء',
-                        icon: Icons.location_city_rounded)),
+                        hint: 'صنعاء', icon: Icons.location_city_rounded)),
                 const SizedBox(width: 10),
                 Expanded(
                     child: _labelField('الحي', _district,
-                        hint: 'حي العليا',
-                        icon: Icons.map_outlined)),
+                        hint: 'حي العليا', icon: Icons.map_outlined)),
               ],
             ),
             const SizedBox(height: 12),
             _labelField('اسم الشارع', _street,
-                hint: 'طريق الملك فهد',
-                icon: Icons.signpost_outlined),
+                hint: 'طريق الملك فهد', icon: Icons.signpost_outlined),
             const SizedBox(height: 12),
             _labelField('المبنى / الشقة', _building,
                 hint: 'مبنى 14، شقة 6',
@@ -917,8 +920,8 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                         fontWeight: FontWeight.w600,
                         color: AppColors.ink)),
                 subtitle: const Text('سيتم اختياره تلقائياً عند إتمام الطلب',
-                    style: TextStyle(
-                        fontSize: 10.5, color: AppColors.grayLight)),
+                    style:
+                        TextStyle(fontSize: 10.5, color: AppColors.grayLight)),
               ),
             ),
             if (_error != null) ...[
@@ -1057,7 +1060,9 @@ class _LocationCard extends StatelessWidget {
                         child: CircularProgressIndicator(strokeWidth: 2.2),
                       )
                     : Icon(
-                        resolved ? Icons.my_location_rounded : Icons.gps_fixed_rounded,
+                        resolved
+                            ? Icons.my_location_rounded
+                            : Icons.gps_fixed_rounded,
                         color: color,
                       ),
               ),
@@ -1068,12 +1073,17 @@ class _LocationCard extends StatelessWidget {
                   children: [
                     const Text(
                       'تحديد الموقع تلقائياً',
-                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.ink),
+                      style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      status ?? 'سنستخدم GPS لملء المدينة والحي والشارع تلقائياً، مع طلب صلاحية الموقع منك أولاً.',
-                      style: const TextStyle(fontSize: 10.8, height: 1.55, color: AppColors.gray),
+                      status ??
+                          'سنستخدم GPS لملء المدينة والحي والشارع تلقائياً، مع طلب صلاحية الموقع منك أولاً.',
+                      style: const TextStyle(
+                          fontSize: 10.8, height: 1.55, color: AppColors.gray),
                     ),
                   ],
                 ),
@@ -1085,8 +1095,12 @@ class _LocationCard extends StatelessWidget {
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: locating ? null : onPressed,
-              icon: Icon(resolved ? Icons.refresh_rounded : Icons.my_location_rounded, size: 18),
-              label: Text(locating ? 'جارٍ تحديد الموقع...' : (resolved ? 'تحديث موقعي' : 'استخدم موقعي الحالي')),
+              icon: Icon(
+                  resolved ? Icons.refresh_rounded : Icons.my_location_rounded,
+                  size: 18),
+              label: Text(locating
+                  ? 'جارٍ تحديد الموقع...'
+                  : (resolved ? 'تحديث موقعي' : 'استخدم موقعي الحالي')),
               style: FilledButton.styleFrom(
                 backgroundColor: color,
                 foregroundColor: Colors.white,

@@ -58,9 +58,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               state.isFavorite(product)
                   ? Icons.favorite_rounded
                   : Icons.favorite_border_rounded,
-              color: state.isFavorite(product)
-                  ? AppColors.coral
-                  : AppColors.ink,
+              color:
+                  state.isFavorite(product) ? AppColors.coral : AppColors.ink,
             ),
             onPressed: () => state.toggleFavorite(product),
           ),
@@ -198,9 +197,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     child: Text(
                       'هذا المنتج يتطلب وصفة طبية. يمكنك رفع الروشتة وسيراجعها الصيدلاني قبل تأكيد الطلب.',
                       style: TextStyle(
-                          fontSize: 12,
-                          height: 1.6,
-                          color: Color(0xFF8C2C17)),
+                          fontSize: 12, height: 1.6, color: Color(0xFF8C2C17)),
                     ),
                   ),
                   TextButton(
@@ -217,9 +214,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           if (alternatives.isNotEmpty) ...[
             const SizedBox(height: 24),
             SectionHeader(
-                title: product.inStock
-                    ? 'منتجات مشابهة'
-                    : 'بدائل متوفرة الآن'),
+                title: product.inStock ? 'منتجات مشابهة' : 'بدائل متوفرة الآن'),
             SizedBox(
               height: 208,
               child: ListView.separated(
@@ -248,8 +243,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           TextButton.icon(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                  builder: (_) => ProductShowcaseScreen(
-                      category: product.category)),
+                  builder: (_) =>
+                      ProductShowcaseScreen(category: product.category)),
             ),
             icon: const Icon(Icons.grid_view_rounded, size: 17),
             label: const Text('عرض كل منتجات القسم'),
@@ -275,7 +270,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     Expanded(
                       child: PrimaryButton(
                         label: 'متابعة الطلب',
-                        icon: Icons.shopping_bag_rounded,
+                        icon: Icons.shopping_cart_rounded,
                         onPressed: () => _openCart(context),
                       ),
                     ),
@@ -288,8 +283,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           child: OutlinedButton.icon(
                             onPressed: () =>
                                 _add(context, product, goToCart: false),
-                            icon: const Icon(
-                                Icons.add_shopping_cart_rounded,
+                            icon: const Icon(Icons.add_shopping_cart_rounded,
                                 size: 18),
                             label: const Text('أضف للسلة'),
                           ),
@@ -313,8 +307,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             builder: (_) => OutOfStockScreen(product: product),
                           ),
                         ),
-                        icon: const Icon(
-                            Icons.notifications_active_outlined,
+                        icon: const Icon(Icons.notifications_active_outlined,
                             size: 18),
                         label: const Text('أعلمني عند التوفر'),
                       ),

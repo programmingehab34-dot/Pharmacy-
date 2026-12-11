@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
 import '../widgets/app_dialogs.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 import 'address_screen.dart';
@@ -100,7 +101,8 @@ class ProfileScreen extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.all(2),
                                 decoration: const BoxDecoration(
-                                    color: Colors.white, shape: BoxShape.circle),
+                                    color: Colors.white,
+                                    shape: BoxShape.circle),
                                 child: AppAvatar(name: user.name, size: 58),
                               ),
                               const SizedBox(width: 12),
@@ -133,7 +135,8 @@ class ProfileScreen extends StatelessWidget {
                               InkWell(
                                 onTap: () => Navigator.of(context).push(
                                   MaterialPageRoute(
-                                      builder: (_) => const EditProfileScreen()),
+                                      builder: (_) =>
+                                          const EditProfileScreen()),
                                 ),
                                 borderRadius: BorderRadius.circular(10),
                                 child: Container(
@@ -184,8 +187,8 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 20),
                 const SectionHeader(title: 'طلباتي'),
                 AppCard(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   child: Column(
                     children: [
                       SettingsTile(
@@ -217,8 +220,7 @@ class ProfileScreen extends StatelessWidget {
                         subtitle: 'رفع ومتابعة الروشتات',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                              builder: (_) =>
-                                  const UploadPrescriptionScreen()),
+                              builder: (_) => const UploadPrescriptionScreen()),
                         ),
                       ),
                     ],
@@ -227,8 +229,8 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 18),
                 const SectionHeader(title: 'إعدادات الحساب'),
                 AppCard(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   child: Column(
                     children: [
                       SettingsTile(
@@ -267,8 +269,8 @@ class ProfileScreen extends StatelessWidget {
                 const SizedBox(height: 18),
                 const SectionHeader(title: 'المساعدة'),
                 AppCard(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   child: Column(
                     children: [
                       SettingsTile(
@@ -313,8 +315,7 @@ class ProfileScreen extends StatelessWidget {
                   label: const Text('تسجيل الخروج',
                       style: TextStyle(color: AppColors.danger)),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(
-                        color: AppColors.danger.withOpacity(0.3)),
+                    side: BorderSide(color: AppColors.danger.withOpacity(0.3)),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -357,13 +358,15 @@ class ProfileScreen extends StatelessWidget {
     final confirmed = await AppDialogs.confirm(
       context,
       title: 'تسجيل الخروج',
-      message: 'هل تريد تسجيل الخروج من حسابك؟ ستحتاج إلى تسجيل الدخول مرة أخرى للوصول إلى طلباتك.',
+      message:
+          'هل تريد تسجيل الخروج من حسابك؟ ستحتاج إلى تسجيل الدخول مرة أخرى للوصول إلى طلباتك.',
       icon: Icons.logout_rounded,
       confirmLabel: 'خروج',
     );
     if (!confirmed) return;
     await state.logout();
     if (!context.mounted) return;
+    AppFeedback.success(context, 'تم تسجيل الخروج بنجاح');
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 }

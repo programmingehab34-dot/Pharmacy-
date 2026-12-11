@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_dialogs.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 import 'help_support_screen.dart';
@@ -29,6 +31,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
 
   bool _fetchingOrder = false;
   bool _fetchAttempted = false;
+  bool _cancelling = false;
   String? _fetchError;
 
   @override
@@ -82,8 +85,8 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
     final order = _resolveOrder(state);
 
     if (order == null) {
-      final waitingForFetch = widget.orderId != null &&
-          (_fetchingOrder || !_fetchAttempted);
+      final waitingForFetch =
+          widget.orderId != null && (_fetchingOrder || !_fetchAttempted);
       if (waitingForFetch) {
         return Scaffold(
           appBar: AppBar(title: const Text('تتبع الطلب')),
@@ -219,6 +222,29 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
           ],
           const SizedBox(height: 20),
           _SupportCard(onTap: () => _openSupport(context)),
+          if (order.status == 'pending' || order.status == 'confirmed') ...[
+            const SizedBox(height: 18),
+            OutlinedButton.icon(
+              onPressed: _cancelling
+                  ? null
+                  : () => _cancelOrder(context, state, order),
+              icon: _cancelling
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.cancel_outlined, size: 18),
+              label: Text(
+                _cancelling ? 'جارٍ إلغاء الطلب...' : 'إلغاء الطلب',
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.danger,
+                side: const BorderSide(color: AppColors.danger),
+                minimumSize: const Size(double.infinity, 50),
+              ),
+            ),
+          ],
           const SizedBox(height: 18),
           Row(
             children: [
@@ -269,6 +295,34 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
         builder: (_) => OrderDetailScreen(orderId: order.id),
       ),
     );
+  }
+
+  Future<void> _cancelOrder(
+    BuildContext context,
+    AppState state,
+    Order order,
+  ) async {
+    final confirmed = await AppDialogs.confirm(
+      context,
+      title: 'إلغاء الطلب؟',
+      message:
+          'سيتم إلغاء الطلب #${order.id}. يمكنك إلغاء الطلب فقط قبل بدء التجهيز.',
+      icon: Icons.cancel_outlined,
+      confirmLabel: 'نعم، إلغاء الطلب',
+    );
+    if (!confirmed || !context.mounted) return;
+    setState(() => _cancelling = true);
+    final ok = await state.updateOrderStatus(order.id!, 'cancelled');
+    if (!context.mounted) return;
+    setState(() => _cancelling = false);
+    if (ok) {
+      AppFeedback.success(context, 'تم إلغاء الطلب #${order.id} بنجاح');
+    } else {
+      AppFeedback.error(
+        context,
+        state.lastError ?? 'تعذر إلغاء الطلب الآن. قد يكون الطلب بدأ التجهيز.',
+      );
+    }
   }
 
   int _stepIndex(String status) {
@@ -332,8 +386,7 @@ class _TrackingHero extends StatelessWidget {
           Positioned(
             bottom: -62,
             right: -30,
-            child: GlowOrb(
-                size: 170, color: AppColors.gold, opacity: 0.13),
+            child: GlowOrb(size: 170, color: AppColors.gold, opacity: 0.13),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -464,8 +517,8 @@ class _StatusOrb extends StatelessWidget {
                   : [info.color, info.color.withOpacity(0.72)],
             ),
             shape: BoxShape.circle,
-            border: Border.all(
-                color: Colors.white.withOpacity(0.22), width: 1.5),
+            border:
+                Border.all(color: Colors.white.withOpacity(0.22), width: 1.5),
             boxShadow: [
               BoxShadow(
                 color: info.color.withOpacity(0.40),
@@ -658,10 +711,8 @@ class _LiveMap extends StatelessWidget {
         builder: (context, value, _) {
           return LayoutBuilder(
             builder: (context, constraints) {
-              final size =
-                  Size(constraints.maxWidth, constraints.maxHeight);
-              final metric =
-                  _routePath(size).computeMetrics().first;
+              final size = Size(constraints.maxWidth, constraints.maxHeight);
+              final metric = _routePath(size).computeMetrics().first;
               final tangent = metric.getTangentForOffset(
                 metric.length * value,
               );
@@ -670,8 +721,7 @@ class _LiveMap extends StatelessWidget {
               return AnimatedBuilder(
                 animation: animation,
                 builder: (context, _) {
-                  final bob =
-                      math.sin(animation.value * math.pi * 2) * 1.6;
+                  final bob = math.sin(animation.value * math.pi * 2) * 1.6;
                   return Stack(
                     children: [
                       Positioned.fill(
@@ -766,9 +816,7 @@ class _CourierMarker extends StatelessWidget {
         ],
       ),
       child: Icon(
-        delivered
-            ? Icons.check_rounded
-            : Icons.delivery_dining_rounded,
+        delivered ? Icons.check_rounded : Icons.delivery_dining_rounded,
         color: Colors.white,
         size: 22,
       ),
@@ -894,21 +942,20 @@ class _MapPainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
     }
 
-    final blockPaint = Paint()
-      ..color = Colors.white.withOpacity(0.62);
+    final blockPaint = Paint()..color = Colors.white.withOpacity(0.62);
     final blocks = <Rect>[
-      Rect.fromLTWH(size.width * 0.06, size.height * 0.10,
-          size.width * 0.20, size.height * 0.20),
-      Rect.fromLTWH(size.width * 0.34, size.height * 0.06,
-          size.width * 0.18, size.height * 0.16),
-      Rect.fromLTWH(size.width * 0.63, size.height * 0.10,
-          size.width * 0.22, size.height * 0.14),
-      Rect.fromLTWH(size.width * 0.10, size.height * 0.48,
-          size.width * 0.18, size.height * 0.18),
-      Rect.fromLTWH(size.width * 0.46, size.height * 0.68,
-          size.width * 0.20, size.height * 0.16),
-      Rect.fromLTWH(size.width * 0.72, size.height * 0.58,
-          size.width * 0.20, size.height * 0.18),
+      Rect.fromLTWH(size.width * 0.06, size.height * 0.10, size.width * 0.20,
+          size.height * 0.20),
+      Rect.fromLTWH(size.width * 0.34, size.height * 0.06, size.width * 0.18,
+          size.height * 0.16),
+      Rect.fromLTWH(size.width * 0.63, size.height * 0.10, size.width * 0.22,
+          size.height * 0.14),
+      Rect.fromLTWH(size.width * 0.10, size.height * 0.48, size.width * 0.18,
+          size.height * 0.18),
+      Rect.fromLTWH(size.width * 0.46, size.height * 0.68, size.width * 0.20,
+          size.height * 0.16),
+      Rect.fromLTWH(size.width * 0.72, size.height * 0.58, size.width * 0.20,
+          size.height * 0.18),
     ];
     for (final block in blocks) {
       canvas.drawRRect(
@@ -930,15 +977,15 @@ class _MapPainter extends CustomPainter {
 
     final road = Path()
       ..moveTo(0, size.height * 0.38)
-      ..cubicTo(size.width * 0.28, size.height * 0.30,
-          size.width * 0.58, size.height * 0.46, size.width, size.height * 0.36);
+      ..cubicTo(size.width * 0.28, size.height * 0.30, size.width * 0.58,
+          size.height * 0.46, size.width, size.height * 0.36);
     canvas.drawPath(road, roadEdge);
     canvas.drawPath(road, roadPaint);
 
     final road2 = Path()
       ..moveTo(size.width * 0.62, 0)
-      ..cubicTo(size.width * 0.56, size.height * 0.35,
-          size.width * 0.74, size.height * 0.62, size.width * 0.66, size.height);
+      ..cubicTo(size.width * 0.56, size.height * 0.35, size.width * 0.74,
+          size.height * 0.62, size.width * 0.66, size.height);
     canvas.drawPath(road2, roadEdge);
     canvas.drawPath(road2, roadPaint);
 
@@ -1124,8 +1171,7 @@ class _Timeline extends StatelessWidget {
                                 child: const Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    PulseDot(
-                                        color: AppColors.primary, size: 6),
+                                    PulseDot(color: AppColors.primary, size: 6),
                                     SizedBox(width: 4),
                                     Text('الآن',
                                         style: TextStyle(

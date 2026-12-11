@@ -31,12 +31,14 @@ class _ProductShowcaseScreenState extends State<ProductShowcaseScreen> {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
+    final query = _query.trim().toLowerCase();
     final products = state.products.where((product) {
       final matchesCategory =
           _category == AppCategories.all || product.category == _category;
-      final matchesQuery = _query.trim().isEmpty ||
-          product.name.contains(_query.trim()) ||
-          product.category.contains(_query.trim());
+      final matchesQuery = query.isEmpty ||
+          product.name.toLowerCase().contains(query) ||
+          product.description.toLowerCase().contains(query) ||
+          product.category.toLowerCase().contains(query);
       return matchesCategory && matchesQuery;
     }).toList();
 
@@ -124,8 +126,7 @@ class _ProductShowcaseScreenState extends State<ProductShowcaseScreen> {
               onRefresh: () => context.read<AppState>().refreshAll(),
               child: products.isEmpty
                   ? LayoutBuilder(
-                      builder: (context, constraints) =>
-                          SingleChildScrollView(
+                      builder: (context, constraints) => SingleChildScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         child: SizedBox(
                           height: constraints.maxHeight,

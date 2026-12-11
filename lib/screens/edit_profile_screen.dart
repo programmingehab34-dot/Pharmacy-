@@ -66,12 +66,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 children: [
                   AppAvatar(name: user.name, size: 88),
                   const SizedBox(height: 8),
-                  TextButton.icon(
-                    onPressed: () => AppFeedback.info(
-                        context, 'تغيير الصورة سيتوفر في التحديث القادم'),
-                    icon: const Icon(Icons.photo_camera_outlined, size: 17),
-                    label: const Text('تغيير الصورة الشخصية',
-                        style: TextStyle(fontSize: 11.5)),
+                  const Text(
+                    'تظهر الأحرف الأولى من اسمك كصورة رمزية',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.gray),
                   ),
                 ],
               ),
@@ -114,8 +111,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             const SizedBox(height: 14),
             AppCard(
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                    builder: (_) => const ResetPasswordScreen()),
+                MaterialPageRoute(builder: (_) => const ResetPasswordScreen()),
               ),
               child: const Row(
                 children: [

@@ -23,7 +23,14 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     final user = state.user;
-    final featured = state.products.take(8).toList();
+    final featured = (state.products.toList()
+          ..sort((a, b) {
+            if (a.inStock != b.inStock) return a.inStock ? -1 : 1;
+            final bySold = b.sold.compareTo(a.sold);
+            return bySold != 0 ? bySold : b.rating.compareTo(a.rating);
+          }))
+        .take(8)
+        .toList();
     final currentOrder =
         state.currentOrders.isEmpty ? null : state.currentOrders.first;
 
@@ -55,8 +62,8 @@ class HomeScreen extends StatelessWidget {
                 AppCard(
                   onTap: () => _push(context, const OrderTrackingScreen()),
                   color: AppColors.ice.withOpacity(0.38),
-                  border: BorderSide(
-                      color: AppColors.primary.withOpacity(0.22)),
+                  border:
+                      BorderSide(color: AppColors.primary.withOpacity(0.22)),
                   child: Column(
                     children: [
                       Row(
@@ -69,8 +76,7 @@ class HomeScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(13),
                               boxShadow: AppShadows.primary,
                             ),
-                            child: const Icon(
-                                Icons.local_shipping_rounded,
+                            child: const Icon(Icons.local_shipping_rounded,
                                 color: Colors.white),
                           ),
                           const SizedBox(width: 11),
@@ -93,8 +99,7 @@ class HomeScreen extends StatelessWidget {
                                     if (state.liveConnected) ...[
                                       const SizedBox(width: 7),
                                       const PulseDot(
-                                          color: AppColors.success,
-                                          size: 6),
+                                          color: AppColors.success, size: 6),
                                       const Text('مباشر',
                                           style: TextStyle(
                                               fontSize: 10,
@@ -107,8 +112,7 @@ class HomeScreen extends StatelessWidget {
                                 Text(
                                     '${currentOrder.itemCount} منتجات • ${formatMoney(currentOrder.total)}',
                                     style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppColors.gray)),
+                                        fontSize: 12, color: AppColors.gray)),
                               ],
                             ),
                           ),
@@ -124,8 +128,7 @@ class HomeScreen extends StatelessWidget {
               ],
               const SizedBox(height: 18),
               _HeroBanner(
-                onTap: () =>
-                    _push(context, const ProductShowcaseScreen()),
+                onTap: () => _push(context, const ProductShowcaseScreen()),
               ),
               const SizedBox(height: 20),
               Row(
@@ -136,8 +139,8 @@ class HomeScreen extends StatelessWidget {
                       label: 'ارفع روشتتك',
                       color: AppColors.coralText,
                       background: AppColors.coralSoft,
-                      onTap: () => _push(
-                          context, const UploadPrescriptionScreen()),
+                      onTap: () =>
+                          _push(context, const UploadPrescriptionScreen()),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -147,8 +150,7 @@ class HomeScreen extends StatelessWidget {
                       label: 'استشر الصيدلاني',
                       color: AppColors.primary,
                       background: AppColors.ice,
-                      onTap: () =>
-                          _push(context, const ConsultSetupScreen()),
+                      onTap: () => _push(context, const ConsultSetupScreen()),
                     ),
                   ),
                 ],
@@ -162,8 +164,7 @@ class HomeScreen extends StatelessWidget {
                       label: 'تذكير الأدوية',
                       color: AppColors.successText,
                       background: AppColors.successSoft,
-                      onTap: () =>
-                          _push(context, const MedRemindersScreen()),
+                      onTap: () => _push(context, const MedRemindersScreen()),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -173,8 +174,7 @@ class HomeScreen extends StatelessWidget {
                       label: 'تتبع طلبك',
                       color: AppColors.warningText,
                       background: AppColors.warningSoft,
-                      onTap: () =>
-                          _push(context, const OrderTrackingScreen()),
+                      onTap: () => _push(context, const OrderTrackingScreen()),
                     ),
                   ),
                 ],
@@ -210,8 +210,7 @@ class HomeScreen extends StatelessWidget {
               SectionHeader(
                 title: 'منتجات مختارة',
                 actionText: 'كل المنتجات',
-                onAction: () =>
-                    _push(context, const ProductShowcaseScreen()),
+                onAction: () => _push(context, const ProductShowcaseScreen()),
               ),
               SizedBox(
                 height: 252,
@@ -337,8 +336,8 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('$greeting 👋',
-                  style: const TextStyle(
-                      fontSize: 12.5, color: AppColors.gray)),
+                  style:
+                      const TextStyle(fontSize: 12.5, color: AppColors.gray)),
               Text(userName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -352,8 +351,8 @@ class _Header extends StatelessWidget {
         SoftButton(
           icon: Icons.notifications_none_rounded,
           badge: state.unreadNotifications,
-          onPressed: () => HomeScreen._push(
-              context, const NotificationsScreen()),
+          onPressed: () =>
+              HomeScreen._push(context, const NotificationsScreen()),
         ),
         const SizedBox(width: 8),
         SoftButton(
@@ -639,8 +638,7 @@ class _OfferBanner extends StatelessWidget {
                         color: Color(0xFF8C2C17))),
                 SizedBox(height: 2),
                 Text('للطلبات التي تتجاوز 10,000 ر.ي داخل المدينة',
-                    style: TextStyle(
-                        fontSize: 12, color: Color(0xFF9C4B36))),
+                    style: TextStyle(fontSize: 12, color: Color(0xFF9C4B36))),
               ],
             ),
           ),
