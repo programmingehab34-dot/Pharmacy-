@@ -154,7 +154,7 @@ class _ProductShowcaseScreenState extends State<ProductShowcaseScreen> {
                         return ProductCard(
                           product: product,
                           onTap: () => _openProduct(context, product),
-                          onAdd: () => _add(context, product),
+                          onViewCart: () => _openCart(context),
                         );
                       },
                     ),
@@ -173,16 +173,9 @@ class _ProductShowcaseScreenState extends State<ProductShowcaseScreen> {
     );
   }
 
-  Future<void> _add(BuildContext context, Product product) async {
-    final state = context.read<AppState>();
-    final ok = await state.addToCart(product);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(ok
-            ? 'تمت إضافة ${product.name} إلى السلة'
-            : 'هذا المنتج غير متوفر حالياً'),
-      ),
+  void _openCart(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CartScreen()),
     );
   }
 }

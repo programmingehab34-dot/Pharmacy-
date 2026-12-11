@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 import 'cart_screen.dart';
 import 'login_screen.dart';
 import 'order_detail_screen.dart';
 import 'order_tracking_screen.dart';
+import 'product_showcase_screen.dart';
 
 const _orderFlow = [
   'pending',
@@ -60,35 +62,27 @@ class MyOrdersScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('طلباتي'),
-          bottom: const TabBar(
+          bottom: TabBar(
             indicatorColor: AppColors.primary,
             labelColor: AppColors.primary,
             unselectedLabelColor: AppColors.gray,
-            labelStyle:
-                TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            labelStyle: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
             tabs: [
-              Tab(text: 'الطلبات الحالية'),
-              Tab(text: 'الطلبات السابقة'),
+              const Tab(text: 'الطلبات'),
+              Tab(
+                text:
+                    'السلة${state.cartCount > 0 ? ' (${state.cartCount})' : ''}',
+              ),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            _OrderList(
-              orders: state.currentOrders,
-              emptyTitle: 'لا توجد طلبات حالية',
-              emptySubtitle:
-                  'عند إنشاء طلب جديد سيظهر هنا مع حالة التوصيل.',
-              showTrack: true,
-              liveConnected: state.liveConnected,
-            ),
-            _OrderList(
-              orders: state.pastOrders,
-              emptyTitle: 'لا توجد طلبات سابقة',
-              emptySubtitle: 'ستظهر طلباتك المكتملة هنا لإعادة طلبها.',
-              showTrack: false,
-              liveConnected: state.liveConnected,
-            ),
+            _OrdersTab(state: state),
+            const CartView(embedded: true),
           ],
         ),
       ),
@@ -96,26 +90,26 @@ class MyOrdersScreen extends StatelessWidget {
   }
 }
 
-class _OrderList extends StatelessWidget {
-  final List<Order> orders;
-  final String emptyTitle;
-  final String emptySubtitle;
-  final bool showTrack;
-  final bool liveConnected;
+class _OrdersTab extends StatelessWidget {
+  final AppState state;
 
-  const _OrderList({
-    required this.orders,
-    required this.emptyTitle,
-    required this.emptySubtitle,
-    required this.showTrack,
-    required this.liveConnected,
-  });
+  const _OrdersTab({required this.state});
 
   @override
   Widget build(BuildContext context) {
-    if (orders.isEmpty) {
+    final active = state.currentOrders;
+    final past = state.pastOrders;
+
+    if (state.orders.isEmpty) {
+      if (state.lastError != null) {
+        return ErrorStateView(
+          title: 'تعذر تحميل طلباتك',
+          message: state.lastError!,
+          onRetry: () => _refreshOrders(context, state),
+        );
+      }
       return RefreshIndicator(
-        onRefresh: () => context.read<AppState>().refreshAll(),
+        onRefresh: () => _refreshOrders(context, state),
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -123,33 +117,133 @@ class _OrderList extends StatelessWidget {
               height: constraints.maxHeight,
               child: EmptyState(
                 icon: Icons.receipt_long_outlined,
-                title: emptyTitle,
-                subtitle: emptySubtitle,
+                title: 'لا توجد طلبات بعد',
+                subtitle:
+                    'ابدأ التسوق من صيدلية العلا، وستظهر هنا حالة طلباتك وتفاصيل التوصيل.',
+                actionText: 'تسوق الآن',
+                onAction: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ProductShowcaseScreen(),
+                  ),
+                ),
               ),
             ),
           ),
         ),
       );
     }
+
     return RefreshIndicator(
-      onRefresh: () => context.read<AppState>().refreshAll(),
+      onRefresh: () => _refreshOrders(context, state),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 16, 18, 26),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
-          if (showTrack) ...[
-            _CurrentOrdersHero(
-              orders: orders,
-              liveConnected: liveConnected,
+          if (state.lastError != null) ...[
+            StatusBanner(
+              message:
+                  'تعذر تحديث بعض بيانات الطلبات. قد لا تكون الحالة محدثة الآن.',
+              actionLabel: 'تحديث',
+              onAction: () => _refreshOrders(context, state),
             ),
             const SizedBox(height: 14),
           ],
-          for (var i = 0; i < orders.length; i++) ...[
-            _OrderCard(order: orders[i], showTrack: showTrack),
-            if (i != orders.length - 1) const SizedBox(height: 12),
+          if (active.isNotEmpty) ...[
+            _CurrentOrdersHero(
+              orders: active,
+              liveConnected: state.liveConnected,
+            ),
+            const SizedBox(height: 14),
+            _OrdersGroupHeader(
+              title: 'الطلبات الحالية',
+              count: active.length,
+              icon: Icons.local_shipping_rounded,
+              color: AppColors.primary,
+            ),
+            const SizedBox(height: 10),
+            for (var i = 0; i < active.length; i++) ...[
+              _OrderCard(order: active[i], showTrack: true),
+              if (i != active.length - 1) const SizedBox(height: 12),
+            ],
+          ],
+          if (active.isNotEmpty && past.isNotEmpty)
+            const SizedBox(height: 20),
+          if (past.isNotEmpty) ...[
+            _OrdersGroupHeader(
+              title: 'الطلبات السابقة',
+              count: past.length,
+              icon: Icons.history_rounded,
+              color: AppColors.gray,
+            ),
+            const SizedBox(height: 10),
+            for (var i = 0; i < past.length; i++) ...[
+              _OrderCard(order: past[i], showTrack: false),
+              if (i != past.length - 1) const SizedBox(height: 12),
+            ],
           ],
         ],
       ),
+    );
+  }
+}
+
+Future<void> _refreshOrders(BuildContext context, AppState state) async {
+  final ok = await state.refreshOrders();
+  if (!context.mounted) return;
+  if (ok) {
+    AppFeedback.success(context, 'تم تحديث طلباتك');
+  } else {
+    AppFeedback.error(
+      context,
+      state.lastError ?? 'تعذر تحديث الطلبات، حاول مرة أخرى',
+    );
+  }
+}
+
+class _OrdersGroupHeader extends StatelessWidget {
+  final String title;
+  final int count;
+  final IconData icon;
+  final Color color;
+
+  const _OrdersGroupHeader({
+    required this.title,
+    required this.count,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 17, color: color),
+        const SizedBox(width: 6),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w800,
+            color: AppColors.ink,
+          ),
+        ),
+        const Spacer(),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: AppColors.ice,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            '$count',
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: AppColors.primary,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -452,15 +546,41 @@ class _OrderCard extends StatelessWidget {
           const Divider(height: 18),
           Row(
             children: [
-              const Text('الإجمالي',
-                  style: TextStyle(fontSize: 12, color: AppColors.gray)),
-              const SizedBox(width: 5),
-              Text(formatMoney(order.total),
-                  style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primaryDark)),
-              const Spacer(),
+              Expanded(
+                child: Row(
+                  children: [
+                    const Text('الإجمالي',
+                        style:
+                            TextStyle(fontSize: 12, color: AppColors.gray)),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: Text(
+                        formatMoney(order.total),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primaryDark),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => OrderDetailScreen(orderId: order.id),
+                  ),
+                ),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 34),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  textStyle: const TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w700),
+                ),
+                child: const Text('التفاصيل'),
+              ),
               if (showTrack)
                 OutlinedButton.icon(
                   onPressed: () => Navigator.of(context).push(
@@ -471,22 +591,22 @@ class _OrderCard extends StatelessWidget {
                   ),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(0, 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
                     textStyle: const TextStyle(
                         fontSize: 11, fontWeight: FontWeight.w700),
                   ),
                   icon: const Icon(Icons.near_me_rounded, size: 14),
-                  label: const Text('تتبع الطلب'),
+                  label: const Text('تتبع'),
                 )
               else
                 TextButton.icon(
                   onPressed: () => _reorder(context, state, order),
                   style: TextButton.styleFrom(
                     minimumSize: const Size(0, 34),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
                   ),
                   icon: const Icon(Icons.replay_rounded, size: 15),
-                  label: const Text('إعادة الطلب',
+                  label: const Text('إعادة',
                       style: TextStyle(
                           fontSize: 11, fontWeight: FontWeight.w700)),
                 ),
@@ -534,19 +654,21 @@ Future<void> _reorder(
   }
   if (!context.mounted) return;
   if (added == 0) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('تعذر إعادة الطلب: المنتجات غير متوفرة حالياً'),
-      ),
+    AppFeedback.error(
+      context,
+      'تعذر إعادة الطلب: المنتجات غير متوفرة حالياً',
     );
     return;
   }
   if (added < order.items.length) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-            'تمت إضافة $added من ${order.items.length} منتجات؛ بعض المنتجات غير متوفرة'),
-      ),
+    AppFeedback.warning(
+      context,
+      'تمت إضافة $added من ${order.items.length} منتجات؛ بعض المنتجات غير متوفرة',
+    );
+  } else {
+    AppFeedback.success(
+      context,
+      'تمت إضافة منتجات الطلب إلى السلة',
     );
   }
   Navigator.of(context).push(

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 import 'address_screen.dart';
@@ -215,10 +216,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
       if (!mounted) return;
       if (order == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(state.lastError ?? 'تعذر إنشاء الطلب، حاول مرة أخرى'),
-          ),
+        AppFeedback.error(
+          context,
+          state.lastError ?? 'تعذر إنشاء الطلب، حاول مرة أخرى',
         );
         return;
       }

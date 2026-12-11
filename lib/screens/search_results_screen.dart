@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
+import 'cart_screen.dart';
 import 'product_detail_screen.dart';
 
 class SearchResultsScreen extends StatefulWidget {
@@ -223,7 +224,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                   child: ProductCard(
                     product: product,
                     onTap: () => _openProduct(product),
-                    onAdd: () => _add(context, product),
+                    onViewCart: () => _openCart(context),
                   ),
                 );
               },
@@ -345,7 +346,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               return ProductCard(
                 product: product,
                 onTap: () => _openProduct(product),
-                onAdd: () => _add(context, product),
+                onViewCart: () => _openCart(context),
               );
             },
           ),
@@ -388,18 +389,9 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     );
   }
 
-  Future<void> _add(BuildContext context, Product product) async {
-    final state = context.read<AppState>();
-    final ok = await state.addToCart(product);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          ok
-              ? 'تمت إضافة ${product.name} إلى السلة'
-              : (state.lastError ?? 'تعذر إضافة المنتج، حاول مرة أخرى'),
-        ),
-      ),
+  void _openCart(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CartScreen()),
     );
   }
 

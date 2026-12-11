@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -58,6 +59,20 @@ class AppState extends ChangeNotifier {
   }
 
   double get cartTotal => cartSubtotal + deliveryFee;
+
+  /// وصول واحد وموحّد لكمية المنتج في السلة، حتى تعرض كل الشاشات نفس الرقم.
+  CartItem? cartItemFor(Product product) {
+    final productId = product.id;
+    if (productId == null) return null;
+    for (final item in cart) {
+      if (item.product.id == productId) return item;
+    }
+    return null;
+  }
+
+  int cartQuantityFor(Product product) {
+    return cartItemFor(product)?.quantity ?? 0;
+  }
 
   Address? get defaultAddress {
     if (addresses.isEmpty) return null;
@@ -385,16 +400,35 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> refreshCart() async {
+  Future<bool> refreshCart() async {
     final repo = _repo;
     final current = user;
-    if (repo == null || current == null || current.id == null) return;
+    if (repo == null || current == null || current.id == null) return false;
     try {
       cart = await repo.getCart(current.id!);
+      lastError = null;
       notifyListeners();
+      return true;
     } catch (error) {
       lastError = _friendlyError(error);
       notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> refreshOrders() async {
+    final repo = _repo;
+    final current = user;
+    if (repo == null || current == null || current.id == null) return false;
+    try {
+      orders = await repo.getOrders(current.id!);
+      lastError = null;
+      notifyListeners();
+      return true;
+    } catch (error) {
+      lastError = _friendlyError(error);
+      notifyListeners();
+      return false;
     }
   }
 
@@ -544,65 +578,149 @@ class AppState extends ChangeNotifier {
     final current = user;
     if (repo == null || current == null || current.id == null) {
       lastError = 'يجب تسجيل الدخول أولاً';
+      notifyListeners();
       return false;
     }
     if (!product.inStock || product.id == null) {
       lastError = 'هذا المنتج غير متوفر حالياً';
+      notifyListeners();
       return false;
     }
 
+    final addQuantity = math.max(1, quantity);
+    final existing = cartItemFor(product);
+    if (existing != null &&
+        product.stock > 0 &&
+        existing.quantity >= product.stock) {
+      lastError = 'الكمية المتاحة من هذا المنتج هي ${product.stock} فقط';
+      notifyListeners();
+      return false;
+    }
+
+    // حدّث الواجهة فوراً عند زيادة كمية موجودة، ثم طابقها مع الخادم.
+    final previousCart = List<CartItem>.of(cart);
+    if (existing != null) {
+      final index = cart.indexWhere((item) => item.id == existing.id);
+      if (index >= 0) {
+        final target = product.stock > 0
+            ? math.min(existing.quantity + addQuantity, product.stock)
+            : existing.quantity + addQuantity;
+        cart = List<CartItem>.of(cart);
+        cart[index] = existing.copyWith(quantity: target);
+        lastError = null;
+        notifyListeners();
+      }
+    }
+
     try {
-      await repo.addToCart(current.id!, product.id!, quantity: quantity);
+      await repo.addToCart(current.id!, product.id!, quantity: addQuantity);
       cart = await repo.getCart(current.id!);
       lastError = null;
       notifyListeners();
       return true;
     } catch (error) {
+      cart = previousCart;
       lastError = _friendlyError(error);
       notifyListeners();
       return false;
     }
   }
 
-  Future<void> setCartQuantity(CartItem item, int quantity) async {
+  Future<bool> setCartQuantity(CartItem item, int quantity) async {
     final repo = _repo;
     final current = user;
-    if (repo == null || current == null || current.id == null) return;
-    try {
-      await repo.setCartQuantity(item.id, quantity);
-      cart = await repo.getCart(current.id!);
+    if (repo == null || current == null || current.id == null) {
+      lastError = 'يجب تسجيل الدخول أولاً';
       notifyListeners();
+      return false;
+    }
+
+    final index = cart.indexWhere((entry) => entry.id == item.id);
+    if (index < 0) return false;
+
+    final stock = item.product.stock;
+    final target = quantity <= 0
+        ? 0
+        : (stock > 0 ? math.min(quantity, stock) : quantity);
+    if (target == item.quantity) return true;
+
+    // تبقى السلة هي المصدر الوحيد، لكن التغيير يظهر قبل انتهاء الشبكة.
+    final previousCart = List<CartItem>.of(cart);
+    cart = List<CartItem>.of(cart);
+    if (target <= 0) {
+      cart.removeAt(index);
+    } else {
+      cart[index] = item.copyWith(quantity: target);
+    }
+    lastError = null;
+    notifyListeners();
+
+    try {
+      await repo.setCartQuantity(item.id, target);
+      cart = await repo.getCart(current.id!);
+      lastError = null;
+      notifyListeners();
+      return true;
     } catch (error) {
+      cart = previousCart;
       lastError = _friendlyError(error);
       notifyListeners();
+      return false;
     }
   }
 
-  Future<void> removeCartItem(CartItem item) async {
+  Future<bool> removeCartItem(CartItem item) async {
     final repo = _repo;
     final current = user;
-    if (repo == null || current == null || current.id == null) return;
+    if (repo == null || current == null || current.id == null) {
+      lastError = 'يجب تسجيل الدخول أولاً';
+      notifyListeners();
+      return false;
+    }
+
+    final previousCart = List<CartItem>.of(cart);
+    cart = cart.where((entry) => entry.id != item.id).toList();
+    lastError = null;
+    notifyListeners();
+
     try {
       await repo.removeCartItem(item.id);
       cart = await repo.getCart(current.id!);
+      lastError = null;
       notifyListeners();
+      return true;
     } catch (error) {
+      cart = previousCart;
       lastError = _friendlyError(error);
       notifyListeners();
+      return false;
     }
   }
 
-  Future<void> clearCart() async {
+  Future<bool> clearCart() async {
     final repo = _repo;
     final current = user;
-    if (repo == null || current == null || current.id == null) return;
+    if (repo == null || current == null || current.id == null) {
+      lastError = 'يجب تسجيل الدخول أولاً';
+      notifyListeners();
+      return false;
+    }
+
+    final previousCart = List<CartItem>.of(cart);
+    cart = [];
+    lastError = null;
+    notifyListeners();
+
     try {
       await repo.clearCart(current.id!);
-      cart = [];
+      lastError = null;
       notifyListeners();
+      return true;
     } catch (error) {
+      cart = previousCart;
       lastError = _friendlyError(error);
       notifyListeners();
+      return false;
     }
   }
 

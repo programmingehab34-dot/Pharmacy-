@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 import 'cart_screen.dart';
@@ -439,20 +440,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
     if (!context.mounted) return;
     if (added == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تعذر إعادة الطلب: المنتجات غير متوفرة حالياً'),
-        ),
+      AppFeedback.error(
+        context,
+        'تعذر إعادة الطلب: المنتجات غير متوفرة حالياً',
       );
       return;
     }
     if (added < order.items.length) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-              'تمت إضافة $added من ${order.items.length} منتجات؛ بعض المنتجات غير متوفرة'),
-        ),
+      AppFeedback.warning(
+        context,
+        'تمت إضافة $added من ${order.items.length} منتجات؛ بعض المنتجات غير متوفرة',
       );
+    } else {
+      AppFeedback.success(context, 'تمت إضافة منتجات الطلب إلى السلة');
     }
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const CartScreen()),

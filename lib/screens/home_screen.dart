@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
-import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
@@ -230,7 +229,7 @@ class HomeScreen extends StatelessWidget {
                           context,
                           ProductDetailScreen(product: product),
                         ),
-                        onAdd: () => _addToCart(context, product),
+                        onViewCart: () => _push(context, const CartScreen()),
                       ),
                     );
                   },
@@ -303,31 +302,6 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  static Future<void> _addToCart(BuildContext context, Product product) async {
-    final state = context.read<AppState>();
-    final ok = await state.addToCart(product);
-    if (!context.mounted) return;
-    if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-              state.lastError ?? 'تعذر إضافة المنتج إلى السلة، حاول مرة أخرى'),
-        ),
-      );
-      return;
-    }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('تمت إضافة ${product.name} إلى السلة'),
-        action: SnackBarAction(
-          label: 'عرض السلة',
-          textColor: AppColors.ice,
-          onPressed: () => _push(context, const CartScreen()),
         ),
       ),
     );

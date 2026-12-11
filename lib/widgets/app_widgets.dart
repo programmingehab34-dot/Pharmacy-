@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../models/models.dart';
+import '../state/app_state.dart';
+import 'app_feedback.dart';
 
 class AppCard extends StatelessWidget {
   final Widget child;
@@ -333,6 +336,7 @@ class QuantityStepper extends StatelessWidget {
   final VoidCallback onMinus;
   final VoidCallback onPlus;
   final bool small;
+  final bool mini;
 
   const QuantityStepper({
     super.key,
@@ -340,15 +344,16 @@ class QuantityStepper extends StatelessWidget {
     required this.onMinus,
     required this.onPlus,
     this.small = false,
+    this.mini = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final size = small ? 36.0 : 40.0;
+    final size = mini ? 28.0 : (small ? 36.0 : 40.0);
     return Container(
       decoration: BoxDecoration(
         color: AppColors.bg,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(mini ? 9 : 11),
         border: Border.all(color: AppColors.line),
       ),
       child: Row(
@@ -356,11 +361,11 @@ class QuantityStepper extends StatelessWidget {
         children: [
           _button(Icons.remove_rounded, onMinus, size),
           SizedBox(
-            width: small ? 26 : 34,
+            width: mini ? 22 : (small ? 26 : 34),
             child: Text('$value',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    fontSize: small ? 13 : 14.5,
+                    fontSize: mini ? 12 : (small ? 13 : 14.5),
                     fontWeight: FontWeight.w700,
                     color: AppColors.ink)),
           ),
@@ -373,11 +378,216 @@ class QuantityStepper extends StatelessWidget {
   Widget _button(IconData icon, VoidCallback onTap, double size) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(9),
       child: SizedBox(
         width: size,
         height: size,
-        child: Icon(icon, size: small ? 16 : 18, color: AppColors.primary),
+        child: Icon(
+          icon,
+          size: mini ? 14 : (small ? 16 : 18),
+          color: AppColors.primary,
+        ),
+      ),
+    );
+  }
+}
+
+/// زر إضافة/تحكم كمية مرتبط مباشرة بسلة التطبيق المركزية.
+///
+/// يقرأ الكمية من [AppState] فقط، لذلك تبقى بطاقات المنتجات وصفحة التفاصيل
+/// والسلة متزامنة دائماً. عند وصول الكمية إلى صفر يُحذف العنصر من السلة.
+class ProductCartControl extends StatefulWidget {
+  final Product product;
+  final bool mini;
+  final bool showAddButton;
+  final VoidCallback? onViewCart;
+
+  const ProductCartControl({
+    super.key,
+    required this.product,
+    this.mini = false,
+    this.showAddButton = true,
+    this.onViewCart,
+  });
+
+  @override
+  State<ProductCartControl> createState() => _ProductCartControlState();
+}
+
+class _ProductCartControlState extends State<ProductCartControl> {
+  bool _busy = false;
+
+  Future<void> _add() async {
+    if (_busy) return;
+    final state = context.read<AppState>();
+    setState(() => _busy = true);
+    final ok = await state.addToCart(widget.product);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) {
+      AppFeedback.success(
+        context,
+        'تمت إضافة ${widget.product.name} إلى السلة',
+        actionLabel: widget.onViewCart == null ? null : 'عرض السلة',
+        onAction: widget.onViewCart,
+      );
+    } else {
+      AppFeedback.error(
+        context,
+        state.lastError ?? 'تعذر إضافة المنتج إلى السلة، حاول مرة أخرى',
+      );
+    }
+  }
+
+  Future<void> _change(int delta) async {
+    if (_busy) return;
+    final state = context.read<AppState>();
+    final item = state.cartItemFor(widget.product);
+    if (item == null) {
+      if (delta > 0) await _add();
+      return;
+    }
+
+    final next = item.quantity + delta;
+    if (delta > 0 && widget.product.stock <= 0) {
+      AppFeedback.warning(
+        context,
+        '${widget.product.name} غير متوفر حالياً',
+      );
+      return;
+    }
+    if (delta > 0 && item.quantity >= widget.product.stock) {
+      AppFeedback.warning(
+        context,
+        'الكمية المتاحة من ${widget.product.name} هي ${widget.product.stock} فقط',
+      );
+      return;
+    }
+
+    setState(() => _busy = true);
+    final ok = await state.setCartQuantity(item, next);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!ok) {
+      AppFeedback.error(
+        context,
+        state.lastError ?? 'تعذر تحديث الكمية، حاول مرة أخرى',
+        actionLabel: 'إعادة المحاولة',
+        onAction: () => _change(delta),
+      );
+      return;
+    }
+    if (next <= 0) {
+      AppFeedback.info(
+        context,
+        'أُزيل ${widget.product.name} من السلة',
+        actionLabel: 'تراجع',
+        onAction: _restore,
+      );
+    }
+  }
+
+  Future<void> _restore() async {
+    if (_busy) return;
+    final state = context.read<AppState>();
+    final item = state.cartItemFor(widget.product);
+    if (item != null) return;
+    setState(() => _busy = true);
+    final ok = await state.addToCart(widget.product);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) {
+      AppFeedback.success(context, 'تمت استعادة ${widget.product.name} إلى السلة');
+    } else {
+      AppFeedback.error(
+        context,
+        state.lastError ?? 'تعذر استعادة المنتج، حاول مرة أخرى',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final item = state.cartItemFor(widget.product);
+    final quantity = item?.quantity ?? 0;
+
+    if (quantity <= 0) {
+      if (!widget.showAddButton) return const SizedBox.shrink();
+      final canAdd = widget.product.inStock && !_busy;
+      final side = widget.mini ? 32.0 : 34.0;
+      return Semantics(
+        button: true,
+        label: widget.product.inStock
+            ? 'أضف ${widget.product.name} إلى السلة'
+            : '${widget.product.name} غير متوفر',
+        child: InkWell(
+          onTap: canAdd ? _add : null,
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox(
+            width: widget.mini ? 40 : 44,
+            height: widget.mini ? 40 : 44,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: side,
+                height: side,
+                decoration: BoxDecoration(
+                  color: widget.product.inStock ? null : AppColors.line,
+                  gradient: widget.product.inStock
+                      ? const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            AppColors.primaryLight,
+                            AppColors.primaryDark,
+                          ],
+                        )
+                      : null,
+                  borderRadius: BorderRadius.circular(10),
+                  boxShadow: widget.product.inStock
+                      ? [
+                          BoxShadow(
+                            color: AppColors.primary.withOpacity(0.26),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: _busy
+                    ? const Padding(
+                        padding: EdgeInsets.all(8),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Icon(
+                        widget.product.inStock
+                            ? Icons.add_rounded
+                            : Icons.remove_shopping_cart_rounded,
+                        size: 18,
+                        color: Colors.white,
+                      ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Semantics(
+      label: 'كمية ${widget.product.name} في السلة: $quantity',
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 160),
+        opacity: _busy ? 0.6 : 1,
+        child: QuantityStepper(
+          value: quantity,
+          mini: widget.mini,
+          onMinus: () => _change(-1),
+          onPlus: () => _change(1),
+        ),
       ),
     );
   }
@@ -526,14 +736,14 @@ class ProductImage extends StatelessWidget {
 class ProductCard extends StatelessWidget {
   final Product product;
   final VoidCallback? onTap;
-  final VoidCallback? onAdd;
+  final VoidCallback? onViewCart;
   final bool horizontal;
 
   const ProductCard({
     super.key,
     required this.product,
     this.onTap,
-    this.onAdd,
+    this.onViewCart,
     this.horizontal = false,
   });
 
@@ -651,56 +861,10 @@ class ProductCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Semantics(
-                      button: true,
-                      label: product.inStock
-                          ? 'أضف ${product.name} إلى السلة'
-                          : '${product.name} غير متوفر',
-                      child: InkWell(
-                        onTap: onAdd,
-                        borderRadius: BorderRadius.circular(10),
-                        child: SizedBox(
-                          width: 44,
-                          height: 44,
-                          child: Center(
-                            child: Container(
-                              width: 34,
-                              height: 34,
-                              decoration: BoxDecoration(
-                                color: product.inStock ? null : AppColors.line,
-                                gradient: product.inStock
-                                    ? const LinearGradient(
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                        colors: [
-                                          AppColors.primaryLight,
-                                          AppColors.primaryDark,
-                                        ],
-                                      )
-                                    : null,
-                                borderRadius: BorderRadius.circular(10),
-                                boxShadow: product.inStock
-                                    ? [
-                                        BoxShadow(
-                                          color: AppColors.primary
-                                              .withOpacity(0.26),
-                                          blurRadius: 10,
-                                          offset: const Offset(0, 4),
-                                        ),
-                                      ]
-                                    : null,
-                              ),
-                              child: Icon(
-                                product.inStock
-                                    ? Icons.add_rounded
-                                    : Icons.remove_shopping_cart_rounded,
-                                size: 18,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    ProductCartControl(
+                      product: product,
+                      mini: true,
+                      onViewCart: onViewCart,
                     ),
                   ],
                 ),
@@ -749,55 +913,10 @@ class ProductCard extends StatelessWidget {
               ],
             ),
           ),
-          Semantics(
-            button: true,
-            label: product.inStock
-                ? 'أضف ${product.name} إلى السلة'
-                : '${product.name} غير متوفر',
-            child: InkWell(
-              onTap: onAdd,
-              borderRadius: BorderRadius.circular(10),
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Center(
-                  child: Container(
-                    width: 34,
-                    height: 34,
-                    decoration: BoxDecoration(
-                      color: product.inStock ? null : AppColors.line,
-                      gradient: product.inStock
-                          ? const LinearGradient(
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                              colors: [
-                                AppColors.primaryLight,
-                                AppColors.primaryDark
-                              ],
-                            )
-                          : null,
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: product.inStock
-                          ? [
-                              BoxShadow(
-                                color: AppColors.primary.withOpacity(0.24),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4),
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: Icon(
-                      product.inStock
-                          ? Icons.add_rounded
-                          : Icons.remove_shopping_cart_rounded,
-                      size: 19,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          ProductCartControl(
+            product: product,
+            mini: true,
+            onViewCart: onViewCart,
           ),
         ],
       ),
@@ -949,42 +1068,31 @@ class AppLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [AppColors.primaryLight, AppColors.primaryDark],
-        ),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(size * 0.3),
         border: Border.all(
-          color: AppColors.goldLight.withOpacity(0.55),
+          color: light
+              ? Colors.white.withOpacity(0.35)
+              : AppColors.goldLight.withOpacity(0.55),
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.primary.withOpacity(0.25),
+            color: AppColors.primary.withOpacity(0.18),
             blurRadius: 12,
             offset: const Offset(0, 5),
           ),
         ],
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(Icons.local_pharmacy_rounded,
-              color: Colors.white, size: size * 0.56),
-          Positioned(
-            top: size * 0.13,
-            right: size * 0.13,
-            child: Container(
-              width: size * 0.13,
-              height: size * 0.13,
-              decoration: const BoxDecoration(
-                color: AppColors.goldLight,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-        ],
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: EdgeInsets.all(size * 0.035),
+        child: Image.asset(
+          'assets/images/pharmacy_logo.jpg',
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+          errorBuilder: (context, error, stackTrace) => _fallbackMark(),
+        ),
       ),
     );
     if (!showText) return mark;
@@ -1017,6 +1125,40 @@ class AppLogo extends StatelessWidget {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _fallbackMark() {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [AppColors.primaryLight, AppColors.primaryDark],
+        ),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(
+            Icons.local_pharmacy_rounded,
+            color: Colors.white,
+            size: size * 0.56,
+          ),
+          Positioned(
+            top: size * 0.13,
+            right: size * 0.13,
+            child: Container(
+              width: size * 0.13,
+              height: size * 0.13,
+              decoration: const BoxDecoration(
+                color: AppColors.goldLight,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

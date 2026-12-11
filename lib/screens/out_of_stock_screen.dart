@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
+import 'cart_screen.dart';
 import 'product_detail_screen.dart';
 import 'product_showcase_screen.dart';
 
@@ -85,11 +87,9 @@ class _OutOfStockScreenState extends State<OutOfStockScreen> {
             notified: _notified,
             onNotify: () {
               setState(() => _notified = true);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content:
-                      Text('سنخبرك فور توفر ${product.name} في الصيدلية'),
-                ),
+              AppFeedback.success(
+                context,
+                'سنخبرك فور توفر ${product.name} في الصيدلية',
               );
             },
           ),
@@ -183,20 +183,9 @@ class _OutOfStockScreenState extends State<OutOfStockScreen> {
                       builder: (_) => ProductDetailScreen(product: item),
                     ),
                   ),
-                  onAdd: () async {
-                    final ok = await state.addToCart(item);
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          ok
-                              ? 'تمت إضافة ${item.name} إلى السلة'
-                              : (state.lastError ??
-                                  'تعذر إضافة المنتج، حاول مرة أخرى'),
-                        ),
-                      ),
-                    );
-                  },
+                  onViewCart: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CartScreen()),
+                  ),
                 );
               },
             ),

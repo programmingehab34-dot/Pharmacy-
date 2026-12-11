@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import 'cart_screen.dart';
 import 'out_of_stock_screen.dart';
@@ -20,8 +21,6 @@ class ProductDetailScreen extends StatefulWidget {
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  int _quantity = 1;
-
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -48,6 +47,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         return a.inStock ? -1 : 1;
       });
     final alternatives = related.where((item) => item.inStock).take(6).toList();
+    final cartQuantity = state.cartQuantityFor(product);
 
     return Scaffold(
       appBar: AppBar(
@@ -214,27 +214,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               ),
             ),
           const SizedBox(height: 18),
-          Row(
-            children: [
-              const Text('الكمية',
-                  style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.ink)),
-              const Spacer(),
-              QuantityStepper(
-                value: _quantity,
-                onMinus: () {
-                  if (_quantity > 1) setState(() => _quantity--);
-                },
-                onPlus: () {
-                  if (_quantity < (product.stock <= 0 ? 1 : product.stock)) {
-                    setState(() => _quantity++);
-                  }
-                },
-              ),
-            ],
-          ),
           if (alternatives.isNotEmpty) ...[
             const SizedBox(height: 24),
             SectionHeader(
@@ -258,7 +237,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           builder: (_) => ProductDetailScreen(product: item),
                         ),
                       ),
-                      onAdd: () => _addRelated(context, item),
+                      onViewCart: () => _openCart(context),
                     ),
                   );
                 },
@@ -284,39 +263,62 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             color: Colors.white,
             border: Border(top: BorderSide(color: AppColors.line)),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: product.inStock
-                      ? () => _add(context, product, goToCart: false)
-                      : () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                                builder: (_) =>
-                                    OutOfStockScreen(product: product)),
+          child: cartQuantity > 0
+              ? Row(
+                  children: [
+                    ProductCartControl(
+                      product: product,
+                      showAddButton: false,
+                      onViewCart: () => _openCart(context),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: PrimaryButton(
+                        label: 'متابعة الطلب',
+                        icon: Icons.shopping_bag_rounded,
+                        onPressed: () => _openCart(context),
+                      ),
+                    ),
+                  ],
+                )
+              : product.inStock
+                  ? Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () =>
+                                _add(context, product, goToCart: false),
+                            icon: const Icon(
+                                Icons.add_shopping_cart_rounded,
+                                size: 18),
+                            label: const Text('أضف للسلة'),
                           ),
-                  icon: Icon(
-                    product.inStock
-                        ? Icons.add_shopping_cart_rounded
-                        : Icons.notifications_active_outlined,
-                    size: 18,
-                  ),
-                  label: Text(
-                      product.inStock ? 'أضف للسلة' : 'أعلمني عند التوفر'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: PrimaryButton(
-                  label: 'اشترِ الآن',
-                  icon: Icons.flash_on_rounded,
-                  onPressed: product.inStock
-                      ? () => _add(context, product, goToCart: true)
-                      : null,
-                ),
-              ),
-            ],
-          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: PrimaryButton(
+                            label: 'اشترِ الآن',
+                            icon: Icons.flash_on_rounded,
+                            onPressed: () =>
+                                _add(context, product, goToCart: true),
+                          ),
+                        ),
+                      ],
+                    )
+                  : SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => OutOfStockScreen(product: product),
+                          ),
+                        ),
+                        icon: const Icon(
+                            Icons.notifications_active_outlined,
+                            size: 18),
+                        label: const Text('أعلمني عند التوفر'),
+                      ),
+                    ),
         ),
       ),
     );
@@ -325,40 +327,37 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<void> _add(BuildContext context, Product product,
       {required bool goToCart}) async {
     final state = context.read<AppState>();
-    final ok = await state.addToCart(product, quantity: _quantity);
+    final ok = await state.addToCart(product);
     if (!context.mounted) return;
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-              state.lastError ?? 'تعذر إضافة المنتج إلى السلة، حاول مرة أخرى'),
-        ),
+      AppFeedback.error(
+        context,
+        state.lastError ?? 'تعذر إضافة المنتج إلى السلة، حاول مرة أخرى',
       );
       return;
     }
+
     if (goToCart) {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const CartScreen()),
       );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تمت إضافة ${product.name} إلى السلة')),
-      );
+      if (context.mounted) {
+        AppFeedback.success(context, 'تمت إضافة ${product.name} إلى السلة');
+      }
+      return;
     }
+
+    AppFeedback.success(
+      context,
+      'تمت إضافة ${product.name} إلى السلة',
+      actionLabel: 'عرض السلة',
+      onAction: () => _openCart(context),
+    );
   }
 
-  Future<void> _addRelated(BuildContext context, Product product) async {
-    final state = context.read<AppState>();
-    final ok = await state.addToCart(product);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          ok
-              ? 'تمت إضافة ${product.name} إلى السلة'
-              : (state.lastError ?? 'تعذر إضافة المنتج، حاول مرة أخرى'),
-        ),
-      ),
+  void _openCart(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const CartScreen()),
     );
   }
 }
@@ -405,40 +404,6 @@ class _ProductHero extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [Colors.transparent, Color(0xD9082032)],
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 14,
-                right: 14,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.92),
-                    borderRadius: BorderRadius.circular(999),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.ink.withOpacity(0.12),
-                        blurRadius: 12,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
-                  child: const Row(
-                    children: [
-                      Icon(Icons.verified_rounded,
-                          size: 15, color: AppColors.gold),
-                      SizedBox(width: 5),
-                      Text(
-                        'أصلي 100%',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -637,12 +602,12 @@ class _OutOfStockNotice extends StatelessWidget {
 class _RelatedProductCard extends StatelessWidget {
   final Product product;
   final VoidCallback onTap;
-  final VoidCallback onAdd;
+  final VoidCallback onViewCart;
 
   const _RelatedProductCard({
     required this.product,
     required this.onTap,
-    required this.onAdd,
+    required this.onViewCart,
   });
 
   @override
@@ -696,26 +661,10 @@ class _RelatedProductCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      InkWell(
-                        onTap: onAdd,
-                        borderRadius: BorderRadius.circular(9),
-                        child: Container(
-                          width: 30,
-                          height: 30,
-                          decoration: BoxDecoration(
-                            gradient: AppGradients.nightSoft,
-                            borderRadius: BorderRadius.circular(9),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.primary.withOpacity(0.24),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
-                              ),
-                            ],
-                          ),
-                          child: const Icon(Icons.add_rounded,
-                              size: 17, color: Colors.white),
-                        ),
+                      ProductCartControl(
+                        product: product,
+                        mini: true,
+                        onViewCart: onViewCart,
                       ),
                     ],
                   ),

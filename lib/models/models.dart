@@ -159,6 +159,13 @@ class CartItem {
   });
 
   double get lineTotal => product.price * quantity;
+
+  CartItem copyWith({int? quantity}) => CartItem(
+        id: id,
+        userId: userId,
+        product: product,
+        quantity: quantity ?? this.quantity,
+      );
 }
 
 class Address {
