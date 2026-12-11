@@ -157,11 +157,11 @@ body {
   color: #fff;
 }
 
-/* ---------- glass topbar + live pill ---------- */
+/* ---------- flat topbar + live pill ---------- */
 .topbar {
-  background: rgba(248, 250, 254, 0.72);
-  border-bottom-color: rgba(201, 154, 75, 0.16);
-  box-shadow: 0 10px 36px rgba(12, 28, 48, 0.04);
+  background: #fbfcff;
+  border-bottom-color: #e4e9f1;
+  box-shadow: 0 8px 24px rgba(12, 28, 48, 0.04);
 }
 
 .live-pill {
@@ -173,7 +173,7 @@ body {
   font-size: 10.5px;
   font-weight: 700;
   color: var(--gray-light);
-  background: rgba(255, 255, 255, 0.7);
+  background: #ffffff;
   border: 1px solid var(--line);
   white-space: nowrap;
   transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
@@ -181,8 +181,8 @@ body {
 
 .live-pill.online {
   color: var(--success);
-  border-color: rgba(30, 158, 106, 0.22);
-  background: rgba(228, 246, 238, 0.8);
+  border-color: #bfe9d7;
+  background: var(--success-soft);
 }
 
 .live-dot {
@@ -266,8 +266,8 @@ body {
 }
 
 .hero-icon {
-  background: rgba(232, 201, 138, 0.16);
-  border-color: rgba(232, 201, 138, 0.35);
+  background: #123f5d;
+  border-color: #6c5a38;
   color: var(--gold-light);
 }
 
@@ -285,12 +285,12 @@ body {
 }
 
 .modal-card {
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid #e4eaf2;
   box-shadow: 0 40px 100px rgba(5, 20, 34, 0.32);
 }
 
 .modal-header {
-  background: linear-gradient(180deg, rgba(251, 243, 228, 0.55), transparent);
+  background: #faf8f3;
 }
 
 .input:focus,

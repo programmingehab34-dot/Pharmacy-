@@ -155,12 +155,10 @@
   width: 94px;
   height: 94px;
   border-radius: 28px;
-  background: rgba(255, 255, 255, 0.13);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #0d3552;
+  border: 1px solid #38688b;
   display: grid;
   place-items: center;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
   box-shadow: 0 16px 40px rgba(0, 30, 55, 0.22);
   transform: rotate(-6deg);
   color: #fff;
@@ -189,10 +187,14 @@
 .chip-two {
   bottom: 16px;
   inset-inline-end: 6px;
-  background: rgba(255, 255, 255, 0.16);
+  background: #0d3552;
   color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.24);
+  border: 1px solid #38688b;
   box-shadow: none;
+}
+
+.hero-card :focus-visible {
+  outline-color: rgba(255, 255, 255, 0.78);
 }
 
 /* ---------- KPI cards ---------- */
@@ -366,6 +368,12 @@
 
 .clickable-row {
   cursor: pointer;
+}
+
+.clickable-row:focus-visible {
+  background: #f2f8ff;
+  outline: 2px solid var(--primary-light);
+  outline-offset: -2px;
 }
 
 .order-id {

@@ -160,7 +160,7 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           <LogOut size={16} />
           تسجيل الخروج
         </button>
-        <p className="sidebar-version">لوحة التحكم · المرحلة الثالثة</p>
+        <p className="sidebar-version">لوحة التحكم · الإصدار 1.0</p>
       </div>
     </aside>
   );
@@ -232,6 +232,8 @@ export function AppLayout({ children }: { children?: ReactNode }) {
           <div className="topbar-end">
             <span
               className={`live-pill${live ? ' online' : ''}`}
+              role="status"
+              aria-live="polite"
               title={
                 live
                   ? 'متصل بالتحديثات اللحظية من Supabase'

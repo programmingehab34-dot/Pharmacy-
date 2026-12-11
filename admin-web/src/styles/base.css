@@ -942,9 +942,7 @@ img {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(12, 20, 30, 0.55);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: rgba(7, 27, 44, 0.62);
   display: flex;
   align-items: center;
   justify-content: center;

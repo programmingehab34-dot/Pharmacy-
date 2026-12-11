@@ -447,40 +447,38 @@ export function DashboardPage() {
                 </Link>
               </li>
               <li>
-                <span className="attention-row disabled">
+                <Link to="/consultations">
                   <span className="attention-icon primary">
                     <MessageSquare size={18} />
                   </span>
                   <span>
                     <strong>استشارات معلقة</strong>
-                    <small>تُدار في المرحلة الثانية</small>
+                    <small>راجع الرسائل وردّ على العملاء</small>
                   </span>
                   <span className="attention-value">
                     {formatNumber(data.pendingConsultations)}
                   </span>
-                  <span className="soon-badge">قريباً</span>
-                </span>
+                </Link>
               </li>
               <li>
-                <span className="attention-row disabled">
+                <Link to="/support">
                   <span className="attention-icon coral">
                     <Headphones size={18} />
                   </span>
                   <span>
                     <strong>تذاكر دعم مفتوحة</strong>
-                    <small>تُدار في المرحلة الثانية</small>
+                    <small>تابع طلبات المساعدة المفتوحة</small>
                   </span>
                   <span className="attention-value">
                     {formatNumber(data.openTickets)}
                   </span>
-                  <span className="soon-badge">قريباً</span>
-                </span>
+                </Link>
               </li>
             </ul>
 
             <div className="attention-note">
               <Info size={15} />
-              الاستشارات والدعم سيكونان جاهزين في المرحلة التالية.
+              الاستشارات وتذاكر الدعم جاهزة للمتابعة من القائمة الجانبية.
             </div>
           </section>
         </aside>
