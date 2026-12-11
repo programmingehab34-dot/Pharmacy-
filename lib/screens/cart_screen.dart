@@ -50,7 +50,7 @@ class CartView extends StatelessWidget {
     final state = context.watch<AppState>();
     if (state.cart.isEmpty) {
       return EmptyState(
-        icon: Icons.shopping_bag_outlined,
+        icon: Icons.shopping_cart_rounded,
         title: 'سلتك فارغة',
         subtitle:
             'لم تقم بإضافة أي منتج بعد. تصفح الأقسام وأضف ما تحتاجه من أدوية ومنتجات العناية.',

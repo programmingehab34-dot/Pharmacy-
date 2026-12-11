@@ -546,27 +546,43 @@ class _OrderCard extends StatelessWidget {
           const Divider(height: 18),
           Row(
             children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    const Text('الإجمالي',
-                        style:
-                            TextStyle(fontSize: 12, color: AppColors.gray)),
-                    const SizedBox(width: 5),
-                    Flexible(
-                      child: Text(
-                        formatMoney(order.total),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.primaryDark),
-                      ),
-                    ),
-                  ],
+              const Text('الإجمالي',
+                  style: TextStyle(fontSize: 12, color: AppColors.gray)),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  formatMoney(order.total),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryDark),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (order.status == 'pending' || order.status == 'confirmed')
+                OutlinedButton.icon(
+                  onPressed: () => _cancelOrder(context, state, order),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                    side: BorderSide(color: AppColors.danger.withOpacity(0.45)),
+                    minimumSize: const Size(0, 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                    textStyle: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w700),
+                  ),
+                  icon: const Icon(Icons.cancel_outlined, size: 14),
+                  label: const Text('إلغاء الطلب'),
+                ),
               TextButton(
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
@@ -640,6 +656,42 @@ class _ProgressBar extends StatelessWidget {
         valueColor: AlwaysStoppedAnimation<Color>(color),
       ),
     );
+  }
+}
+
+Future<void> _cancelOrder(
+    BuildContext context, AppState state, Order order) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      icon: Container(
+        width: 56,
+        height: 56,
+        decoration: const BoxDecoration(color: AppColors.dangerSoft, shape: BoxShape.circle),
+        child: const Icon(Icons.cancel_outlined, color: AppColors.danger, size: 28),
+      ),
+      title: const Text('إلغاء الطلب؟'),
+      content: Text(
+        'هل تريد إلغاء الطلب #${order.id}؟ يمكن الإلغاء فقط قبل بدء التجهيز.',
+        style: const TextStyle(height: 1.6),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('رجوع')),
+        FilledButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          style: FilledButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white),
+          child: const Text('إلغاء الطلب'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  final ok = await state.updateOrderStatus(order.id!, 'cancelled');
+  if (!context.mounted) return;
+  if (ok) {
+    AppFeedback.success(context, 'تم إلغاء الطلب #${order.id} بنجاح');
+  } else {
+    AppFeedback.error(context, state.lastError ?? 'تعذر إلغاء الطلب الآن. قد يكون الطلب بدأ التجهيز.');
   }
 }
 

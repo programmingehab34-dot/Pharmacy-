@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import 'cart_screen.dart';
 import 'pharmacist_chat_screen.dart';
@@ -266,11 +267,10 @@ class _PrescriptionReviewScreenState
     if (!mounted) return;
     setState(() => _adding = false);
     if (added == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر إضافة الأدوية للسلة')),
-      );
+      AppFeedback.error(context, 'تعذر إضافة الأدوية للسلة');
       return;
     }
+    AppFeedback.success(context, 'تمت إضافة $added من الأدوية إلى السلة');
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const CartScreen()),
     );

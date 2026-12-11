@@ -49,7 +49,7 @@ class MenuScreen extends StatelessWidget {
         children: [
           _section(context, 'المتجر والطلبات', [
             _item(context, 'عرض المنتجات', Icons.storefront, () => const ProductShowcaseScreen()),
-            _item(context, 'عربة التسوق', Icons.shopping_cart, () => const CartScreen()),
+            _item(context, 'عربة التسوق', Icons.shopping_cart_rounded, () => const CartScreen()),
             _item(context, 'إتمام الشراء', Icons.payment, () => const CheckoutScreen()),
             _item(context, 'فشل الدفع', Icons.error_outline, () => const PaymentFailedScreen()),
             _item(context, 'تتبع الطلب', Icons.local_shipping, () => const OrderTrackingScreen()),

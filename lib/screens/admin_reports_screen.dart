@@ -107,7 +107,7 @@ class AdminReportsScreen extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _ReportStat(
-                      icon: Icons.shopping_bag_outlined,
+                      icon: Icons.shopping_cart_rounded,
                       value: '${orders.length}',
                       label: 'إجمالي الطلبات',
                       color: AppColors.primary,

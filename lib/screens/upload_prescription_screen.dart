@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 
@@ -215,11 +216,7 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
       final bytes = await picked.readAsBytes();
       if (!mounted) return;
       if (bytes.length > _maxPrescriptionBytes) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('حجم الصورة كبير. اختر صورة أصغر من 10 ميجابايت.'),
-          ),
-        );
+        AppFeedback.warning(context, 'حجم الصورة كبير. اختر صورة أصغر من 10 ميجابايت.');
         return;
       }
       setState(() {
@@ -228,9 +225,7 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
       });
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر فتح الكاميرا أو المعرض، حاول مرة أخرى')),
-      );
+      AppFeedback.error(context, 'تعذر فتح الكاميرا أو المعرض، حاول مرة أخرى');
     }
   }
 
@@ -324,9 +319,7 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
   Future<void> _submit() async {
     final image = _image;
     if (image == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى إرفاق صورة الوصفة أولاً')),
-      );
+      AppFeedback.warning(context, 'يرجى إرفاق صورة الوصفة أولاً');
       return;
     }
     final state = context.read<AppState>();
@@ -340,11 +333,7 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
       );
       if (!mounted) return;
       if (id == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(state.lastError ?? 'تعذر إرسال الوصفة، حاول مرة أخرى'),
-          ),
-        );
+        AppFeedback.error(context, state.lastError ?? 'تعذر إرسال الوصفة، حاول مرة أخرى');
         return;
       }
       await showDialog<void>(
@@ -366,9 +355,7 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر قراءة الصورة، حاول مرة أخرى')),
-      );
+      AppFeedback.error(context, 'تعذر قراءة الصورة، حاول مرة أخرى');
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

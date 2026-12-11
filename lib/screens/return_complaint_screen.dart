@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 
 class ReturnComplaintScreen extends StatefulWidget {
@@ -140,10 +141,7 @@ class _ReturnComplaintScreenState extends State<ReturnComplaintScreen> {
 
   Future<void> _submit() async {
     if (_details.text.trim().length < 10) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('يرجى كتابة تفاصيل المشكلة (10 أحرف على الأقل)')),
-      );
+      AppFeedback.warning(context, 'يرجى كتابة تفاصيل المشكلة (10 أحرف على الأقل)');
       return;
     }
     setState(() => _sending = true);
@@ -158,12 +156,7 @@ class _ReturnComplaintScreenState extends State<ReturnComplaintScreen> {
     if (!mounted) return;
     setState(() => _sending = false);
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content:
-              Text(state.lastError ?? 'تعذر إرسال الطلب، حاول مرة أخرى'),
-        ),
-      );
+      AppFeedback.error(context, state.lastError ?? 'تعذر إرسال الطلب، حاول مرة أخرى');
       return;
     }
     await showDialog<void>(

@@ -357,7 +357,7 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         SoftButton(
-          icon: Icons.shopping_bag_outlined,
+          icon: Icons.shopping_cart_rounded,
           badge: state.cartCount,
           onPressed: () => HomeScreen._push(context, const CartScreen()),
         ),

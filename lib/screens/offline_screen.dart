@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 
@@ -25,19 +26,10 @@ class _OfflineScreenState extends State<OfflineScreen> {
     setState(() => _checking = false);
 
     if (state.lastError == null && state.initError == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تم استعادة الاتصال بنجاح'),
-          backgroundColor: AppColors.successText,
-        ),
-      );
+      AppFeedback.success(context, 'تم استعادة الاتصال بنجاح');
       Navigator.of(context).maybePop();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('لا يزال الاتصال غير مستقر، تحقق من الشبكة وحاول مجدداً'),
-        ),
-      );
+      AppFeedback.error(context, 'لا يزال الاتصال غير مستقر، تحقق من الشبكة وحاول مجدداً');
     }
   }
 

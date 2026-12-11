@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import 'consult_setup_screen.dart';
 
@@ -221,9 +222,7 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
     if (value.isEmpty) return;
     final id = widget.consultationId;
     if (id == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ابدأ استشارة أولاً لتتمكن من المراسلة')),
-      );
+      AppFeedback.warning(context, 'ابدأ استشارة أولاً لتتمكن من المراسلة');
       return;
     }
     _controller.clear();
@@ -233,9 +232,7 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
         );
     if (!mounted) return;
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر إرسال الرسالة، حاول مرة أخرى')),
-      );
+      AppFeedback.error(context, 'تعذر إرسال الرسالة، حاول مرة أخرى');
       return;
     }
     setState(() {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_theme.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import 'main_shell.dart';
 
@@ -166,9 +167,7 @@ class _OtpVerificationScreenState extends State<OtpVerificationScreen> {
                 TextButton(
                   onPressed: () {
                     _startTimer();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('تم إعادة إرسال الرمز')),
-                    );
+                    AppFeedback.success(context, 'تم إعادة إرسال الرمز');
                   },
                   child: const Text('إعادة إرسال الرمز',
                       style: TextStyle(fontSize: 12)),

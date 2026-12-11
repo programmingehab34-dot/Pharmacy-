@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 import 'consult_setup_screen.dart';
@@ -298,8 +299,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   void _toast(String message) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    AppFeedback.info(context, message);
   }
 
   Future<void> _send() async {

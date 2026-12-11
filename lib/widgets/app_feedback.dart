@@ -20,7 +20,7 @@ class AppFeedback {
     String message, {
     String? actionLabel,
     VoidCallback? onAction,
-    Duration duration = const Duration(seconds: 3),
+    Duration duration = const Duration(seconds: 4),
   }) {
     _show(
       context,
@@ -37,7 +37,7 @@ class AppFeedback {
     String message, {
     String? actionLabel,
     VoidCallback? onAction,
-    Duration duration = const Duration(seconds: 4),
+    Duration duration = const Duration(seconds: 6),
   }) {
     _show(
       context,
@@ -54,7 +54,7 @@ class AppFeedback {
     String message, {
     String? actionLabel,
     VoidCallback? onAction,
-    Duration duration = const Duration(seconds: 3),
+    Duration duration = const Duration(seconds: 4),
   }) {
     _show(
       context,
@@ -71,7 +71,7 @@ class AppFeedback {
     String message, {
     String? actionLabel,
     VoidCallback? onAction,
-    Duration duration = const Duration(seconds: 3),
+    Duration duration = const Duration(seconds: 4),
   }) {
     _show(
       context,
@@ -133,6 +133,8 @@ class AppFeedback {
           elevation: 10,
           margin: const EdgeInsets.fromLTRB(16, 8, 16, 14),
           duration: duration,
+          showCloseIcon: actionLabel == null || onAction == null,
+          closeIconColor: foreground.withOpacity(0.85),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),

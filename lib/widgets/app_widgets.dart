@@ -660,25 +660,119 @@ class ProductImage extends StatelessWidget {
     this.iconSize = 38,
   });
 
+  static IconData _iconFor(Product product) {
+    final name = product.name.toLowerCase();
+    bool has(List<String> words) => words.any(name.contains);
+    if (has(['حقن', 'أمبول', 'امبول', 'فيال', 'إنسولين', 'انسولين', 'injection'])) {
+      return Icons.vaccines_rounded;
+    }
+    if (has(['بخاخ', 'استنشاق', 'رذاذ', 'spray', 'inhaler'])) {
+      return Icons.air_rounded;
+    }
+    if (has(['قطرة', 'قطرات', 'نقط', 'drops'])) {
+      return Icons.water_drop_rounded;
+    }
+    if (has(['شراب', 'معلق', 'سائل', 'syrup', 'suspension'])) {
+      return Icons.medication_liquid_rounded;
+    }
+    if (has(['كريم', 'مرهم', 'جل', 'لوشن', 'cream', 'ointment', 'lotion'])) {
+      return Icons.healing_rounded;
+    }
+    if (has(['شاش', 'ضماد', 'لاصق', 'bandage', 'gauze'])) {
+      return Icons.medical_services_rounded;
+    }
+    if (has(['فيتامين', 'vitamin', 'حديد', 'كالسيوم', 'zinc'])) {
+      return Icons.eco_rounded;
+    }
+    if (has(['مطهر', 'معقم', 'كحول', 'كمامة', 'mask', 'sanitizer'])) {
+      return Icons.sanitizer_rounded;
+    }
+    if (has(['حبوب', 'أقراص', 'اقراص', 'كبسول', 'tablet', 'capsule'])) {
+      return Icons.medication_rounded;
+    }
+    return AppCategories.iconFor(product.category);
+  }
+
+  static const _categoryPalette = <String, (Color, Color, Color)>{
+    'مسكنات': (Color(0xFFEAF4FF), Color(0xFFD7E9FB), Color(0xFF1C6090)),
+    'فيتامينات': (Color(0xFFEAF8F1), Color(0xFFD8EFE4), Color(0xFF0E7C5A)),
+    'العناية بالبشرة': (Color(0xFFFBEFF2), Color(0xFFF6DDE5), Color(0xFFC96C8A)),
+    'الأم والطفل': (Color(0xFFF4F0FB), Color(0xFFE8DFF7), Color(0xFF7A5CC7)),
+    'السكري': (Color(0xFFEDF6FD), Color(0xFFDCECF8), Color(0xFF2E7DAF)),
+    'القلب والضغط': (Color(0xFFFDEEEE), Color(0xFFF8DCDC), Color(0xFFD45B5B)),
+    'الجهاز التنفسي': (Color(0xFFEEF6FD), Color(0xFFDDEAF8), Color(0xFF4C8FCB)),
+    'مضادات حيوية': (Color(0xFFFFF8E8), Color(0xFFFBEEC8), Color(0xFFB77900)),
+    'الهضم والمعدة': (Color(0xFFEEF9F3), Color(0xFFDDF1E7), Color(0xFF1E9E6A)),
+    'الحساسية': (Color(0xFFF1F7F0), Color(0xFFE1EEE0), Color(0xFF5B8E5A)),
+  };
+
   @override
   Widget build(BuildContext context) {
     final borderRadius = radius ?? BorderRadius.circular(16);
+    final palette = _categoryPalette[product.category] ??
+        (AppColors.ice, AppColors.iceDeep, AppColors.primary);
     final fallback = Container(
       width: width,
       height: height,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
-          colors: [AppColors.ice, AppColors.iceDeep],
+          colors: [palette.$1, palette.$2, Colors.white],
         ),
       ),
-      child: Center(
-        child: Icon(
-          AppCategories.iconFor(product.category),
-          size: iconSize,
-          color: AppColors.primary,
-        ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -18,
+            left: -10,
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: palette.$3.withOpacity(0.06)),
+            ),
+          ),
+          Positioned(
+            bottom: -20,
+            right: -8,
+            child: Container(
+              width: 84,
+              height: 84,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withOpacity(0.55)),
+            ),
+          ),
+          Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: iconSize * 1.35,
+                  height: iconSize * 1.35,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.78),
+                    borderRadius: BorderRadius.circular(iconSize * 0.42),
+                    border: Border.all(color: palette.$3.withOpacity(0.10)),
+                    boxShadow: [
+                      BoxShadow(color: palette.$3.withOpacity(0.10), blurRadius: 18, offset: const Offset(0, 8)),
+                    ],
+                  ),
+                  child: Icon(_iconFor(product), size: iconSize * 0.72, color: palette.$3),
+                ),
+                SizedBox(height: iconSize * 0.18),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  child: Text(
+                    product.category,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: (iconSize * 0.24).clamp(9.0, 12.0), fontWeight: FontWeight.w700, color: palette.$3.withOpacity(0.75)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
 

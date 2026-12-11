@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 
@@ -111,13 +112,11 @@ class MedRemindersScreen extends StatelessWidget {
     if (reminder == null || !context.mounted) return;
     final ok = await state.addReminder(reminder);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(ok
-            ? 'تمت إضافة التذكير بنجاح'
-            : (state.lastError ?? 'تعذر حفظ التذكير، حاول مرة أخرى')),
-      ),
-    );
+    if (ok) {
+      AppFeedback.success(context, 'تمت إضافة التذكير بنجاح');
+    } else {
+      AppFeedback.error(context, state.lastError ?? 'تعذر حفظ التذكير، حاول مرة أخرى');
+    }
   }
 }
 
@@ -504,13 +503,11 @@ class _ReminderCard extends StatelessWidget {
   Future<void> _markTaken(BuildContext context, AppState state) async {
     final ok = await state.markReminderTaken(reminder);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(ok
-            ? 'تم تسجيل تناول ${reminder.medicine}'
-            : (state.lastError ?? 'تعذر تسجيل التناول، حاول مرة أخرى')),
-      ),
-    );
+    if (ok) {
+      AppFeedback.success(context, 'تم تسجيل تناول ${reminder.medicine}');
+    } else {
+      AppFeedback.error(context, state.lastError ?? 'تعذر تسجيل التناول، حاول مرة أخرى');
+    }
   }
 
   Future<void> _confirmDelete(

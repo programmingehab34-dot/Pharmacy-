@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import 'pharmacist_chat_screen.dart';
 
@@ -212,9 +213,7 @@ class _ConsultSetupScreenState extends State<ConsultSetupScreen> {
 
   Future<void> _submit() async {
     if (_notes.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى كتابة وصف الحالة أو سؤالك')),
-      );
+      AppFeedback.warning(context, 'يرجى كتابة وصف الحالة أو سؤالك');
       return;
     }
 
@@ -237,12 +236,7 @@ class _ConsultSetupScreenState extends State<ConsultSetupScreen> {
     setState(() => _submitting = false);
 
     if (id == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content:
-              Text(state.lastError ?? 'تعذر حجز الاستشارة، حاول مرة أخرى'),
-        ),
-      );
+      AppFeedback.error(context, state.lastError ?? 'تعذر حجز الاستشارة، حاول مرة أخرى');
       return;
     }
 

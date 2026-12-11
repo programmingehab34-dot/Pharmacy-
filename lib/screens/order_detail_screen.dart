@@ -23,6 +23,7 @@ class OrderDetailScreen extends StatefulWidget {
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   bool _fetching = false;
   bool _attempted = false;
+  bool _cancelling = false;
   String? _fetchError;
 
   @override
@@ -384,6 +385,49 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ),
           ),
           const SizedBox(height: 20),
+          if (order.status == 'pending' || order.status == 'confirmed') ...[
+            AppCard(
+              color: AppColors.dangerSoft.withOpacity(0.45),
+              border: BorderSide(color: AppColors.danger.withOpacity(0.18)),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.info_outline_rounded, color: AppColors.danger),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'يمكنك إلغاء الطلب قبل بدء التجهيز. سيتم إرجاع الكميات للمخزون تلقائياً.',
+                      style: TextStyle(fontSize: 11.5, height: 1.6, color: AppColors.dangerText),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _cancelling ? null : () => _cancelOrder(context, state, order),
+                icon: _cancelling
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.cancel_outlined, size: 18),
+                label: Text(_cancelling ? 'جارٍ إلغاء الطلب...' : 'إلغاء الطلب'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.danger,
+                  side: const BorderSide(color: AppColors.danger),
+                  minimumSize: const Size(0, 50),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
           Row(
             children: [
               Expanded(
@@ -427,6 +471,56 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _cancelOrder(
+      BuildContext context, AppState state, Order order) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        icon: Container(
+          width: 56,
+          height: 56,
+          decoration: const BoxDecoration(
+            color: AppColors.dangerSoft,
+            shape: BoxShape.circle,
+          ),
+          child: const Icon(Icons.cancel_outlined, color: AppColors.danger, size: 28),
+        ),
+        title: const Text('إلغاء الطلب؟'),
+        content: Text(
+          'سيتم إلغاء الطلب #${order.id}. يمكنك إلغاء الطلب فقط قبل بدء التجهيز.',
+          style: const TextStyle(height: 1.6),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('نعم، إلغاء الطلب'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    setState(() => _cancelling = true);
+    final ok = await state.updateOrderStatus(order.id!, 'cancelled');
+    if (!context.mounted) return;
+    setState(() => _cancelling = false);
+    if (ok) {
+      AppFeedback.success(context, 'تم إلغاء الطلب #${order.id} بنجاح');
+    } else {
+      AppFeedback.error(
+        context,
+        state.lastError ?? 'تعذر إلغاء الطلب الآن. قد يكون الطلب بدأ التجهيز.',
+      );
+    }
   }
 
   Future<void> _reorder(

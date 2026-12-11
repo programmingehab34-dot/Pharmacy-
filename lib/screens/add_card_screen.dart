@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 
 class AddCardScreen extends StatelessWidget {
@@ -101,9 +102,7 @@ class AddCardScreen extends StatelessWidget {
 
   Future<void> _openForm(BuildContext context, AppState state) async {
     if (state.user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('سجّل الدخول لإضافة بطاقة دفع')),
-      );
+      AppFeedback.warning(context, 'سجّل الدخول لإضافة بطاقة دفع');
       return;
     }
     final card = await showModalBottomSheet<PaymentCard>(
@@ -115,9 +114,11 @@ class AddCardScreen extends StatelessWidget {
     if (card == null || !context.mounted) return;
     await state.addCard(card);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تمت إضافة البطاقة بنجاح')),
-    );
+    if (state.lastError == null) {
+      AppFeedback.success(context, 'تمت إضافة البطاقة بنجاح');
+    } else {
+      AppFeedback.error(context, state.lastError!);
+    }
   }
 
   Future<void> _confirmDelete(

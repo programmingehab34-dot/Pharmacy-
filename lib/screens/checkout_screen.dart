@@ -41,7 +41,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return Scaffold(
         appBar: AppBar(title: const Text('إتمام الطلب')),
         body: const EmptyState(
-          icon: Icons.shopping_bag_outlined,
+          icon: Icons.shopping_cart_rounded,
           title: 'لا يوجد طلب',
           subtitle: 'سلتك فارغة، أضف منتجات أولاً ثم عد لإتمام الطلب.',
         ),

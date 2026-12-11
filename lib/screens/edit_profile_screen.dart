@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import 'reset_password_screen.dart';
 
@@ -66,10 +67,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   AppAvatar(name: user.name, size: 88),
                   const SizedBox(height: 8),
                   TextButton.icon(
-                    onPressed: () => ScaffoldMessenger.of(context)
-                        .showSnackBar(const SnackBar(
-                            content: Text(
-                                'تغيير الصورة سيتوفر في التحديث القادم'))),
+                    onPressed: () => AppFeedback.info(
+                        context, 'تغيير الصورة سيتوفر في التحديث القادم'),
                     icon: const Icon(Icons.photo_camera_outlined, size: 17),
                     label: const Text('تغيير الصورة الشخصية',
                         style: TextStyle(fontSize: 11.5)),
@@ -186,13 +185,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         phone: _phone.text,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(error ?? 'تم حفظ التعديلات بنجاح'),
-            backgroundColor:
-                error == null ? AppColors.success : AppColors.danger),
-      );
-      if (error == null) Navigator.of(context).pop();
+      if (error == null) {
+        AppFeedback.success(context, 'تم حفظ التعديلات بنجاح');
+        Navigator.of(context).pop();
+      } else {
+        AppFeedback.error(context, error);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

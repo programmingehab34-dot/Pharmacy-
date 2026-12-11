@@ -47,7 +47,7 @@ class _ProductShowcaseScreenState extends State<ProductShowcaseScreen> {
           Padding(
             padding: const EdgeInsets.only(left: 16, top: 8, bottom: 8),
             child: SoftButton(
-              icon: Icons.shopping_bag_outlined,
+              icon: Icons.shopping_cart_rounded,
               badge: state.cartCount,
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const CartScreen()),
