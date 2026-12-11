@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
+import '../widgets/app_feedback.dart';
 import '../widgets/app_widgets.dart';
 import '../widgets/visuals.dart';
 
@@ -94,15 +97,17 @@ class AddressScreen extends StatelessWidget {
         ? await state.addAddress(result)
         : await state.updateAddress(result);
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(ok
-            ? (existing == null
-                ? 'تمت إضافة العنوان بنجاح'
-                : 'تم تحديث العنوان بنجاح')
-            : (state.lastError ?? 'تعذر حفظ العنوان، حاول مرة أخرى')),
-      ),
-    );
+    if (ok) {
+      AppFeedback.success(
+        context,
+        existing == null ? 'تمت إضافة العنوان بنجاح' : 'تم تحديث العنوان بنجاح',
+      );
+    } else {
+      AppFeedback.error(
+        context,
+        state.lastError ?? 'تعذر حفظ العنوان، حاول مرة أخرى',
+      );
+    }
   }
 
   Future<void> _confirmDelete(
@@ -127,6 +132,12 @@ class AddressScreen extends StatelessWidget {
     );
     if (confirmed == true && context.mounted) {
       await state.deleteAddress(address);
+      if (!context.mounted) return;
+      if (state.lastError == null) {
+        AppFeedback.info(context, 'تم حذف العنوان');
+      } else {
+        AppFeedback.error(context, state.lastError!);
+      }
     }
   }
 }
@@ -576,6 +587,9 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
   late final TextEditingController _phone;
   late bool _isDefault;
   String? _error;
+  bool _locating = false;
+  String? _locationStatus;
+  bool _locationResolved = false;
 
   static const _quickLabels = ['المنزل', 'العمل', 'بيت العائلة'];
 
@@ -607,6 +621,169 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
     _building.dispose();
     _phone.dispose();
     super.dispose();
+  }
+
+  Future<void> _useCurrentLocation() async {
+    if (_locating) return;
+    setState(() {
+      _locating = true;
+      _error = null;
+      _locationStatus = 'جارٍ التحقق من صلاحية الموقع...';
+    });
+
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (!mounted) return;
+        setState(() {
+          _locating = false;
+          _locationStatus = 'خدمة الموقع غير مفعّلة على الجهاز.';
+        });
+        AppFeedback.warning(
+          context,
+          'فعّل خدمة الموقع (GPS) ثم حاول مرة أخرى.',
+          actionLabel: 'الإعدادات',
+          onAction: Geolocator.openLocationSettings,
+        );
+        return;
+      }
+
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+
+      if (!mounted) return;
+
+      if (permission == LocationPermission.denied) {
+        setState(() {
+          _locating = false;
+          _locationStatus = 'تم رفض صلاحية الموقع.';
+        });
+        AppFeedback.warning(
+          context,
+          'نحتاج صلاحية الموقع لتحديد عنوانك تلقائياً. يمكنك إدخال العنوان يدوياً.',
+        );
+        return;
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        setState(() {
+          _locating = false;
+          _locationStatus = 'صلاحية الموقع مرفوضة بشكل دائم.';
+        });
+        AppFeedback.error(
+          context,
+          'صلاحية الموقع مرفوضة بشكل دائم. فعّلها من إعدادات التطبيق ثم عُد للمحاولة.',
+          actionLabel: 'الإعدادات',
+          onAction: Geolocator.openAppSettings,
+        );
+        return;
+      }
+
+      setState(() => _locationStatus = 'جارٍ تحديد موقعك الحالي...');
+
+      final position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+        timeLimit: const Duration(seconds: 15),
+      );
+
+      String? city;
+      String? district;
+      String? street;
+      String? building;
+      var geocoded = false;
+      try {
+        final placemarks = await placemarkFromCoordinates(
+          position.latitude,
+          position.longitude,
+        );
+        if (placemarks.isNotEmpty) {
+          final place = placemarks.first;
+          city = _pickFirst([
+            place.locality,
+            place.administrativeArea,
+            place.subAdministrativeArea,
+          ]);
+          district = _pickFirst([
+            place.subLocality,
+            place.subAdministrativeArea,
+            place.locality,
+          ]);
+          street = _composeStreet(place);
+          building = _pickFirst([place.name, place.subThoroughfare]);
+          if (building != null && street != null && building == street) {
+            building = _pickFirst([place.subThoroughfare]);
+          }
+          geocoded = [city, district, street, building].any((v) => v != null && v.isNotEmpty);
+        }
+      } catch (_) {
+        // الإحداثيات وصلت؛ نسمح بإكمال العنوان يدوياً إذا فشل تحويلها لنص.
+      }
+
+      if (!mounted) return;
+      setState(() {
+        if (city != null && city.isNotEmpty) _city.text = city;
+        if (district != null && district.isNotEmpty) _district.text = district;
+        if (street != null && street.isNotEmpty) _street.text = street;
+        if (building != null && building.isNotEmpty && _building.text.trim().isEmpty) {
+          _building.text = building;
+        }
+        _locating = false;
+        _locationResolved = geocoded;
+        _locationStatus = geocoded
+            ? 'تم تحديد موقعك. راجع التفاصيل ثم احفظ العنوان.'
+            : 'تم الوصول لموقعك، لكن تعذر تحويله لعنوان نصي. أكمل التفاصيل يدوياً.';
+      });
+
+      if (geocoded) {
+        AppFeedback.success(
+          context,
+          'تم تحديد موقعك بنجاح. تأكد من تفاصيل العنوان قبل الحفظ.',
+        );
+      } else {
+        AppFeedback.warning(
+          context,
+          'تم تحديد موقعك، لكن لم نتمكن من قراءة اسم الشارع تلقائياً. أكمل العنوان يدوياً.',
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _locating = false;
+        _locationStatus = 'تعذر تحديد الموقع تلقائياً.';
+      });
+      AppFeedback.error(
+        context,
+        'تعذر تحديد موقعك الآن. تأكد من تفعيل GPS وصلاحية الموقع ثم حاول مرة أخرى.',
+      );
+    }
+  }
+
+  static String? _pickFirst(List<String?> values) {
+    for (final value in values) {
+      final text = value?.trim() ?? '';
+      if (text.isEmpty) continue;
+      final lower = text.toLowerCase();
+      if (lower == 'unnamed road' || lower == 'unknown') continue;
+      return text;
+    }
+    return null;
+  }
+
+  static String? _composeStreet(Placemark place) {
+    final thoroughfare = place.thoroughfare?.trim() ?? '';
+    final subThoroughfare = place.subThoroughfare?.trim() ?? '';
+    final street = place.street?.trim() ?? '';
+    final name = place.name?.trim() ?? '';
+
+    if (thoroughfare.isNotEmpty && subThoroughfare.isNotEmpty) {
+      return '$thoroughfare $subThoroughfare';
+    }
+    if (thoroughfare.isNotEmpty) return thoroughfare;
+    if (street.isNotEmpty) return street;
+    if (name.isNotEmpty) return name;
+    return null;
   }
 
   @override
@@ -672,7 +849,14 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
+            _LocationCard(
+              locating: _locating,
+              resolved: _locationResolved,
+              status: _locationStatus,
+              onPressed: _useCurrentLocation,
+            ),
+            const SizedBox(height: 16),
             Wrap(
               spacing: 7,
               runSpacing: 7,
@@ -838,5 +1022,90 @@ class _AddressFormSheetState extends State<_AddressFormSheet> {
       isDefault: _isDefault,
     );
     Navigator.of(context).pop(address);
+  }
+}
+
+class _LocationCard extends StatelessWidget {
+  final bool locating;
+  final bool resolved;
+  final String? status;
+  final VoidCallback onPressed;
+
+  const _LocationCard({
+    required this.locating,
+    required this.resolved,
+    required this.status,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = resolved ? AppColors.success : AppColors.primary;
+    final bg = resolved ? AppColors.successSoft : AppColors.ice;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withOpacity(0.14)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: locating
+                    ? const Padding(
+                        padding: EdgeInsets.all(11),
+                        child: CircularProgressIndicator(strokeWidth: 2.2),
+                      )
+                    : Icon(
+                        resolved ? Icons.my_location_rounded : Icons.gps_fixed_rounded,
+                        color: color,
+                      ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'تحديد الموقع تلقائياً',
+                      style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AppColors.ink),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      status ?? 'سنستخدم GPS لملء المدينة والحي والشارع تلقائياً، مع طلب صلاحية الموقع منك أولاً.',
+                      style: const TextStyle(fontSize: 10.8, height: 1.55, color: AppColors.gray),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: locating ? null : onPressed,
+              icon: Icon(resolved ? Icons.refresh_rounded : Icons.my_location_rounded, size: 18),
+              label: Text(locating ? 'جارٍ تحديد الموقع...' : (resolved ? 'تحديث موقعي' : 'استخدم موقعي الحالي')),
+              style: FilledButton.styleFrom(
+                backgroundColor: color,
+                foregroundColor: Colors.white,
+                minimumSize: const Size(0, 46),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
