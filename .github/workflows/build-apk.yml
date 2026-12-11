@@ -85,9 +85,10 @@ jobs:
           set -euo pipefail
           if [ -z "${SUPABASE_ANON_KEY:-}" ]; then
             echo "::warning::SUPABASE_ANON_KEY secret is not set; the APK will open on the setup-required screen."
-            flutter build apk --release --split-per-abi
+            # R8 in the Flutter 3.19 toolchain cannot process sealed classes from record_android.
+            flutter build apk --release --split-per-abi --no-shrink
           else
-            flutter build apk --release --split-per-abi \
+            flutter build apk --release --split-per-abi --no-shrink \
               --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
           fi
 
@@ -97,9 +98,9 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${SUPABASE_ANON_KEY:-}" ]; then
-            flutter build apk --release
+            flutter build apk --release --no-shrink
           else
-            flutter build apk --release \
+            flutter build apk --release --no-shrink \
               --dart-define=SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY"
           fi
 
