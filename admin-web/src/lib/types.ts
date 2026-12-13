@@ -261,3 +261,52 @@ export interface StoreSettings {
   support_hours: string;
   updated_at: string | null;
 }
+
+/* ============================================================
+   Phase 6 — admin notifications and live dashboard counters.
+   ============================================================ */
+
+export type AdminNotificationKind =
+  | 'order'
+  | 'consultation'
+  | 'message'
+  | 'audio'
+  | 'notification'
+  | 'intervention';
+
+export type AdminEntityType =
+  | 'order'
+  | 'consultation'
+  | 'support'
+  | 'prescription'
+  | null;
+
+export interface AdminNotification {
+  id: number;
+  kind: AdminNotificationKind;
+  title: string;
+  body: string;
+  entity_type: AdminEntityType;
+  entity_id: number | null;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface AdminCounts {
+  pending_orders: number;
+  pending_consultations: number;
+  unread_messages: number;
+  unread_notifications: number;
+  open_tickets: number;
+  pending_prescriptions: number;
+}
+
+export const EMPTY_ADMIN_COUNTS: AdminCounts = {
+  pending_orders: 0,
+  pending_consultations: 0,
+  unread_messages: 0,
+  unread_notifications: 0,
+  open_tickets: 0,
+  pending_prescriptions: 0,
+};
+

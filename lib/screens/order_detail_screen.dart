@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../core/order_messages.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_dialogs.dart';
@@ -386,7 +387,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          if (order.status == 'pending' || order.status == 'confirmed') ...[
+          if (order.status == 'pending') ...[
             AppCard(
               color: AppColors.dangerSoft.withOpacity(0.45),
               border: BorderSide(color: AppColors.danger.withOpacity(0.18)),
@@ -404,7 +405,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   const SizedBox(width: 10),
                   const Expanded(
                     child: Text(
-                      'يمكنك إلغاء الطلب قبل بدء التجهيز. سيتم إرجاع الكميات للمخزون تلقائياً.',
+                      'يمكنك إلغاء الطلب قبل تأكيد الصيدلية فقط. سيتم إرجاع الكميات للمخزون تلقائياً.',
                       style: TextStyle(fontSize: 11.5, height: 1.6, color: AppColors.dangerText),
                     ),
                   ),
@@ -424,6 +425,51 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   foregroundColor: AppColors.danger,
                   side: const BorderSide(color: AppColors.danger),
                   minimumSize: const Size(0, 50),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+          ] else if (order.status != 'cancelled') ...[
+            // بعد التأكيد: الزر يظهر معطّلاً، والضغط عليه يوضّح السبب
+            // بدل تركه بلا تفسير. القفل الحقيقي موجود في RPC بقاعدة البيانات.
+            AppCard(
+              color: AppColors.ice.withOpacity(0.5),
+              border: BorderSide(color: AppColors.primary.withOpacity(0.12)),
+              child: Row(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.lock_clock_rounded, color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      kOrderConfirmedCancelMessage,
+                      style: TextStyle(fontSize: 11.5, height: 1.6, color: AppColors.gray),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            GestureDetector(
+              onTap: () => AppFeedback.warning(context, kOrderConfirmedCancelMessage),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: null,
+                  icon: const Icon(Icons.lock_outline_rounded, size: 18),
+                  label: const Text('الإلغاء غير متاح بعد التأكيد'),
+                  style: OutlinedButton.styleFrom(
+                    disabledForegroundColor: AppColors.gray,
+                    side: BorderSide(color: AppColors.gray.withOpacity(0.35)),
+                    minimumSize: const Size(0, 50),
+                  ),
                 ),
               ),
             ),
@@ -476,11 +522,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<void> _cancelOrder(
       BuildContext context, AppState state, Order order) async {
+    if (order.status != 'pending') {
+      AppFeedback.warning(context, kOrderConfirmedCancelMessage);
+      return;
+    }
     final confirmed = await AppDialogs.confirm(
       context,
       title: 'إلغاء الطلب؟',
       message:
-          'سيتم إلغاء الطلب #${order.id}. يمكنك إلغاء الطلب فقط قبل بدء التجهيز.',
+          'سيتم إلغاء الطلب #${order.id}. يمكنك إلغاء الطلب فقط قبل تأكيد الصيدلية.',
       icon: Icons.cancel_outlined,
       confirmLabel: 'نعم، إلغاء الطلب',
     );
@@ -492,10 +542,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (ok) {
       AppFeedback.success(context, 'تم إلغاء الطلب #${order.id} بنجاح');
     } else {
-      AppFeedback.error(
-        context,
-        state.lastError ?? 'تعذر إلغاء الطلب الآن. قد يكون الطلب بدأ التجهيز.',
-      );
+      final message = state.lastError ?? kOrderConfirmedCancelMessage;
+      // زامن الحالة من الخادم حتى يُقفل الزر إن كانت الصيدلية أكدت الطلب.
+      state.refreshOrders().ignore();
+      AppFeedback.error(context, message);
     }
   }
 

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../core/order_messages.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_dialogs.dart';
@@ -222,7 +223,7 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
           ],
           const SizedBox(height: 20),
           _SupportCard(onTap: () => _openSupport(context)),
-          if (order.status == 'pending' || order.status == 'confirmed') ...[
+          if (order.status == 'pending') ...[
             const SizedBox(height: 18),
             OutlinedButton.icon(
               onPressed: _cancelling
@@ -242,6 +243,53 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
                 foregroundColor: AppColors.danger,
                 side: const BorderSide(color: AppColors.danger),
                 minimumSize: const Size(double.infinity, 50),
+              ),
+            ),
+          ] else if (order.status != 'cancelled') ...[
+            const SizedBox(height: 18),
+            AppCard(
+              color: AppColors.ice.withOpacity(0.5),
+              border: BorderSide(color: AppColors.primary.withOpacity(0.12)),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.lock_clock_rounded,
+                        color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      kOrderConfirmedCancelMessage,
+                      style: TextStyle(
+                          fontSize: 11.5,
+                          height: 1.6,
+                          color: AppColors.gray),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            GestureDetector(
+              onTap: () => AppFeedback.warning(
+                context,
+                kOrderConfirmedCancelMessage,
+              ),
+              child: OutlinedButton.icon(
+                onPressed: null,
+                icon: const Icon(Icons.lock_outline_rounded, size: 18),
+                label: const Text('الإلغاء غير متاح بعد التأكيد'),
+                style: OutlinedButton.styleFrom(
+                  disabledForegroundColor: AppColors.gray,
+                  side: BorderSide(color: AppColors.gray.withOpacity(0.35)),
+                  minimumSize: const Size(double.infinity, 50),
+                ),
               ),
             ),
           ],
@@ -302,11 +350,15 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
     AppState state,
     Order order,
   ) async {
+    if (order.status != 'pending') {
+      AppFeedback.warning(context, kOrderConfirmedCancelMessage);
+      return;
+    }
     final confirmed = await AppDialogs.confirm(
       context,
       title: 'إلغاء الطلب؟',
       message:
-          'سيتم إلغاء الطلب #${order.id}. يمكنك إلغاء الطلب فقط قبل بدء التجهيز.',
+          'سيتم إلغاء الطلب #${order.id}. يمكنك إلغاء الطلب فقط قبل تأكيد الصيدلية.',
       icon: Icons.cancel_outlined,
       confirmLabel: 'نعم، إلغاء الطلب',
     );
@@ -318,10 +370,10 @@ class _OrderTrackingScreenState extends State<OrderTrackingScreen>
     if (ok) {
       AppFeedback.success(context, 'تم إلغاء الطلب #${order.id} بنجاح');
     } else {
-      AppFeedback.error(
-        context,
-        state.lastError ?? 'تعذر إلغاء الطلب الآن. قد يكون الطلب بدأ التجهيز.',
-      );
+      final message = state.lastError ?? kOrderConfirmedCancelMessage;
+      // زامن الحالة من الخادم حتى يُقفل الزر إن كانت الصيدلية أكدت الطلب.
+      state.refreshOrders().ignore();
+      AppFeedback.error(context, message);
     }
   }
 

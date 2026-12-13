@@ -1344,9 +1344,20 @@ class AppState extends ChangeNotifier {
 
     if (error is PostgrestException) {
       final message = error.message;
+      final detail = '${error.details ?? ''} ${error.hint ?? ''}';
       if (message.contains('OUT_OF_STOCK:')) {
         final name = message.split(':').last;
         return 'الكمية المطلوبة من "$name" غير متوفرة';
+      }
+      // منع الإلغاء بعد تأكيد الصيدلية (RPC set_order_status).
+      if (message.contains('ORDER_ALREADY_CONFIRMED') ||
+          detail.contains('ORDER_ALREADY_CONFIRMED')) {
+        return 'تم تأكيد طلبك من قبل الصيدلية، لذلك لا يمكن إلغاؤه الآن. '
+            'يرجى التواصل مع الصيدلية للمساعدة.';
+      }
+      if (message.contains('ORDER_ALREADY_CANCELLED') ||
+          detail.contains('ORDER_ALREADY_CANCELLED')) {
+        return 'تم إلغاء هذا الطلب مسبقاً.';
       }
       switch (message) {
         case 'EMPTY_CART':

@@ -1,0 +1,434 @@
+/* ============================================================
+   Phase 6 — live counters, notification center, audio player.
+   ============================================================ */
+
+.nav-badge {
+  margin-inline-start: auto;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #d64545;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 19px;
+  text-align: center;
+  box-shadow: 0 4px 10px rgba(214, 69, 69, 0.3);
+}
+
+.nav-badge + .nav-badge {
+  margin-inline-start: 4px;
+}
+
+.nav-badge-soft {
+  background: #f0a12b;
+  box-shadow: 0 4px 10px rgba(240, 161, 43, 0.28);
+}
+
+.nav-link.active .nav-badge {
+  background: #fff;
+  color: var(--primary);
+  box-shadow: none;
+}
+
+.nav-link.active .nav-badge-soft {
+  background: #ffe7bc;
+  color: #8a5a00;
+}
+
+/* ---------- notification center ---------- */
+
+.notification-center {
+  position: relative;
+  display: inline-flex;
+}
+
+.notification-trigger {
+  position: relative;
+}
+
+.notification-trigger.has-unread {
+  color: var(--primary);
+}
+
+.notification-badge {
+  position: absolute;
+  top: -5px;
+  inset-inline-end: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #d64545;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+  border: 2px solid #fbfcff;
+  box-shadow: 0 4px 10px rgba(214, 69, 69, 0.35);
+}
+
+.notification-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  inset-inline-end: 0;
+  width: 370px;
+  max-width: calc(100vw - 24px);
+  max-height: min(72vh, 560px);
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 22px 60px rgba(7, 27, 44, 0.2);
+  z-index: 60;
+  overflow: hidden;
+  animation: notificationIn 0.16s ease;
+}
+
+@keyframes notificationIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.notification-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--line);
+  background: #fbfcff;
+}
+
+.notification-panel-head > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.notification-panel-head strong {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.notification-panel-head small {
+  font-size: 10.5px;
+  color: var(--gray-light);
+}
+
+.notification-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.notification-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.notification-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+  text-align: right;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.notification-item:hover {
+  background: #f6f9ff;
+}
+
+.notification-item.unread {
+  background: #eef6ff;
+}
+
+.notification-item.unread:hover {
+  background: #e4f0ff;
+}
+
+.notification-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: var(--ice, #e8f2ff);
+  color: var(--primary);
+}
+
+.notification-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.notification-body strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.notification-body > span {
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--gray);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.notification-body small {
+  font-size: 9.5px;
+  color: var(--gray-light);
+  margin-top: 2px;
+}
+
+.notification-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d64545;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.notification-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 34px 22px;
+  text-align: center;
+  color: var(--gray-light);
+}
+
+.notification-empty svg {
+  color: var(--primary);
+  opacity: 0.7;
+}
+
+.notification-empty p {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.notification-empty small {
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.notification-panel-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--line);
+  background: #fbfcff;
+  font-size: 9.5px;
+  color: var(--gray-light);
+}
+
+.chat-load-older {
+  display: flex;
+  justify-content: center;
+  padding: 2px 0 6px;
+}
+
+/* ---------- custom audio player (consultation modal) ---------- */
+.chat-audio {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 230px;
+  max-width: 300px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.chat-audio audio {
+  display: none;
+}
+
+.chat-bubble:not(.mine) .chat-audio {
+  background: var(--ice, #e8f2ff);
+  border-color: rgba(28, 96, 144, 0.14);
+}
+
+.chat-audio-main {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.chat-audio-toggle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  background: var(--primary);
+  color: #fff;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.chat-bubble.mine .chat-audio-toggle {
+  background: #fff;
+  color: var(--primary);
+}
+
+.chat-audio-toggle:hover {
+  transform: scale(1.05);
+}
+
+.chat-audio-toggle:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.chat-audio-track {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chat-audio-slider {
+  width: 100%;
+  height: 16px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+  margin: 0;
+  direction: ltr;
+}
+
+.chat-audio-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--primary) var(--progress, 0%),
+    rgba(28, 96, 144, 0.2) var(--progress, 0%)
+  );
+}
+
+.chat-bubble.mine .chat-audio-slider::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    #fff var(--progress, 0%),
+    rgba(255, 255, 255, 0.32) var(--progress, 0%)
+  );
+}
+
+.chat-audio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(7, 27, 44, 0.25);
+}
+
+.chat-bubble.mine .chat-audio-slider::-webkit-slider-thumb {
+  background: #fff;
+  border-color: var(--primary);
+}
+
+.chat-audio-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(28, 96, 144, 0.2);
+}
+
+.chat-audio-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.chat-audio-slider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 2px solid #fff;
+}
+
+.chat-audio-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.chat-bubble:not(.mine) .chat-audio-meta {
+  color: var(--gray);
+}
+
+.chat-audio-error {
+  font-size: 10px;
+  color: #ffe0e0;
+  line-height: 1.5;
+}
+
+.chat-bubble:not(.mine) .chat-audio-error {
+  color: var(--danger, #d64545);
+}
+
+.chat-audio-retry {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
+@media (max-width: 640px) {
+  .notification-panel {
+    position: fixed;
+    top: 66px;
+    inset-inline: 10px;
+    width: auto;
+    max-height: calc(100vh - 84px);
+  }
+}

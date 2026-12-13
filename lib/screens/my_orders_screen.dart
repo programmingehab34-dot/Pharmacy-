@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../core/order_messages.dart';
 import '../models/models.dart';
 import '../state/app_state.dart';
 import '../widgets/app_dialogs.dart';
@@ -570,7 +571,7 @@ class _OrderCard extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              if (order.status == 'pending' || order.status == 'confirmed')
+              if (order.status == 'pending')
                 OutlinedButton.icon(
                   onPressed: () => _cancelOrder(context, state, order),
                   style: OutlinedButton.styleFrom(
@@ -583,6 +584,20 @@ class _OrderCard extends StatelessWidget {
                   ),
                   icon: const Icon(Icons.cancel_outlined, size: 14),
                   label: const Text('إلغاء الطلب'),
+                )
+              else if (order.status != 'cancelled')
+                TextButton.icon(
+                  onPressed: () =>
+                      AppFeedback.warning(context, kOrderConfirmedCancelMessage),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.gray,
+                    minimumSize: const Size(0, 34),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    textStyle: const TextStyle(
+                        fontSize: 11, fontWeight: FontWeight.w700),
+                  ),
+                  icon: const Icon(Icons.lock_outline_rounded, size: 14),
+                  label: const Text('الإلغاء مقفل'),
                 ),
               TextButton(
                 onPressed: () => Navigator.of(context).push(
@@ -662,11 +677,15 @@ class _ProgressBar extends StatelessWidget {
 
 Future<void> _cancelOrder(
     BuildContext context, AppState state, Order order) async {
+  if (order.status != 'pending') {
+    AppFeedback.warning(context, kOrderConfirmedCancelMessage);
+    return;
+  }
   final confirmed = await AppDialogs.confirm(
     context,
     title: 'إلغاء الطلب؟',
     message:
-        'هل تريد إلغاء الطلب #${order.id}؟ يمكن الإلغاء فقط قبل بدء التجهيز.',
+        'هل تريد إلغاء الطلب #${order.id}؟ يمكن الإلغاء فقط قبل تأكيد الصيدلية.',
     icon: Icons.cancel_outlined,
     confirmLabel: 'إلغاء الطلب',
   );
@@ -676,7 +695,10 @@ Future<void> _cancelOrder(
   if (ok) {
     AppFeedback.success(context, 'تم إلغاء الطلب #${order.id} بنجاح');
   } else {
-    AppFeedback.error(context, state.lastError ?? 'تعذر إلغاء الطلب الآن. قد يكون الطلب بدأ التجهيز.');
+    final message = state.lastError ?? kOrderConfirmedCancelMessage;
+    // زامن الحالة من الخادم حتى يُقفل الزر إن كانت الصيدلية أكدت الطلب.
+    state.refreshOrders().ignore();
+    AppFeedback.error(context, message);
   }
 }
 

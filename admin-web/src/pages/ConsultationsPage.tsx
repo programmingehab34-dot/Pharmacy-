@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import {
   AlertTriangle,
   Bell,
@@ -77,7 +78,7 @@ function ConsultationsSkeleton() {
 }
 
 export function ConsultationsPage() {
-  const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<InboxFilter>('all');
   const [page, setPage] = useState(1);
@@ -91,30 +92,16 @@ export function ConsultationsPage() {
 
   const consultations = consultationsQuery.data ?? [];
 
+  // فتح محادثة مباشرة من مركز الإشعارات: /consultations?consultation=ID
   useEffect(() => {
-    const channel = supabase
-      .channel('admin-consultations-inbox')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'consultations' },
-        () => {
-          void queryClient.invalidateQueries({ queryKey: ['consultations'] });
-          void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-        },
-      )
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'consultation_messages' },
-        () => {
-          void queryClient.invalidateQueries({ queryKey: ['consultations'] });
-        },
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, [queryClient]);
+    const raw = searchParams.get('consultation');
+    if (!raw) return;
+    const id = Number(raw);
+    if (Number.isFinite(id) && id > 0) setSelectedId(id);
+    const next = new URLSearchParams(searchParams);
+    next.delete('consultation');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // ظهور "الصيدلاني متصل الآن" في تطبيق المرضى أثناء فتح لوحة المحادثات.
   useEffect(() => {

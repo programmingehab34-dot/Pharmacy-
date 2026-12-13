@@ -2,6 +2,8 @@ import { supabase, isPermissionError } from './supabase';
 import { addDays, isSameDay, startOfDay } from './format';
 import { LOW_STOCK_THRESHOLD, PRESCRIPTION_NOTIFICATIONS } from './constants';
 import type {
+  AdminCounts,
+  AdminNotification,
   Consultation,
   ConsultationMessage,
   ConsultationMessageKind,
@@ -26,6 +28,7 @@ import type {
   SupportTicket,
   TicketStatus,
 } from './types';
+import { EMPTY_ADMIN_COUNTS } from './types';
 
 function fail(error: { message: string } | null, fallback: string): never {
   throw new Error(error?.message || fallback);
@@ -357,7 +360,7 @@ export async function deleteOrder(id: number): Promise<void> {
 
 export async function fetchConsultations(): Promise<Consultation[]> {
   const select =
-    '*,customer:profiles!consultations_user_id_fkey(name,email,phone)';
+    'id,user_id,pharmacist_name,topic,notes,scheduled_at,status,created_at,updated_at,pharmacist_id,last_message_at,last_message_preview,last_message_sender,user_unread_count,pharmacist_unread_count,customer:profiles!consultations_user_id_fkey(name,email,phone)';
   const { data, error } = await supabase
     .from('consultations')
     .select(select)
@@ -369,24 +372,40 @@ export async function fetchConsultations(): Promise<Consultation[]> {
   // توافق مع قاعدة بيانات لم يُشغّل عليها ملف phase5_chat.sql بعد.
   const fallback = await supabase
     .from('consultations')
-    .select(select)
+    .select(
+      'id,user_id,pharmacist_name,topic,notes,scheduled_at,status,created_at,customer:profiles!consultations_user_id_fkey(name,email,phone)',
+    )
     .order('created_at', { ascending: false });
 
   if (fallback.error) fail(fallback.error, 'تعذّر تحميل الاستشارات.');
   return (fallback.data ?? []) as unknown as Consultation[];
 }
 
+export const CONSULTATION_MESSAGE_PAGE_SIZE = 200;
+
+const CONSULTATION_MESSAGE_COLUMNS =
+  'id,consultation_id,sender,body,created_at,kind,media_path,media_mime,media_name,media_size,duration_ms,width,height,read_by_user_at,read_by_pharmacist_at,client_id';
+
+/**
+ * أحدث صفحة من الرسائل، مرتّبة تصاعدياً للعرض.
+ * `before` هو أقدم created_at في الصفحة السابقة (Cursor) لتحميل الأقدم.
+ */
 export async function fetchConsultationMessages(
   consultationId: number,
+  before?: string,
 ): Promise<ConsultationMessage[]> {
-  const { data, error } = await supabase
+  let query = supabase
     .from('consultation_messages')
-    .select('*')
+    .select(CONSULTATION_MESSAGE_COLUMNS)
     .eq('consultation_id', consultationId)
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: false })
+    .limit(CONSULTATION_MESSAGE_PAGE_SIZE);
 
+  if (before) query = query.lt('created_at', before);
+
+  const { data, error } = await query;
   if (error) fail(error, 'تعذّر تحميل رسائل الاستشارة.');
-  return (data ?? []) as ConsultationMessage[];
+  return ((data ?? []) as ConsultationMessage[]).slice().reverse();
 }
 
 export async function sendConsultationMessage(
@@ -925,3 +944,115 @@ export function lowStockProducts(products: LowStockProduct[]): LowStockProduct[]
     .filter((product) => product.active && product.stock <= LOW_STOCK_THRESHOLD)
     .sort((a, b) => a.stock - b.stock);
 }
+
+/* ============================================================
+   Phase 6 — admin notifications and live counters.
+   ============================================================ */
+
+/**
+ * تحميل آخر إشعارات الإدارة. يرمي خطأً إذا لم يُشغّل ترحيل
+ * phase6_order_notifications_perf.sql بعد، حتى يستطيع الخطاف
+ * التمييز بين "لا إشعارات" و"الجدول غير موجود" والرجوع للعدادات.
+ */
+export async function fetchAdminNotifications(
+  limit = 30,
+): Promise<AdminNotification[]> {
+  const { data, error } = await supabase
+    .from('admin_notifications')
+    .select(
+      'id,kind,title,body,entity_type,entity_id,is_read,created_at',
+    )
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (error) {
+    throw new Error(error.message || 'تعذّر تحميل إشعارات الإدارة.');
+  }
+  return (data ?? []) as AdminNotification[];
+}
+
+/**
+ * عدادات اللوحة في طلب واحد عبر RPC. عند عدم تطبيق الترحيل بعد
+ * نرجع لعدّ الجداول مباشرة حتى تبقى اللوحة صالحة للاستخدام.
+ */
+export async function fetchAdminCounts(): Promise<AdminCounts> {
+  const rpc = await supabase.rpc('admin_dashboard_counts');
+  if (!rpc.error && rpc.data && typeof rpc.data === 'object') {
+    return {
+      ...EMPTY_ADMIN_COUNTS,
+      ...(rpc.data as Partial<AdminCounts>),
+    };
+  }
+
+  const [ordersRes, consultsRes, messagesRes, notificationsRes, ticketsRes, prescriptionsRes] =
+    await Promise.all([
+      supabase
+        .from('orders')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending'),
+      supabase
+        .from('consultations')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending'),
+      supabase
+        .from('consultations')
+        .select('pharmacist_unread_count')
+        .gt('pharmacist_unread_count', 0),
+      supabase
+        .from('admin_notifications')
+        .select('*', { count: 'exact', head: true })
+        .eq('is_read', false),
+      supabase
+        .from('support_tickets')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'open'),
+      supabase
+        .from('prescriptions')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending'),
+    ]);
+
+  const unreadMessages = (messagesRes.data ?? []).reduce(
+    (sum, row) =>
+      sum + Number((row as { pharmacist_unread_count?: number }).pharmacist_unread_count ?? 0),
+    0,
+  );
+
+  return {
+    pending_orders: ordersRes.count ?? 0,
+    pending_consultations: consultsRes.count ?? 0,
+    unread_messages: unreadMessages,
+    unread_notifications: notificationsRes.error
+      ? 0
+      : notificationsRes.count ?? 0,
+    open_tickets: ticketsRes.count ?? 0,
+    pending_prescriptions: prescriptionsRes.count ?? 0,
+  };
+}
+
+/** تعليم إشعار أو مجموعة إشعارات كمقروءة، مع رجوع مباشر عند غياب RPC. */
+export async function markAdminNotificationsRead(
+  ids?: number[],
+): Promise<void> {
+  const rpc = await supabase.rpc('mark_admin_notifications_read', {
+    p_ids: ids && ids.length > 0 ? ids : null,
+    p_kind: null,
+  });
+  if (!rpc.error) return;
+
+  let query = supabase
+    .from('admin_notifications')
+    .update({ is_read: true })
+    .eq('is_read', false);
+  if (ids && ids.length > 0) query = query.in('id', ids);
+
+  const { error } = await query;
+  if (error) {
+    throw new Error(error.message || 'تعذّر تحديث حالة الإشعارات.');
+  }
+}
+
+export function markAdminNotificationRead(id: number): Promise<void> {
+  return markAdminNotificationsRead([id]);
+}
+

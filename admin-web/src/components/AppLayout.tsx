@@ -17,8 +17,10 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { useAdminRealtime } from '../hooks/useAdminRealtime';
+import { AdminNotificationsCenter } from './AdminNotificationsCenter';
 import { BrandLockup } from './Brand';
 import { formatFullDate, initials } from '../lib/format';
+import type { AdminCounts } from '../lib/types';
 
 const NAV_GROUPS = [
   {
@@ -103,14 +105,20 @@ function SidebarLink({
   label,
   icon: Icon,
   end,
+  badge,
+  secondaryBadge,
   onClick,
 }: {
   to: string;
   label: string;
   icon: typeof LayoutDashboard;
   end?: boolean;
+  badge?: number;
+  secondaryBadge?: number;
   onClick: () => void;
 }) {
+  const primary = badge ?? 0;
+  const secondary = secondaryBadge ?? 0;
   return (
     <NavLink
       to={to}
@@ -120,12 +128,42 @@ function SidebarLink({
     >
       <Icon size={19} />
       <span>{label}</span>
+      {primary > 0 ? (
+        <span className="nav-badge" title={`${primary} جديد`}>
+          {primary > 99 ? '99+' : primary}
+        </span>
+      ) : null}
+      {secondary > 0 ? (
+        <span
+          className="nav-badge nav-badge-soft"
+          title={`${secondary} بانتظار الرد`}
+        >
+          {secondary > 99 ? '99+' : secondary}
+        </span>
+      ) : null}
     </NavLink>
   );
 }
 
-function Sidebar({ onNavigate }: { onNavigate: () => void }) {
+function Sidebar({
+  onNavigate,
+  counts,
+}: {
+  onNavigate: () => void;
+  counts: AdminCounts;
+}) {
   const { profile, signOut } = useAuth();
+
+  const badgeFor = (to: string) => {
+    if (to === '/orders') return counts.pending_orders;
+    if (to === '/consultations') return counts.unread_messages;
+    if (to === '/prescriptions') return counts.pending_prescriptions;
+    if (to === '/support') return counts.open_tickets;
+    return 0;
+  };
+
+  const secondaryFor = (to: string) =>
+    to === '/consultations' ? counts.pending_consultations : 0;
 
   return (
     <aside className="sidebar">
@@ -138,7 +176,13 @@ function Sidebar({ onNavigate }: { onNavigate: () => void }) {
           <div key={group.label} className="nav-group">
             <span className="nav-section-label">{group.label}</span>
             {group.items.map((item) => (
-              <SidebarLink key={item.to} {...item} onClick={onNavigate} />
+              <SidebarLink
+                key={item.to}
+                {...item}
+                badge={badgeFor(item.to)}
+                secondaryBadge={secondaryFor(item.to)}
+                onClick={onNavigate}
+              />
             ))}
           </div>
         ))}
@@ -209,7 +253,10 @@ export function AppLayout({ children }: { children?: ReactNode }) {
         >
           <X size={20} />
         </button>
-        <Sidebar onNavigate={() => setSidebarOpen(false)} />
+        <Sidebar
+          onNavigate={() => setSidebarOpen(false)}
+          counts={live.counts}
+        />
       </div>
 
       <main className="main-area">
@@ -230,19 +277,20 @@ export function AppLayout({ children }: { children?: ReactNode }) {
           </div>
 
           <div className="topbar-end">
+            <AdminNotificationsCenter live={live} />
             <span
-              className={`live-pill${live ? ' online' : ''}`}
+              className={`live-pill${live.connected ? ' online' : ''}`}
               role="status"
               aria-live="polite"
               title={
-                live
+                live.connected
                   ? 'متصل بالتحديثات اللحظية من Supabase'
                   : 'جارٍ الاتصال بالتحديثات اللحظية…'
               }
             >
               <span className="live-dot" aria-hidden="true" />
               <span className="live-label">
-                {live ? 'تحديث لحظي' : 'جارٍ الاتصال'}
+                {live.connected ? 'تحديث لحظي' : 'جارٍ الاتصال'}
               </span>
             </span>
             <span className="date-pill">

@@ -6,6 +6,7 @@
 @import './styles/order-detail.css';
 @import './styles/phase2.css';
 @import './styles/phase3.css';
+@import './styles/phase6.css';
 
 @media (prefers-reduced-motion: reduce) {
   *,

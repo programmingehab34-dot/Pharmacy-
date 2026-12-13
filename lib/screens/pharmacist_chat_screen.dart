@@ -47,8 +47,11 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
   bool _uploading = false;
   bool _recording = false;
   bool _playing = false;
+  bool _playLoading = false;
+  bool _playReady = false;
   bool _otherTyping = false;
   int? _playingMessageId;
+  String? _playError;
   String? _error;
 
   Duration _recordDuration = Duration.zero;
@@ -58,12 +61,14 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
   Timer? _reloadTimer;
   Timer? _typingClearTimer;
   Timer? _typingThrottle;
+  final Map<String, DateTime> _mediaUrlCreatedAt = {};
 
   RealtimeChannel? _messageChannel;
   RealtimeChannel? _typingChannel;
   StreamSubscription<Duration>? _positionSub;
   StreamSubscription<Duration>? _durationSub;
   StreamSubscription<void>? _completeSub;
+  StreamSubscription<PlayerState>? _stateSub;
 
   String get _mySender => widget.asPharmacist ? 'pharmacist' : 'user';
 
@@ -90,9 +95,23 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
       if (!mounted) return;
       setState(() {
         _playing = false;
-        _playingMessageId = null;
+        _playReady = false;
+        _playLoading = false;
         _playPosition = Duration.zero;
       });
+    });
+    _stateSub = _player.onPlayerStateChanged.listen((state) {
+      if (!mounted) return;
+      if (state == PlayerState.playing) {
+        setState(() {
+          _playing = true;
+          _playLoading = false;
+        });
+      } else if (state == PlayerState.paused ||
+          state == PlayerState.stopped ||
+          state == PlayerState.completed) {
+        setState(() => _playing = false);
+      }
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -111,6 +130,7 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
     _positionSub?.cancel();
     _durationSub?.cancel();
     _completeSub?.cancel();
+    _stateSub?.cancel();
     _removeChannels();
     _input.dispose();
     _scroll.dispose();
@@ -248,7 +268,10 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
       final url = await state.createChatMediaUrl(path);
       if (!mounted) return;
       if (url != null && url.isNotEmpty) {
-        setState(() => _mediaUrls[path] = url);
+        setState(() {
+          _mediaUrls[path] = url;
+          _mediaUrlCreatedAt[path] = DateTime.now();
+        });
       }
     }
   }
@@ -427,6 +450,8 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
     }
   }
 
+  static const int _maxVoiceSeconds = 120;
+
   Future<void> _startRecording() async {
     final id = widget.consultationId;
     if (id == null) return;
@@ -437,13 +462,21 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
         return;
       }
       final directory = await getTemporaryDirectory();
+      // WAV/PCM mono هو أكثر الصيغ توافقاً مع مشغّل أندرويد ومتصفحات الويب
+      // (AAC داخل MP4 كان يظهر بلا صوت في بعض المتصفحات/الأجهزة).
       final path =
-          '${directory.path}/chat_voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+          '${directory.path}/chat_voice_${DateTime.now().millisecondsSinceEpoch}.wav';
       await _recorder.start(
         const RecordConfig(
-          encoder: AudioEncoder.aacLc,
+          encoder: AudioEncoder.wav,
           bitRate: 128000,
           sampleRate: 44100,
+          numChannels: 1,
+          androidConfig: AndroidRecordConfig(
+            // إصلاح محلي: لا تستخدم VOICE_COMMUNICATION الافتراضي.
+            audioSource: AndroidAudioSource.mic,
+            manageBluetooth: false,
+          ),
         ),
         path: path,
       );
@@ -454,9 +487,11 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
       });
       _recordTimer?.cancel();
       _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) {
-          setState(() =>
-              _recordDuration += const Duration(milliseconds: 1000));
+        if (!mounted) return;
+        setState(() =>
+            _recordDuration += const Duration(milliseconds: 1000));
+        if (_recordDuration.inSeconds >= _maxVoiceSeconds) {
+          unawaited(_stopRecording());
         }
       });
     } catch (error) {
@@ -469,7 +504,7 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
     bool cancel = false,
     bool silent = false,
   }) async {
-    if (!_recording && silent) return;
+    if (!_recording) return;
     _recordTimer?.cancel();
     _recordTimer = null;
     String? path;
@@ -499,12 +534,23 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
     try {
       final bytes = await file.readAsBytes();
       if (!mounted) return;
+      if (bytes.isEmpty) {
+        if (await file.exists()) unawaited(file.delete());
+        AppFeedback.error(context, 'التسجيل فارغ، حاول مرة أخرى');
+        return;
+      }
+      // حد Bucket هو 15MB؛ نتوقف قبل تجاوزه برسالة واضحة.
+      if (bytes.length > 14 * 1024 * 1024) {
+        if (await file.exists()) unawaited(file.delete());
+        AppFeedback.error(context, 'التسجيل طويل جداً، اجعله أقل من دقيقتين');
+        return;
+      }
       setState(() => _uploading = true);
       final ok = await context.read<AppState>().sendChatMedia(
             consultationId: id,
             bytes: bytes,
             fileName: path.split('/').last,
-            mimeType: 'audio/mp4',
+            mimeType: 'audio/wav',
             kind: 'audio',
             asPharmacist: widget.asPharmacist,
             durationMs: duration.inMilliseconds,
@@ -528,33 +574,113 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
     }
   }
 
+  bool _isMediaUrlFresh(String path) {
+    final created = _mediaUrlCreatedAt[path];
+    if (created == null) return false;
+    return DateTime.now().difference(created).inMinutes < 50;
+  }
+
+  Future<String?> _mediaUrlFor(String path, {bool force = false}) async {
+    if (!force && _isMediaUrlFresh(path)) return _mediaUrls[path];
+    final url = await context.read<AppState>().createChatMediaUrl(path);
+    if (url == null || url.isEmpty) return null;
+    _mediaUrls[path] = url;
+    _mediaUrlCreatedAt[path] = DateTime.now();
+    return url;
+  }
+
   Future<void> _toggleAudio(ChatMessage message) async {
     final path = message.mediaPath;
     if (path == null) return;
-    final url = _mediaUrls[path];
-    if (url == null) {
-      AppFeedback.warning(context, 'جارٍ تجهيز الملف الصوتي، حاول بعد لحظة');
-      return;
-    }
-    if (_playing && _playingMessageId == message.id) {
-      await _player.stop();
+    if (_playLoading) return;
+
+    final same = _playingMessageId == message.id;
+
+    // إيقاف مؤقت / استكمال نفس التسجيل.
+    if (same && _playing) {
+      await _player.pause();
       if (!mounted) return;
-      setState(() {
-        _playing = false;
-        _playingMessageId = null;
-        _playPosition = Duration.zero;
-      });
+      setState(() => _playing = false);
       return;
     }
+    if (same &&
+        _playReady &&
+        !_playing &&
+        _playPosition > Duration.zero &&
+        _playPosition < _playTotal) {
+      await _player.resume();
+      if (!mounted) return;
+      setState(() => _playing = true);
+      return;
+    }
+
     await _player.stop();
-    await _player.play(UrlSource(url));
     if (!mounted) return;
     setState(() {
-      _playing = true;
+      _playLoading = true;
+      _playReady = false;
+      _playError = null;
+      _playing = false;
       _playingMessageId = message.id;
       _playPosition = Duration.zero;
       _playTotal = Duration(milliseconds: message.durationMs ?? 0);
     });
+
+    try {
+      var url = await _mediaUrlFor(path);
+      if (url == null) {
+        // رابط موقّع منتهٍ أو غير موجود: أعد إنشاءه مرة واحدة.
+        url = await _mediaUrlFor(path, force: true);
+      }
+      if (url == null) throw StateError('media-url');
+      await _player.setSource(UrlSource(url));
+      await _player.resume();
+      if (!mounted) return;
+      setState(() {
+        _playLoading = false;
+        _playReady = true;
+        _playing = true;
+      });
+    } catch (_) {
+      // جرّب رابطاً جديداً مرة واحدة قبل إظهار الخطأ (Signed URL منتهي).
+      try {
+        final retryUrl = await _mediaUrlFor(path, force: true);
+        if (retryUrl == null) throw StateError('media-url');
+        await _player.setSource(UrlSource(retryUrl));
+        await _player.resume();
+        if (!mounted) return;
+        setState(() {
+          _playLoading = false;
+          _playReady = true;
+          _playing = true;
+          _playError = null;
+        });
+        return;
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _playLoading = false;
+          _playReady = false;
+          _playing = false;
+          _playError = 'تعذر تشغيل التسجيل الصوتي';
+        });
+        AppFeedback.error(context, 'تعذر تشغيل التسجيل الصوتي');
+      }
+    }
+  }
+
+  Future<void> _seekAudio(ChatMessage message, Duration position) async {
+    if (_playingMessageId != message.id) return;
+    final total = _playTotal;
+    final target = position < Duration.zero
+        ? Duration.zero
+        : (total > Duration.zero && position > total ? total : position);
+    try {
+      await _player.seek(target);
+      if (mounted) setState(() => _playPosition = target);
+    } catch (_) {
+      // السحب أثناء التحميل قد يفشل؛ لا نعطّل المشغل.
+    }
   }
 
   void _scrollToBottom() {
@@ -704,17 +830,24 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
                                       : _mediaUrls[message.mediaPath],
                                   playing: _playing &&
                                       _playingMessageId == message.id,
-                                  playPosition: _playing &&
-                                          _playingMessageId == message.id
-                                      ? _playPosition
-                                      : Duration.zero,
-                                  playTotal: _playing &&
-                                          _playingMessageId == message.id
+                                  loading: _playLoading &&
+                                      _playingMessageId == message.id,
+                                  error: _playingMessageId == message.id
+                                      ? _playError
+                                      : null,
+                                  playPosition:
+                                      _playingMessageId == message.id
+                                          ? _playPosition
+                                          : Duration.zero,
+                                  playTotal: _playingMessageId == message.id &&
+                                          _playTotal > Duration.zero
                                       ? _playTotal
                                       : Duration(
                                           milliseconds:
                                               message.durationMs ?? 0),
                                   onPlayAudio: () => _toggleAudio(message),
+                                  onSeek: (position) =>
+                                      _seekAudio(message, position),
                                   onOpenImage: _openImage,
                                 );
                               },
@@ -898,9 +1031,12 @@ class _MessageBubble extends StatelessWidget {
     required this.asPharmacist,
     required this.mediaUrl,
     required this.playing,
+    required this.loading,
+    required this.error,
     required this.playPosition,
     required this.playTotal,
     required this.onPlayAudio,
+    required this.onSeek,
     required this.onOpenImage,
   });
 
@@ -908,9 +1044,12 @@ class _MessageBubble extends StatelessWidget {
   final bool asPharmacist;
   final String? mediaUrl;
   final bool playing;
+  final bool loading;
+  final String? error;
   final Duration playPosition;
   final Duration playTotal;
   final VoidCallback onPlayAudio;
+  final ValueChanged<Duration> onSeek;
   final void Function(String url) onOpenImage;
 
   @override
@@ -1042,9 +1181,10 @@ class _MessageBubble extends StatelessWidget {
   }
 
   Widget _audioContent(Color textColor, Color metaColor, bool mine) {
-    final total = playTotal.inMilliseconds;
+    final total = playTotal.inMilliseconds > 0
+        ? playTotal.inMilliseconds
+        : (message.durationMs ?? 0);
     final position = playPosition.inMilliseconds.clamp(0, total).toDouble();
-    final progress = total > 0 ? position / total : 0.0;
     final duration = total > 0
         ? Duration(milliseconds: total)
         : Duration(milliseconds: message.durationMs ?? 0);
@@ -1052,27 +1192,41 @@ class _MessageBubble extends StatelessWidget {
     final track = mine
         ? Colors.white.withOpacity(0.25)
         : AppColors.iceDeep.withOpacity(0.7);
+    final statusText = error != null
+        ? error!
+        : total > 0
+            ? '${chatDurationLabel(position.round())} / ${chatDurationLabel(duration.inMilliseconds)}'
+            : chatDurationLabel(duration.inMilliseconds);
     return SizedBox(
-      width: 205,
+      width: 220,
       child: Row(
         children: [
           InkWell(
-            onTap: onPlayAudio,
+            onTap: loading ? null : onPlayAudio,
             borderRadius: BorderRadius.circular(99),
             child: Container(
-              width: 34,
-              height: 34,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: mine
-                    ? Colors.white.withOpacity(0.2)
-                    : AppColors.ice,
+                color:
+                    mine ? Colors.white.withOpacity(0.2) : AppColors.ice,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
-                color: accent,
-                size: 20,
-              ),
+              child: loading
+                  ? Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: accent,
+                      ),
+                    )
+                  : Icon(
+                      playing
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                      color: accent,
+                      size: 21,
+                    ),
             ),
           ),
           const SizedBox(width: 8),
@@ -1080,19 +1234,52 @@ class _MessageBubble extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 4,
-                    backgroundColor: track,
-                    valueColor: AlwaysStoppedAnimation<Color>(accent),
-                  ),
+                SizedBox(
+                  height: 24,
+                  child: total > 0
+                      ? SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            trackHeight: 3,
+                            thumbShape: const RoundSliderThumbShape(
+                                enabledThumbRadius: 5.5),
+                            overlayShape: const RoundSliderOverlayShape(
+                                overlayRadius: 11),
+                            activeTrackColor: accent,
+                            inactiveTrackColor: track,
+                            thumbColor: accent,
+                            overlayColor: accent.withOpacity(0.12),
+                            trackShape: const RoundedRectSliderTrackShape(),
+                          ),
+                          child: Slider(
+                            min: 0,
+                            max: total.toDouble(),
+                            value: position,
+                            onChanged: (value) => onSeek(
+                              Duration(milliseconds: value.round()),
+                            ),
+                          ),
+                        )
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: LinearProgressIndicator(
+                            value: 0,
+                            minHeight: 3,
+                            backgroundColor: track,
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(accent),
+                          ),
+                        ),
                 ),
-                const SizedBox(height: 3),
                 Text(
-                  chatDurationLabel(duration.inMilliseconds),
-                  style: TextStyle(fontSize: 9, color: metaColor),
+                  statusText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 9,
+                    color: error != null
+                        ? (mine ? Colors.white : AppColors.danger)
+                        : metaColor,
+                  ),
                 ),
               ],
             ),
