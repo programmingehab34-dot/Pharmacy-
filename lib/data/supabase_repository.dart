@@ -578,13 +578,26 @@ class SupabaseRepository {
         .update({'status': status}).eq('id', id);
   }
 
-  Future<List<Map<String, dynamic>>> getConsultationMessages(int id) async {
-    final rows = await client
+  Future<List<Map<String, dynamic>>> getConsultationMessages(
+    int id, {
+    DateTime? before,
+    int limit = 200,
+  }) async {
+    var builder = client
         .from('consultation_messages')
         .select()
-        .eq('consultation_id', id)
-        .order('created_at');
-    return rows.map((row) => _map(row)).toList();
+        .eq('consultation_id', id);
+    if (before != null) {
+      builder = builder.lt(
+        'created_at',
+        before.toUtc().toIso8601String(),
+      );
+    }
+    // نقرأ الأحدث فقط ثم نعكسها لتبقى المحادثة مرتبة من الأقدم إلى الأحدث.
+    final rows = await builder
+        .order('created_at', ascending: false)
+        .limit(limit);
+    return rows.reversed.map((row) => _map(row)).toList();
   }
 
   Future<void> sendConsultationMessage({

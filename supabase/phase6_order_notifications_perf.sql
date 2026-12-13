@@ -437,7 +437,11 @@ begin
   end if;
 
   if not v_admin then
-    if v_owner <> v_actor then
+    if v_actor is null then
+      raise exception 'AUTH_REQUIRED';
+    end if;
+
+    if v_owner is distinct from v_actor then
       raise exception 'FORBIDDEN';
     end if;
 

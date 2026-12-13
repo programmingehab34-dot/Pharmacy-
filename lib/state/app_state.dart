@@ -1200,11 +1200,18 @@ class AppState extends ChangeNotifier {
   }
 
   Future<List<Map<String, dynamic>>> getConsultationMessages(
-      int consultationId) async {
+    int consultationId, {
+    DateTime? before,
+    int limit = 200,
+  }) async {
     final repo = _repo;
     if (repo == null) return [];
     try {
-      return await repo.getConsultationMessages(consultationId);
+      return await repo.getConsultationMessages(
+        consultationId,
+        before: before,
+        limit: limit,
+      );
     } catch (error) {
       lastError = _friendlyError(error);
       return [];
@@ -1243,8 +1250,16 @@ class AppState extends ChangeNotifier {
   Future<List<Map<String, dynamic>>> getChatConversations() =>
       getConsultations();
 
-  Future<List<Map<String, dynamic>>> getChatMessages(int consultationId) =>
-      getConsultationMessages(consultationId);
+  Future<List<Map<String, dynamic>>> getChatMessages(
+    int consultationId, {
+    DateTime? before,
+    int limit = 200,
+  }) =>
+      getConsultationMessages(
+        consultationId,
+        before: before,
+        limit: limit,
+      );
 
   Future<bool> sendChatMessage({
     required int consultationId,

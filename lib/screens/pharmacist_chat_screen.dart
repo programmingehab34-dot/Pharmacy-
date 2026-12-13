@@ -44,6 +44,11 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
 
   bool _loading = true;
   bool _sending = false;
+  bool _hasMore = false;
+  bool _loadingOlder = false;
+  bool _loadedOlder = false;
+
+  static const int _messagePageSize = 200;
   bool _uploading = false;
   bool _recording = false;
   bool _playing = false;
@@ -227,13 +232,35 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
       return;
     }
     try {
-      final rows = await context.read<AppState>().getChatMessages(id);
+      final rows = await context
+          .read<AppState>()
+          .getChatMessages(id, limit: _messagePageSize);
       if (!mounted) return;
       final messages = rows.map(ChatMessage.fromMap).toList();
       setState(() {
-        _messages
-          ..clear()
-          ..addAll(messages);
+        if (_loadedOlder) {
+          // ندمج أحدث الصفحات مع الرسائل الأقدم التي حمّلها المستخدم
+          // حتى لا يقفز للأسفل أو يفقدها عند وصول رسالة جديدة.
+          final byId = <int, ChatMessage>{
+            for (final message in _messages) message.id: message,
+          };
+          for (final message in messages) {
+            byId[message.id] = message;
+          }
+          final merged = byId.values.toList()
+            ..sort((a, b) {
+              final byTime = a.createdAt.compareTo(b.createdAt);
+              return byTime != 0 ? byTime : a.id.compareTo(b.id);
+            });
+          _messages
+            ..clear()
+            ..addAll(merged);
+        } else {
+          _messages
+            ..clear()
+            ..addAll(messages);
+          _hasMore = rows.length >= _messagePageSize;
+        }
         _loading = false;
         _error = null;
       });
@@ -246,6 +273,54 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
         _loading = false;
         _error = 'تعذر تحميل الرسائل، تحقق من اتصالك';
       });
+    }
+  }
+
+  Future<void> _loadOlder() async {
+    if (_loadingOlder || !_hasMore || _messages.isEmpty) return;
+    final id = widget.consultationId;
+    if (id == null) return;
+
+    final oldest = _messages.first.createdAt;
+    final hadScroll = _scroll.hasClients;
+    final previousMax = hadScroll ? _scroll.position.maxScrollExtent : 0.0;
+    final previousOffset = hadScroll ? _scroll.position.pixels : 0.0;
+
+    setState(() => _loadingOlder = true);
+    try {
+      final rows = await context.read<AppState>().getChatMessages(
+            id,
+            before: oldest,
+            limit: _messagePageSize,
+          );
+      if (!mounted) return;
+      final older = rows.map(ChatMessage.fromMap).toList();
+      final known = _messages.map((message) => message.id).toSet();
+      final unique = older
+          .where((message) => !known.contains(message.id))
+          .toList();
+      setState(() {
+        _messages.insertAll(0, unique);
+        _loadedOlder = true;
+        _hasMore = rows.length >= _messagePageSize;
+        _loadingOlder = false;
+      });
+      unawaited(_preloadMedia(unique));
+      if (hadScroll) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || !_scroll.hasClients) return;
+          final delta = _scroll.position.maxScrollExtent - previousMax;
+          final target = (previousOffset + delta).clamp(
+            0.0,
+            _scroll.position.maxScrollExtent,
+          );
+          _scroll.jumpTo(target);
+        });
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loadingOlder = false);
+      AppFeedback.error(context, 'تعذر تحميل الرسائل الأقدم');
     }
   }
 
@@ -819,9 +894,46 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
                               controller: _scroll,
                               padding:
                                   const EdgeInsets.fromLTRB(14, 14, 14, 10),
-                              itemCount: _messages.length,
+                              itemCount:
+                                  _messages.length + (_hasMore ? 1 : 0),
                               itemBuilder: (context, index) {
-                                final message = _messages[index];
+                                if (_hasMore && index == 0) {
+                                  return Padding(
+                                    padding:
+                                        const EdgeInsets.only(bottom: 8),
+                                    child: Center(
+                                      child: TextButton.icon(
+                                        onPressed: _loadingOlder
+                                            ? null
+                                            : _loadOlder,
+                                        icon: _loadingOlder
+                                            ? const SizedBox(
+                                                width: 14,
+                                                height: 14,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                  strokeWidth: 2,
+                                                ),
+                                              )
+                                            : const Icon(
+                                                Icons.history_rounded,
+                                                size: 16,
+                                              ),
+                                        label: Text(
+                                          _loadingOlder
+                                              ? 'جارٍ تحميل الرسائل...'
+                                              : 'تحميل رسائل أقدم',
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }
+                                final message = _messages[
+                                    _hasMore ? index - 1 : index];
                                 return _MessageBubble(
                                   message: message,
                                   asPharmacist: widget.asPharmacist,
