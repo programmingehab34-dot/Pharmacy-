@@ -47,6 +47,7 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
   bool _hasMore = false;
   bool _loadingOlder = false;
   bool _loadedOlder = false;
+  String? _pendingTextClientId;
 
   static const int _messagePageSize = 200;
   bool _uploading = false;
@@ -362,10 +363,13 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
 
     setState(() => _sending = true);
     _input.clear();
+    final clientId = _pendingTextClientId ??=
+        '${DateTime.now().microsecondsSinceEpoch}';
     final ok = await context.read<AppState>().sendChatMessage(
           consultationId: id,
           body: value,
           asPharmacist: widget.asPharmacist,
+          clientId: clientId,
         );
     if (!mounted) return;
     setState(() => _sending = false);
@@ -378,6 +382,7 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
       );
       return;
     }
+    _pendingTextClientId = null;
     _sendTyping(false);
     await _loadMessages(scrollToEnd: true);
   }
@@ -982,7 +987,11 @@ class _PharmacistChatScreenState extends State<PharmacistChatScreen> {
                   sending: _sending,
                   recording: _recording,
                   recordDuration: _recordDuration,
-                  onChanged: (value) => _sendTyping(value.trim().isNotEmpty),
+                  onChanged: (value) {
+                    // أي تعديل بعد فشل الإرسال = رسالة جديدة بمعرّف جديد.
+                    _pendingTextClientId = null;
+                    _sendTyping(value.trim().isNotEmpty);
+                  },
                   onSend: _sendText,
                   onAttach: _showImageSources,
                   onToggleRecord: _toggleRecording,

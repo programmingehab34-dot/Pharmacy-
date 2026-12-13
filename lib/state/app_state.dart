@@ -1222,6 +1222,7 @@ class AppState extends ChangeNotifier {
     required int consultationId,
     required String body,
     bool asPharmacist = false,
+    String? clientId,
   }) async {
     final repo = _repo;
     if (repo == null) return false;
@@ -1230,6 +1231,7 @@ class AppState extends ChangeNotifier {
         consultationId: consultationId,
         body: body,
         pharmacist: asPharmacist && isAdmin,
+        clientId: clientId,
       );
       return true;
     } catch (error) {
@@ -1265,11 +1267,13 @@ class AppState extends ChangeNotifier {
     required int consultationId,
     required String body,
     bool asPharmacist = false,
+    String? clientId,
   }) {
     return sendConsultationMessage(
       consultationId: consultationId,
       body: body,
       asPharmacist: asPharmacist,
+      clientId: clientId,
     );
   }
 

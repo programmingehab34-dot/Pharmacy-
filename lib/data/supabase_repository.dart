@@ -631,8 +631,15 @@ class SupabaseRepository {
     try {
       await client.from('consultation_messages').insert(payload);
     } catch (error) {
+      final code = error is PostgrestException ? error.code : null;
+      // نفس client_id تعني أن الرسالة وصلت سابقاً لكن الرد ضاع مع الشبكة.
+      if (code == '23505' && clientId != null) {
+        return;
+      }
       // توافق مع قاعدة بيانات لم يُشغّل عليها ملف الترحيل بعد.
-      if (kind == 'text' && mediaPath == null) {
+      if ((code == 'PGRST204' || code == '42703') &&
+          kind == 'text' &&
+          mediaPath == null) {
         await client.from('consultation_messages').insert({
           'consultation_id': consultationId,
           'sender': pharmacist ? 'pharmacist' : 'user',
