@@ -1,0 +1,13 @@
+{
+  "name": "pharmeasy-db-tests",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Local PostgreSQL/RLS regression tests for the Pharmeasy migrations",
+  "scripts": {
+    "test": "node tenant_isolation.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3"
+  }
+}

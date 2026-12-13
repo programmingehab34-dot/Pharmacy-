@@ -23,5 +23,8 @@ Linux/
 MacOS/
 Windows/
 
+# Node dependencies for local database tests
+supabase/tests/node_modules/
+
 # Pub get
 **.lock
