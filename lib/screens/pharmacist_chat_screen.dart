@@ -1081,7 +1081,7 @@ class _MessageBubble extends StatelessWidget {
             if (message.kind == 'image')
               _imageContent(context)
             else if (message.kind == 'audio')
-              _audioContent(textColor, metaColor, mine)
+              _audioContent(context, textColor, metaColor, mine)
             else
               Text(
                 message.body,
@@ -1180,7 +1180,8 @@ class _MessageBubble extends StatelessWidget {
     );
   }
 
-  Widget _audioContent(Color textColor, Color metaColor, bool mine) {
+  Widget _audioContent(
+      BuildContext context, Color textColor, Color metaColor, bool mine) {
     final total = playTotal.inMilliseconds > 0
         ? playTotal.inMilliseconds
         : (message.durationMs ?? 0);
