@@ -24,7 +24,13 @@ All data comes from Supabase reads. No placeholder pharmacies, products, prices 
 
 ## Verification status
 
-Flutter analyze/build is **not verified locally** because no Dart/Flutter toolchain is installed in this environment. The Flutter code must be checked in GitHub Actions before it can be called built or tested.
+Flutter analyze/build is **not available locally** because no Dart/Flutter toolchain is installed in this environment. It was verified through GitHub Actions after the marketplace work:
+
+- `Analyze Report #54`: passed with `No issues found!` on commit `24b0522` (`https://github.com/programmingehab34-dot/Pharmacy-/actions/runs/50318610330`).
+- `Build Al-Ola Pharmacy APK #53`: passed on commit `24b0522` (`https://github.com/programmingehab34-dot/Pharmacy-/actions/runs/50318610590`). The signed arm64 APK was downloaded and its SHA-256 matches the release notes: `b756bdf34185db80617c40272326fb942701454a97f6096f273a7cf025d952fc`.
+- The stable direct APK link is `https://github.com/programmingehab34-dot/Pharmacy-/releases/download/latest-build/app-arm64-v8a-release.apk`.
+
+The marketplace has **not** been exercised against live Supabase; that remains `awaiting external configuration` / `unverified`.
 
 ## Required follow-up
 

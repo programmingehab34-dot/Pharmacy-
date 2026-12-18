@@ -21,13 +21,19 @@ Shared PostgreSQL with explicit `pharmacy_id`, `pharmacy_members`, separate `pla
 - **Repaired**: React tenant scoping, notification scope isolation, Realtime filters, authoritative status RPC usage, media path tenancy, active pharmacy selection and permission-based navigation.
 - **Added**: tenant/role/membership schema, platform roles, lifecycle RPCs, audit logging, platform dashboard and management pages, inventory RPC, username-auth Edge Function code and rate-limit schema, Pharmeasy branding.
 
+## Delivery links (current)
+
+- Admin dashboard: `https://programmingehab34-dot.github.io/Pharmacy-/` (GitHub Pages deployment `50317451023`, commit `619a127`; React build unchanged by the later Flutter-only fix).
+- Signed arm64 APK: `https://github.com/programmingehab34-dot/Pharmacy-/releases/download/latest-build/app-arm64-v8a-release.apk` (build `50318610590`, commit `24b0522`, SHA-256 `b756bdf34185db80617c40272326fb942701454a97f6096f273a7cf025d952fc`).
+- Other APK variants: `app-armeabi-v7a-release.apk`, `app-release.apk` and `app-x86_64-release.apk` under the same `latest-build` release.
+
 ## 7–10. Database and security
 
 Additive migrations are listed in `PHASE_02_DATABASE_MIGRATION.md`. RLS/RPC isolation is described in `PHASE_03_SECURITY_AND_RLS.md`. Production application is **not confirmed**.
 
 ## 11–13. Onboarding, platform and marketplace
 
-Platform onboarding pages call real RPCs and tables. The Flutter marketplace UI is implemented but its post-change analyze/build is pending; see `PHASE_07_CUSTOMER_MARKETPLACE.md`.
+Platform onboarding pages call real RPCs and tables. The Flutter marketplace UI is implemented and its post-change analyze/build passed in GitHub Actions; see `PHASE_07_CUSTOMER_MARKETPLACE.md`.
 
 ## 14. Security test results
 
@@ -38,11 +44,11 @@ PGlite suite: `ALL TESTS PASSED`. Real Supabase authenticated, Storage and Realt
 - React: `npm run build --prefix admin-web` — passed.
 - SQL parse: all phase files — passed.
 - PGlite: `cd supabase/tests && npm test` — passed.
-- Flutter: historical Phase 6 evidence only — analyze run `49129660361`, APK run `49129660504`, SHA-256 `459359bd927bf6705c62790f2dd5bf1046a49c0b5afbf5c72a527c999c8fdc66`. Not re-run after this session.
+- Flutter (current code, commit `24b0522`): analyze `50318610330` passed with `No issues found!`; APK `50318610590` passed. Signed arm64 APK SHA-256 `b756bdf34185db80617c40272326fb942701454a97f6096f273a7cf025d952fc`, verified by downloading `https://github.com/programmingehab34-dot/Pharmacy-/releases/download/latest-build/app-arm64-v8a-release.apk`.
 
 ## 18. Known defects / incomplete work
 
-- Flutter marketplace discovery/search/compare/selection UI is implemented but not yet analyzed/built or exercised against live Supabase.
+- Flutter marketplace discovery/search/compare/selection UI is implemented and CI-analyzed/built, but not yet exercised against live Supabase.
 - Username-auth Edge Function is not deployed or tested.
 - No live Supabase validation of RLS, Storage, Realtime or concurrency.
 - No automatic email delivery for owner credentials.
@@ -56,11 +62,11 @@ Required from the platform owner:
 3. Set Edge Function secrets and deploy `pharmeasy-auth`.
 4. Configure authenticated Realtime authorization for the tenant tables.
 5. Provide Supabase test users for cross-tenant manual QA.
-6. Run Flutter analyze/build through GitHub Actions after marketplace work.
+6. Re-run Flutter analyze/build in GitHub Actions after any future Flutter code changes; current commit `24b0522` already passed both.
 
 ## 22. Recommended next steps
 
-1. Implement and wire the Flutter tenant-aware marketplace.
+1. Verify the wired Flutter tenant-aware marketplace against staging Supabase with at least two approved tenants.
 2. Execute the live Supabase isolation/concurrency checklist.
 3. Deploy and test the username-auth Edge Function.
 4. Complete the final report with live evidence once the above are done.

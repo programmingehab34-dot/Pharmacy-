@@ -7,8 +7,8 @@
 | SQL syntax | local Python + `pglast` | parse all `supabase/phase*.sql` | passed, including phase 13 |
 | RLS/RPC regression | PGlite 0.6.3 | `cd supabase/tests && npm test` | `ALL TESTS PASSED` |
 | React typecheck + production build | local Node | `npm run build --prefix admin-web` | passed |
-| Flutter analyze | GitHub Actions (Phase 6 evidence) | `flutter analyze` | passed in run `49129660361` |
-| Flutter Android APK | GitHub Actions (Phase 6 evidence) | `flutter build apk` | passed in run `49129660504` |
+| Flutter analyze | GitHub Actions (current code) | `flutter analyze` | passed with `No issues found!` in run `50318610330` (Analyze Report #54, commit `24b0522`) |
+| Flutter Android APK | GitHub Actions (current code) | `flutter build apk` | passed in run `50318610590` (Build APK #53, commit `24b0522`); signed arm64 SHA-256 `b756bdf34185db80617c40272326fb942701454a97f6096f273a7cf025d952fc` |
 
 ## PGlite coverage highlights
 
@@ -21,6 +21,6 @@ Legacy backfill, two-tenant RLS isolation, customer isolation, platform access, 
 - Real Realtime subscription authorization tests.
 - Concurrent two-user checkout against a live database.
 - Real-device microphone recording and playback.
-- Flutter analyze/build after the current uncommitted React/SQL work (the Flutter code was not changed in this session).
+- Flutter marketplace behavior against a live Supabase project.
 
-These are classified as `awaiting external configuration` or `unverified`, not passed.
+These are classified as `awaiting external configuration` or `unverified`, not passed. GitHub Actions analysis/build results above are `automated-tested`; they do not replace live Supabase or real-device verification.
