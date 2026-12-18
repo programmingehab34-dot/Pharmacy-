@@ -136,6 +136,129 @@ class SupabaseRepository {
     return row == null ? null : Product.fromMap(row);
   }
 
+  // -------------------------------------------------- marketplace tenancy
+
+  int? _selectedPharmacyId;
+
+  /// Pharmacy selected for the current customer session. This is UI state
+  /// only; Supabase RLS and the checkout RPC remain the final authority.
+  int? get selectedPharmacyId => _selectedPharmacyId;
+
+  void selectPharmacy(int pharmacyId) {
+    _selectedPharmacyId = pharmacyId;
+  }
+
+  void clearSelectedPharmacy() {
+    _selectedPharmacyId = null;
+  }
+
+  String _safeSearch(String text) => text
+      .replaceAll(',', ' ')
+      .replaceAll('%', ' ')
+      .replaceAll('(', ' ')
+      .replaceAll(')', ' ');
+
+  /// Publicly discoverable, approved tenants.
+  Future<List<PharmacyListing>> getApprovedPharmacies({
+    String? query,
+    int? cityId,
+    int? districtId,
+  }) async {
+    var builder = client.from('pharmacies').select().eq('status', 'approved');
+    if (cityId != null) builder = builder.eq('city_id', cityId);
+    if (districtId != null) builder = builder.eq('district_id', districtId);
+
+    final text = (query ?? '').trim();
+    if (text.isNotEmpty) {
+      final safe = _safeSearch(text);
+      builder = builder.or(
+        'name.ilike.%$safe%,description.ilike.%$safe%,address_text.ilike.%$safe%',
+      );
+    }
+
+    final rows = await builder.order('name');
+    return rows
+        .map((row) => PharmacyListing.fromMap(_map(row)))
+        .toList();
+  }
+
+  Future<PharmacyListing?> getPharmacy(int pharmacyId) async {
+    final row = await client
+        .from('pharmacies')
+        .select()
+        .eq('id', pharmacyId)
+        .eq('status', 'approved')
+        .maybeSingle();
+    return row == null ? null : PharmacyListing.fromMap(_map(row));
+  }
+
+  /// Products from one approved tenant. Never use an unfiltered product list
+  /// for a pharmacy-specific view: RLS allows public reads of all approved
+  /// tenants, so the tenant filter must be explicit.
+  Future<List<Product>> getMarketplaceProducts({
+    required int pharmacyId,
+    String? category,
+    String? query,
+  }) async {
+    var builder = client
+        .from('products')
+        .select()
+        .eq('pharmacy_id', pharmacyId)
+        .eq('active', true);
+
+    if (category != null && category.isNotEmpty && category != 'الكل') {
+      builder = builder.eq('category', category);
+    }
+    final text = (query ?? '').trim();
+    if (text.isNotEmpty) {
+      final safe = _safeSearch(text);
+      builder = builder.or('name.ilike.%$safe%,description.ilike.%$safe%');
+    }
+
+    final rows = await builder.order('id');
+    return rows.map((row) => Product.fromMap(row)).toList();
+  }
+
+  /// Equivalent offers across approved tenants, for price comparison.
+  Future<List<ProductOffer>> getProductOffers({
+    String? category,
+    String? query,
+  }) async {
+    final pharmacies = await getApprovedPharmacies();
+    if (pharmacies.isEmpty) return const <ProductOffer>[];
+
+    final ids = pharmacies.map((item) => item.id).toList();
+    var builder = client
+        .from('products')
+        .select()
+        .eq('active', true)
+        .in('pharmacy_id', ids);
+
+    if (category != null && category.isNotEmpty && category != 'الكل') {
+      builder = builder.eq('category', category);
+    }
+    final text = (query ?? '').trim();
+    if (text.isNotEmpty) {
+      final safe = _safeSearch(text);
+      builder = builder.or('name.ilike.%$safe%,description.ilike.%$safe%');
+    }
+
+    final rows = await builder.order('price');
+    final byId = <int, PharmacyListing>{
+      for (final pharmacy in pharmacies) pharmacy.id: pharmacy,
+    };
+    final offers = <ProductOffer>[];
+    for (final row in rows) {
+      final product = Product.fromMap(row);
+      final pharmacy = byId[_asInt(row['pharmacy_id'])];
+      if (pharmacy == null || product.id == null || product.stock <= 0) {
+        continue;
+      }
+      offers.add(ProductOffer(pharmacy: pharmacy, product: product));
+    }
+    return offers;
+  }
+
   // -------------------------------------------------------------- cart
 
   Future<List<CartItem>> getCart(int userId) async {

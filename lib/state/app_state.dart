@@ -32,6 +32,8 @@ class AppState extends ChangeNotifier {
   StoreSettings settings = const StoreSettings();
   List<String> recentSearches = [];
 
+  SupabaseRepository? get repository => _repo;
+
   static const _recentSearchesKey = 'recent_searches_v1';
   static const _checkoutTokenKeyPrefix = 'pending_checkout_token_v1_';
   static const _checkoutFingerprintKeyPrefix = 'pending_checkout_fingerprint_v1_';

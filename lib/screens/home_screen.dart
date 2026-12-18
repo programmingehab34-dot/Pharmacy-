@@ -58,6 +58,21 @@ class HomeScreen extends StatelessWidget {
               _HeroBanner(
                 onTap: () => _push(context, const ProductShowcaseScreen()),
               ),
+              const SizedBox(height: 12),
+              Card(
+                color: AppColors.ice,
+                child: ListTile(
+                  leading: const CircleAvatar(
+                    backgroundColor: Colors.white,
+                    child: Icon(Icons.local_pharmacy_rounded,
+                        color: AppColors.primary),
+                  ),
+                  title: const Text('تسوّق من عدة صيدليات'),
+                  subtitle: const Text('اعرض الأسعار وقارن العروض قبل الطلب'),
+                  trailing: const Icon(Icons.chevron_left_rounded),
+                  onTap: () => Navigator.of(context).pushNamed('/pharmacies'),
+                ),
+              ),
               const SizedBox(height: 20),
               Row(
                 children: [

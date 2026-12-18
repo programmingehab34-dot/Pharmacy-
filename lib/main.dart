@@ -23,6 +23,7 @@ import 'screens/edit_profile_screen.dart';
 import 'screens/help_support_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
+import 'screens/marketplace_screen.dart';
 import 'screens/my_orders_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/offline_screen.dart';
@@ -61,18 +62,18 @@ Future<void> main() async {
   runApp(
     ChangeNotifierProvider(
       create: (_) => AppState()..init(),
-      child: const AlOlaPharmacyApp(),
+      child: const PharmeasyApp(),
     ),
   );
 }
 
-class AlOlaPharmacyApp extends StatelessWidget {
-  const AlOlaPharmacyApp({super.key});
+class PharmeasyApp extends StatelessWidget {
+  const PharmeasyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'العلا فارما',
+      title: 'Pharmeasy',
       debugShowCheckedModeBanner: false,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar'), Locale('en')],
@@ -90,6 +91,7 @@ class AlOlaPharmacyApp extends StatelessWidget {
         '/profile': (context) => const ProfileScreen(),
         '/design-system': (context) => const DesignSystemScreen(),
         '/main': (context) => const MainShell(),
+        '/pharmacies': (context) => const MarketplaceScreen(),
         '/addresses': (context) => const AddressScreen(),
         '/admin': (context) => const AdminDashboardScreen(),
         '/admin/consults': (context) => const AdminConsultsScreen(),

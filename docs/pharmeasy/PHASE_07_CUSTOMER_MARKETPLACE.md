@@ -12,13 +12,22 @@ The database now supports the marketplace through:
 
 ## Flutter client status
 
-The existing Flutter client is preserved and still uses its legacy single-store repository by default. A tenant-aware marketplace UI (pharmacy discovery, cross-pharmacy search, price comparison, pharmacy selection and single-pharmacy cart UI) is **not yet implemented**.
+The Flutter client now includes a tenant-aware marketplace path:
 
-This is recorded explicitly as incomplete. No placeholder screens or fake marketplace data were added.
+- `lib/models/models.dart` adds `PharmacyListing` and `ProductOffer`.
+- `lib/data/supabase_repository.dart` adds approved-pharmacy discovery, pharmacy detail, tenant-filtered product reads (`getMarketplaceProducts`), cross-tenant equivalent offers (`getProductOffers`) and explicit pharmacy selection state.
+- Existing `checkout` already calls the canonical 4-argument RPC with a legacy 3-argument wrapper fallback; the database remains the single-cart authority.
+- `lib/screens/marketplace_screen.dart` shows real approved pharmacies, their tenant-filtered catalog, price comparison grouped by product name, and add-to-cart actions. It is reachable from the home screen and `/pharmacies`.
+- `lib/main.dart` is rebranded to Pharmeasy, and `lib/core/app_theme.dart` uses the royal blue/navy/emerald/light/gold palette.
+
+All data comes from Supabase reads. No placeholder pharmacies, products, prices or offers were added.
+
+## Verification status
+
+Flutter analyze/build is **not verified locally** because no Dart/Flutter toolchain is installed in this environment. The Flutter code must be checked in GitHub Actions before it can be called built or tested.
 
 ## Required follow-up
 
-1. Add repository methods for approved pharmacy listing, pharmacy detail, tenant-filtered product search and equivalent-product offers.
-2. Add a pharmacy selection state and enforce single-pharmacy cart server-side via the existing 4-argument `checkout` RPC.
-3. Wire discovery/search/compare/detail screens to real Supabase data.
-4. Run `flutter analyze`, widget tests where available, and the existing GitHub Actions Android build.
+1. Run `flutter analyze` and widget/unit tests on CI.
+2. Verify the new marketplace screen against a staging Supabase project with at least two approved tenants.
+3. Confirm a mixed-pharmacy cart is rejected by `checkout` and that cancellation/stock restoration still work.

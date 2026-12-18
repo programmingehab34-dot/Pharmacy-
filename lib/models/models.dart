@@ -514,3 +514,53 @@ class PaymentCard {
         isDefault: _asBool(map['is_default']),
       );
 }
+
+/// A publicly visible pharmacy in the Pharmeasy marketplace.
+class PharmacyListing {
+  final int id;
+  final String slug;
+  final String name;
+  final String description;
+  final String status;
+  final String phone;
+  final String email;
+  final String addressText;
+  final String? logoUrl;
+  final String? coverUrl;
+
+  const PharmacyListing({
+    required this.id,
+    required this.slug,
+    required this.name,
+    this.description = '',
+    this.status = 'approved',
+    this.phone = '',
+    this.email = '',
+    this.addressText = '',
+    this.logoUrl,
+    this.coverUrl,
+  });
+
+  factory PharmacyListing.fromMap(Map<String, dynamic> map) => PharmacyListing(
+        id: _asInt(map['id']),
+        slug: _asString(map['slug']),
+        name: _asString(map['name'], 'صيدلية'),
+        description: _asString(map['description']),
+        status: _asString(map['status'], 'approved'),
+        phone: _asString(map['phone']),
+        email: _asString(map['email']),
+        addressText: _asString(map['address_text']),
+        logoUrl: map['logo_url'] == null ? null : _asString(map['logo_url']),
+        coverUrl: map['cover_url'] == null ? null : _asString(map['cover_url']),
+      );
+}
+
+/// One product offer from a specific approved pharmacy.
+class ProductOffer {
+  final PharmacyListing pharmacy;
+  final Product product;
+
+  const ProductOffer({required this.pharmacy, required this.product});
+
+  int get pharmacyId => pharmacy.id;
+}

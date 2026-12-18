@@ -17,6 +17,7 @@ Shared PostgreSQL with explicit `pharmacy_id`, `pharmacy_members`, separate `pla
 ## 4–6. Feature status
 
 - **Preserved**: Flutter auth, products, cart, checkout, order history, cancellation lock, chat text/image/audio, media upload, pagination, idempotency, read receipts, notifications and prescriptions.
+- **Added to Flutter**: approved-pharmacy discovery, tenant-filtered catalog reads, price comparison and a real-data marketplace screen with server-authoritative single-pharmacy checkout.
 - **Repaired**: React tenant scoping, notification scope isolation, Realtime filters, authoritative status RPC usage, media path tenancy, active pharmacy selection and permission-based navigation.
 - **Added**: tenant/role/membership schema, platform roles, lifecycle RPCs, audit logging, platform dashboard and management pages, inventory RPC, username-auth Edge Function code and rate-limit schema, Pharmeasy branding.
 
@@ -26,7 +27,7 @@ Additive migrations are listed in `PHASE_02_DATABASE_MIGRATION.md`. RLS/RPC isol
 
 ## 11–13. Onboarding, platform and marketplace
 
-Platform onboarding pages call real RPCs and tables. The Flutter marketplace UI remains incomplete and is documented in `PHASE_07_CUSTOMER_MARKETPLACE.md`.
+Platform onboarding pages call real RPCs and tables. The Flutter marketplace UI is implemented but its post-change analyze/build is pending; see `PHASE_07_CUSTOMER_MARKETPLACE.md`.
 
 ## 14. Security test results
 
@@ -41,7 +42,7 @@ PGlite suite: `ALL TESTS PASSED`. Real Supabase authenticated, Storage and Realt
 
 ## 18. Known defects / incomplete work
 
-- Flutter marketplace discovery/search/compare/selection UI is not implemented.
+- Flutter marketplace discovery/search/compare/selection UI is implemented but not yet analyzed/built or exercised against live Supabase.
 - Username-auth Edge Function is not deployed or tested.
 - No live Supabase validation of RLS, Storage, Realtime or concurrency.
 - No automatic email delivery for owner credentials.
