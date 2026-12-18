@@ -22,6 +22,7 @@ const tenantFiles = [
   'supabase/phase9_pharmeasy_security.sql',
   'supabase/phase10_pharmeasy_rpcs.sql',
   'supabase/phase11_pharmeasy_client_compat.sql',
+  'supabase/phase12_pharmeasy_chat_rpc.sql',
 ];
 
 const bootstrap = `
@@ -456,6 +457,12 @@ try {
   await as(ids.ownerA, 'authenticated', () => exec(`select public.mark_consultation_read(${compatConsultId}, true)`));
   await expectError('other tenant cannot mark chat read as pharmacist', () => as(ids.ownerB, 'authenticated', () => exec(`select public.mark_consultation_read(${compatConsultId}, true)`)), 'FORBIDDEN');
   console.log('PASS tenant chat read receipts');
+
+  // Consultation status RPC replaces the removed direct UPDATE policy.
+  await as(ids.ownerA, 'authenticated', () => exec(`select public.set_consultation_status(${compatConsultId}, 'accepted', 'we will help')`));
+  assert((await rows(`select status from public.consultations where id=${compatConsultId}`))[0].status === 'accepted', 'consultation status RPC failed');
+  await expectError('other tenant cannot change consultation status', () => as(ids.ownerB, 'authenticated', () => exec(`select public.set_consultation_status(${compatConsultId}, 'completed', '')`)), 'FORBIDDEN');
+  console.log('PASS tenant consultation status RPC');
 
   // Prescription review.
   const compatRxId = Number(compatRx[0].id);
