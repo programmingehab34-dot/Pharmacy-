@@ -232,7 +232,7 @@ class SupabaseRepository {
         .from('products')
         .select()
         .eq('active', true)
-        .in('pharmacy_id', ids);
+        .inFilter('pharmacy_id', ids);
 
     if (category != null && category.isNotEmpty && category != 'الكل') {
       builder = builder.eq('category', category);
