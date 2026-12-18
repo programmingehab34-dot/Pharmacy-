@@ -18,3 +18,91 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Pharmeasy tenant context in the pharmacy workspace. */
+.tenant-switcher {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.tenant-switcher label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.tenant-switcher select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(10, 37, 64, 0.85);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+.tenant-switcher small {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 11px;
+}
+
+.page-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.platform-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  padding: 16px;
+}
+
+.platform-form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.platform-form-grid input,
+.platform-form-grid select,
+.platform-form-grid textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid #d8e2ee;
+  border-radius: 9px;
+  background: #fff;
+  color: #0a2540;
+  font: inherit;
+  font-size: 13px;
+}
+
+.platform-form-grid textarea {
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.platform-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.platform-success-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #159b75;
+  font-size: 12px;
+}

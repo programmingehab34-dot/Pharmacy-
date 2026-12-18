@@ -48,6 +48,7 @@ function SettingsSkeleton() {
 }
 
 export function SettingsPage() {
+  const { activePharmacyId } = useAuth();
   const { profile } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -55,8 +56,8 @@ export function SettingsPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   const settingsQuery = useQuery({
-    queryKey: ['settings'],
-    queryFn: fetchStoreSettings,
+    queryKey: ['settings', activePharmacyId],
+    queryFn: () => fetchStoreSettings(),
   });
 
   useEffect(() => {

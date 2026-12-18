@@ -1,6 +1,6 @@
-# لوحة تحكم العلا فارما
+# لوحة تحكم Pharmeasy
 
-واجهة إدارة حقيقية لصيدلية العلا، مبنية بـ React + Vite + TypeScript وتتصل
+واجهة إدارة حقيقية لصيدليات Pharmeasy، مبنية بـ React + Vite + TypeScript وتتصل
 مباشرة بمشروع Supabase باستخدام مفتاح `publishable` وسياسات RLS فقط.
 
 ## التشغيل محلياً

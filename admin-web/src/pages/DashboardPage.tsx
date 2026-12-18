@@ -88,11 +88,11 @@ function DashboardSkeleton() {
 }
 
 export function DashboardPage() {
-  const { profile } = useAuth();
+  const { profile, activePharmacyId, activePharmacy } = useAuth();
   const navigate = useNavigate();
   const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
-    queryKey: ['dashboard'],
-    queryFn: fetchDashboard,
+    queryKey: ['dashboard', activePharmacyId],
+    queryFn: () => fetchDashboard(),
   });
 
   const chartData = useMemo<ChartPoint[]>(
@@ -193,7 +193,7 @@ export function DashboardPage() {
           </span>
           <span className="hero-chip chip-one">
             <Sparkles size={14} />
-            صيدلية العلا
+            {activePharmacy?.name ?? 'صيدليتك'}
           </span>
           <span className="hero-chip chip-two">إدارة ذكية</span>
         </div>

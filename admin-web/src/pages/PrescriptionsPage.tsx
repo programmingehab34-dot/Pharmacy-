@@ -1,3 +1,4 @@
+import { useAuth } from '../auth/AuthProvider';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -48,14 +49,15 @@ function PrescriptionsSkeleton() {
 }
 
 export function PrescriptionsPage() {
+  const { activePharmacyId } = useAuth();
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const prescriptionsQuery = useQuery({
-    queryKey: ['prescriptions'],
-    queryFn: fetchPrescriptions,
+    queryKey: ['prescriptions', activePharmacyId],
+    queryFn: () => fetchPrescriptions(),
     refetchInterval: 30_000,
   });
 

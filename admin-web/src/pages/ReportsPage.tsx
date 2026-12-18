@@ -1,3 +1,4 @@
+import { useAuth } from '../auth/AuthProvider';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -115,6 +116,7 @@ function ReportsSkeleton() {
 }
 
 export function ReportsPage() {
+  const { activePharmacyId } = useAuth();
   const now = new Date();
   const [preset, setPreset] = useState<Preset>('30');
   const [fromInput, setFromInput] = useState(
@@ -137,7 +139,7 @@ export function ReportsPage() {
   const validRange = rangeError === null;
 
   const reportsQuery = useQuery({
-    queryKey: ['reports', fromInput, toInput],
+    queryKey: ['reports', activePharmacyId, fromInput, toInput],
     queryFn: () => fetchReportOrders(fromDate, toDate),
     enabled: validRange,
   });
@@ -270,7 +272,7 @@ export function ReportsPage() {
   };
 
   const exportOrders = () => {
-    downloadCsv(`alola-orders-${fromInput}_${toInput}.csv`, [
+    downloadCsv(`pharmeasy-orders-${fromInput}_${toInput}.csv`, [
       [
         'رقم الطلب',
         'العميل',
@@ -297,7 +299,7 @@ export function ReportsPage() {
   };
 
   const exportProducts = () => {
-    downloadCsv(`alola-top-products-${fromInput}_${toInput}.csv`, [
+    downloadCsv(`pharmeasy-top-products-${fromInput}_${toInput}.csv`, [
       ['المنتج', 'الكمية المباعة', 'الإيراد'],
       ...topProducts.map((product) => [
         product.name,

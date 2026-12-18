@@ -7,7 +7,7 @@ export function LogoMark({
 }) {
   return (
     <img
-      src={light ? './logo-light.png' : './logo.png'}
+      src={light ? './pharmeasy-mark-light.svg' : './pharmeasy-mark.svg'}
       width={size}
       height={size}
       alt=""
@@ -29,8 +29,8 @@ export function BrandLockup({
     <div className={`brand-lockup${compact ? ' compact' : ''}`}>
       <LogoMark size={compact ? 38 : 44} light={light} />
       <div className="brand-text">
-        <strong>العلا فارما</strong>
-        <span>{compact ? 'لوحة التحكم' : 'صيدلية العلا · لوحة التحكم'}</span>
+        <strong>Pharmeasy</strong>
+        <span>{compact ? 'لوحة التحكم' : 'سوق الصيدليات وإدارة المنصة'}</span>
       </div>
     </div>
   );

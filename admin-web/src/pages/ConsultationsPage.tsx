@@ -1,3 +1,4 @@
+import { useAuth } from '../auth/AuthProvider';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -78,6 +79,7 @@ function ConsultationsSkeleton() {
 }
 
 export function ConsultationsPage() {
+  const { activePharmacyId } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<InboxFilter>('all');
@@ -85,8 +87,8 @@ export function ConsultationsPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const consultationsQuery = useQuery({
-    queryKey: ['consultations'],
-    queryFn: fetchConsultations,
+    queryKey: ['consultations', activePharmacyId],
+    queryFn: () => fetchConsultations(),
     refetchInterval: 60_000,
   });
 

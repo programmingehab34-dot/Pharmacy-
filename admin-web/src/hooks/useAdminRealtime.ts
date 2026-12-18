@@ -7,6 +7,7 @@ import {
   markAdminNotificationRead,
   markAdminNotificationsRead,
 } from '../lib/api';
+import { useAuth } from '../auth/AuthProvider';
 import { supabase } from '../lib/supabase';
 import {
   EMPTY_ADMIN_COUNTS,
@@ -14,7 +15,7 @@ import {
   type AdminNotification,
 } from '../lib/types';
 
-const MUTE_KEY = 'alola-admin-notifications-muted';
+const MUTE_KEY = 'pharmeasy-admin-notifications-muted-v2';
 const MAX_NOTIFICATIONS = 40;
 
 export interface AdminLiveState {
@@ -37,8 +38,12 @@ export interface AdminLiveState {
  *
  * لا يكرر الاشتراك: الصفحات لا تنشئ قنوات Realtime خاصة بها.
  */
-export function useAdminRealtime(enabled: boolean): AdminLiveState {
+export function useAdminRealtime(
+  enabled: boolean,
+  mode: 'pharmacy' | 'platform' = 'pharmacy',
+): AdminLiveState {
   const queryClient = useQueryClient();
+  const { activePharmacyId } = useAuth();
   const toast = useToast();
   const toastRef = useRef(toast);
   const [connected, setConnected] = useState(false);
@@ -87,13 +92,14 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
   }, []);
 
   const refreshCounts = useCallback(async () => {
+    if (mode !== 'pharmacy' || !activePharmacyId) return;
     try {
-      const next = await fetchAdminCounts();
+      const next = await fetchAdminCounts(activePharmacyId);
       if (mountedRef.current) setCounts(next);
     } catch {
       // لا نعطل الواجهة إذا لم يُشغّل ترحيل العدادات بعد.
     }
-  }, []);
+  }, [activePharmacyId, mode]);
 
   const scheduleCounts = useCallback(() => {
     if (countsTimerRef.current) window.clearTimeout(countsTimerRef.current);
@@ -105,7 +111,7 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
 
   const loadNotifications = useCallback(async () => {
     try {
-      const rows = await fetchAdminNotifications(MAX_NOTIFICATIONS);
+      const rows = await fetchAdminNotifications(MAX_NOTIFICATIONS, mode);
       notificationsReadyRef.current = true;
       setNotificationsSupported(true);
       for (const row of rows) seenRef.current.add(row.id);
@@ -128,7 +134,7 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
       notificationsReadyRef.current = false;
       setNotificationsSupported(false);
     }
-  }, []);
+  }, [mode]);
 
   const unlockAudio = useCallback(() => {
     try {
@@ -199,7 +205,7 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
     });
     setCounts((current) => ({ ...current, unread_notifications: 0 }));
     try {
-      await markAdminNotificationsRead();
+      await markAdminNotificationsRead(undefined, mode);
     } catch (error) {
       toastRef.current.error(
         error instanceof Error
@@ -208,7 +214,7 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
       );
     }
     void refreshCounts();
-  }, [refreshCounts]);
+  }, [mode, refreshCounts]);
 
   const markRead = useCallback(
     async (id: number) => {
@@ -230,14 +236,21 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
         return next;
       });
       try {
-        await markAdminNotificationRead(id);
+        await markAdminNotificationRead(id, mode);
       } catch {
         // نعيد المزامنة من الخادم عند فشل التحديث المتفائل.
       }
       void refreshCounts();
     },
-    [refreshCounts],
+    [mode, refreshCounts],
   );
+
+  useEffect(() => {
+    seenRef.current.clear();
+    notificationsRef.current = [];
+    setNotifications([]);
+    notificationsReadyRef.current = false;
+  }, [activePharmacyId, mode]);
 
   useEffect(() => {
     if (!enabled) {
@@ -271,11 +284,22 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
       }
     };
 
+    const tenantFilter =
+      mode === 'pharmacy' && activePharmacyId
+        ? { filter: `pharmacy_id=eq.${activePharmacyId}` }
+        : {};
+    const scoped = (table: string) => ({
+      event: '*' as const,
+      schema: 'public',
+      table,
+      ...tenantFilter,
+    });
+
     const channel = supabase
-      .channel('admin-live')
+      .channel(`admin-live-${mode}-${activePharmacyId ?? 'all'}`)
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'orders' },
+        scoped('orders'),
         (payload) => {
           invalidate([
             ['orders'],
@@ -300,7 +324,7 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'products' },
+        scoped('products'),
         () => {
           invalidate([['products'], ['dashboard']]);
           scheduleCounts();
@@ -308,7 +332,7 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'consultations' },
+        scoped('consultations'),
         () => {
           invalidate([['consultations'], ['dashboard'], ['reports']]);
           scheduleCounts();
@@ -316,7 +340,7 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'consultation_messages' },
+        scoped('consultation_messages'),
         () => {
           invalidate([
             ['consultation-messages'],
@@ -328,7 +352,7 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'prescriptions' },
+        scoped('prescriptions'),
         () => {
           invalidate([['prescriptions'], ['dashboard']]);
           scheduleCounts();
@@ -336,7 +360,7 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
       )
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'support_tickets' },
+        scoped('support_tickets'),
         () => {
           invalidate([['support-tickets'], ['dashboard']]);
           scheduleCounts();
@@ -348,11 +372,26 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
     if (notificationsSupported) {
       channel.on(
         'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'admin_notifications' },
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'admin_notifications',
+          ...(mode === 'pharmacy' && activePharmacyId
+            ? { filter: `pharmacy_id=eq.${activePharmacyId}` }
+            : {}),
+        },
         (payload) => {
           const row = payload.new as AdminNotification;
           if (!row || typeof row.id !== 'number') return;
           if (seenRef.current.has(row.id)) return;
+          if ((row.scope ?? 'pharmacy') !== mode) return;
+          if (
+            mode === 'pharmacy' &&
+            activePharmacyId &&
+            row.pharmacy_id !== activePharmacyId
+          ) {
+            return;
+          }
           seenRef.current.add(row.id);
           notificationsRef.current = [
             row,
@@ -410,6 +449,8 @@ export function useAdminRealtime(enabled: boolean): AdminLiveState {
     };
   }, [
     enabled,
+    activePharmacyId,
+    mode,
     loadNotifications,
     notificationsSupported,
     playChime,

@@ -14,6 +14,8 @@ import {
   ShoppingBag,
   Users,
   X,
+  Building2,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 import { useAdminRealtime } from '../hooks/useAdminRealtime';
@@ -63,6 +65,25 @@ const NAV_GROUPS = [
     ],
   },
 ];
+
+const NAV_PERMISSION: Record<string, string> = {
+  '/': 'orders.view',
+  '/orders': 'orders.view',
+  '/products': 'products.view',
+  '/consultations': 'chat.view',
+  '/prescriptions': 'prescriptions.view',
+  '/support': 'support.view',
+  '/customers': 'orders.view',
+  '/reports': 'reports.view',
+  '/settings': 'pharmacy.settings.view',
+};
+
+const ROLE_LABEL: Record<string, string> = {
+  owner: 'مالك الصيدلية',
+  manager: 'مدير الصيدلية',
+  pharmacist: 'صيدلي',
+  staff: 'موظف',
+};
 
 const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   '/': { title: 'نظرة عامة', subtitle: 'ملخص أداء الصيدلية وآخر النشاطات' },
@@ -152,7 +173,17 @@ function Sidebar({
   onNavigate: () => void;
   counts: AdminCounts;
 }) {
-  const { profile, signOut } = useAuth();
+  const {
+    profile,
+    signOut,
+    can,
+    memberships,
+    activePharmacyId,
+    activePharmacy,
+    activeMembership,
+    isPlatformAdmin,
+    switchPharmacy,
+  } = useAuth();
 
   const badgeFor = (to: string) => {
     if (to === '/orders') return counts.pending_orders;
@@ -175,20 +206,61 @@ function Sidebar({
         {NAV_GROUPS.map((group) => (
           <div key={group.label} className="nav-group">
             <span className="nav-section-label">{group.label}</span>
-            {group.items.map((item) => (
-              <SidebarLink
-                key={item.to}
-                {...item}
-                badge={badgeFor(item.to)}
-                secondaryBadge={secondaryFor(item.to)}
-                onClick={onNavigate}
-              />
-            ))}
+            {group.items
+              .filter((item) => {
+                const permission = NAV_PERMISSION[item.to];
+                return !permission || can(permission);
+              })
+              .map((item) => (
+                <SidebarLink
+                  key={item.to}
+                  {...item}
+                  badge={badgeFor(item.to)}
+                  secondaryBadge={secondaryFor(item.to)}
+                  onClick={onNavigate}
+                />
+              ))}
           </div>
         ))}
       </nav>
 
       <div className="sidebar-footer">
+        <div className="tenant-switcher">
+          <label htmlFor="active-pharmacy">
+            <Building2 size={15} /> الصيدلية النشطة
+          </label>
+          <select
+            id="active-pharmacy"
+            value={activePharmacyId ?? ''}
+            onChange={(event) => {
+              const id = Number(event.target.value);
+              if (id > 0) switchPharmacy(id);
+            }}
+          >
+            {memberships.map((membership) => (
+              <option
+                key={membership.id}
+                value={membership.pharmacy_id}
+                disabled={membership.pharmacy?.status === 'archived'}
+              >
+                {membership.pharmacy?.name ?? `صيدلية #${membership.pharmacy_id}`}
+              </option>
+            ))}
+          </select>
+          {activePharmacy ? (
+            <small>{activePharmacy.status.replace(/_/g, ' ')}</small>
+          ) : null}
+        </div>
+        {isPlatformAdmin ? (
+          <NavLink
+            to="/platform"
+            className="nav-link"
+            onClick={onNavigate}
+          >
+            <ShieldCheck size={19} />
+            <span>إدارة المنصة</span>
+          </NavLink>
+        ) : null}
         <div className="sidebar-admin">
           <span className="avatar">{initials(profile?.name || 'المدير')}</span>
           <span className="sidebar-admin-text">
@@ -211,8 +283,8 @@ function Sidebar({
 }
 
 export function AppLayout({ children }: { children?: ReactNode }) {
-  const { profile, signOut } = useAuth();
-  const live = useAdminRealtime(Boolean(profile));
+  const { profile, signOut, activeMembership } = useAuth();
+  const live = useAdminRealtime(Boolean(profile), 'pharmacy');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -304,7 +376,9 @@ export function AppLayout({ children }: { children?: ReactNode }) {
               </span>
               <span className="topbar-user-text">
                 <strong>{profile?.name || 'مدير الصيدلية'}</strong>
-                <small>مدير النظام</small>
+                <small>
+                  {ROLE_LABEL[activeMembership?.role ?? ''] ?? 'عضو الصيدلية'}
+                </small>
               </span>
             </div>
             <button

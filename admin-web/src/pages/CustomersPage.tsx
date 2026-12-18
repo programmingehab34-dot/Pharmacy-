@@ -1,3 +1,4 @@
+import { useAuth } from '../auth/AuthProvider';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -52,14 +53,15 @@ function isThisMonth(value: string): boolean {
 }
 
 export function CustomersPage() {
+  const { activePharmacyId } = useAuth();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<CustomerFilter>('all');
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const customersQuery = useQuery({
-    queryKey: ['customers'],
-    queryFn: fetchCustomers,
+    queryKey: ['customers', activePharmacyId],
+    queryFn: () => fetchCustomers(),
   });
 
   const customers = customersQuery.data ?? [];
@@ -265,7 +267,7 @@ export function CustomersPage() {
             text={
               hasFilters
                 ? 'جرّب تغيير البحث أو العرض للعثور على العميل.'
-                : 'سيظهر هنا العملاء المسجلون في تطبيق صيدلية العلا.'
+                : 'سيظهر هنا العملاء المسجلون في تطبيق Pharmeasy.'
             }
             action={
               hasFilters ? (

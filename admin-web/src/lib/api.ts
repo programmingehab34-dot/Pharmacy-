@@ -1,7 +1,9 @@
 import { supabase, isPermissionError } from './supabase';
+import { requireActivePharmacyId } from './tenant';
 import { addDays, isSameDay, startOfDay } from './format';
-import { LOW_STOCK_THRESHOLD, PRESCRIPTION_NOTIFICATIONS } from './constants';
+import { LOW_STOCK_THRESHOLD } from './constants';
 import type {
+  AccessContext,
   AdminCounts,
   AdminNotification,
   Consultation,
@@ -14,6 +16,10 @@ import type {
   CustomerStats,
   CustomerSummary,
   DashboardData,
+  Pharmacy,
+  PharmacyMembership,
+  PharmacyRole,
+  PharmacyStatus,
   DashboardOrder,
   LowStockProduct,
   Order,
@@ -22,16 +28,70 @@ import type {
   PrescriptionStatus,
   Product,
   ProductInput,
+  PlatformCounts,
   Profile,
   ReportOrder,
   StoreSettings,
   SupportTicket,
   TicketStatus,
 } from './types';
-import { EMPTY_ADMIN_COUNTS } from './types';
+import {
+  EMPTY_ADMIN_COUNTS,
+  EMPTY_PLATFORM_COUNTS,
+} from './types';
+import type {
+  AuditLog,
+  CategoryRecord,
+  CityRecord,
+  DistrictRecord,
+  PlatformSetting,
+} from './types';
 
 function fail(error: { message: string } | null, fallback: string): never {
   throw new Error(error?.message || fallback);
+}
+
+function scopeId(explicit?: number | null): number {
+  return explicit ?? requireActivePharmacyId();
+}
+
+export async function fetchAccessContext(authId: string): Promise<AccessContext> {
+  const profileRes = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('auth_id', authId)
+    .maybeSingle();
+  if (profileRes.error) fail(profileRes.error, 'تعذّر تحميل بيانات الحساب.');
+
+  const profile = (profileRes.data as Profile | null) ?? null;
+  if (!profile) {
+    return { profile: null, memberships: [], platformRoles: [], activePharmacyId: null };
+  }
+
+  const [membershipsRes, platformRes] = await Promise.all([
+    supabase
+      .from('pharmacy_members')
+      .select(
+        'id,pharmacy_id,profile_id,role,permissions,status,pharmacy:pharmacies!pharmacy_members_pharmacy_id_fkey(id,slug,name,status,logo_url,phone,email,address_text,created_at)',
+      )
+      .eq('profile_id', profile.id)
+      .eq('status', 'active'),
+    supabase
+      .from('platform_admins')
+      .select('id,profile_id,role,is_active')
+      .eq('profile_id', profile.id)
+      .eq('is_active', true),
+  ]);
+
+  if (membershipsRes.error) fail(membershipsRes.error, 'تعذّر تحميل صلاحيات الصيدلية.');
+  if (platformRes.error) fail(platformRes.error, 'تعذّر تحميل صلاحيات المنصة.');
+
+  return {
+    profile,
+    memberships: (membershipsRes.data ?? []) as unknown as PharmacyMembership[],
+    platformRoles: (platformRes.data ?? []) as AccessContext['platformRoles'],
+    activePharmacyId: null,
+  };
 }
 
 export async function fetchProfile(authId: string): Promise<Profile | null> {
@@ -45,7 +105,8 @@ export async function fetchProfile(authId: string): Promise<Profile | null> {
   return (data as Profile | null) ?? null;
 }
 
-export async function fetchDashboard(): Promise<DashboardData> {
+export async function fetchDashboard(pharmacyId?: number): Promise<DashboardData> {
+  const tenantId = scopeId(pharmacyId);
   const from = startOfDay(addDays(new Date(), -6));
   const today = startOfDay();
 
@@ -62,6 +123,7 @@ export async function fetchDashboard(): Promise<DashboardData> {
         .select(
           'id,status,total,created_at,customer:profiles!orders_user_id_fkey(name,email)',
         )
+        .eq('pharmacy_id', tenantId)
         .gte('created_at', from.toISOString())
         .order('created_at', { ascending: false }),
       supabase
@@ -69,23 +131,28 @@ export async function fetchDashboard(): Promise<DashboardData> {
         .select(
           'id,status,total,created_at,customer:profiles!orders_user_id_fkey(name,email)',
         )
+        .eq('pharmacy_id', tenantId)
         .order('created_at', { ascending: false })
         .limit(6),
       supabase
         .from('products')
         .select('id,name,stock,category,active')
+        .eq('pharmacy_id', tenantId)
         .order('stock', { ascending: true }),
       supabase
         .from('consultations')
         .select('*', { count: 'exact', head: true })
+        .eq('pharmacy_id', tenantId)
         .eq('status', 'pending'),
       supabase
         .from('support_tickets')
         .select('*', { count: 'exact', head: true })
+        .eq('pharmacy_id', tenantId)
         .eq('status', 'open'),
       supabase
         .from('orders')
         .select('*', { count: 'exact', head: true })
+        .eq('pharmacy_id', tenantId)
         .eq('status', 'pending'),
     ]);
 
@@ -145,10 +212,12 @@ export async function fetchDashboard(): Promise<DashboardData> {
   };
 }
 
-export async function fetchProducts(): Promise<Product[]> {
+export async function fetchProducts(pharmacyId?: number): Promise<Product[]> {
+  const tenantId = scopeId(pharmacyId);
   const { data, error } = await supabase
     .from('products')
     .select('*')
+    .eq('pharmacy_id', tenantId)
     .order('id', { ascending: false });
 
   if (error) fail(error, 'تعذّر تحميل المنتجات.');
@@ -156,10 +225,10 @@ export async function fetchProducts(): Promise<Product[]> {
 }
 
 /**
- * يرفع صورة المنتج إلى Bucket عام ويُرجع رابطها المباشر.
+ * يرفع صورة المنتج إلى Bucket عام داخل مسار الصيدلية النشطة فقط.
  * الصورة تُحفظ في Storage، وليس كرابط خارجي.
  */
-export async function uploadProductImage(file: File): Promise<string> {
+export async function uploadProductImage(file: File, pharmacyId?: number): Promise<string> {
   if (!file.type.startsWith('image/')) {
     throw new Error('اختر ملف صورة صالحاً (JPG أو PNG أو WebP).');
   }
@@ -167,11 +236,12 @@ export async function uploadProductImage(file: File): Promise<string> {
     throw new Error('حجم الصورة أكبر من 5 ميجابايت. اختر صورة أصغر.');
   }
 
+  const tenantId = scopeId(pharmacyId);
   const rawExtension = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
   const extension = /^[a-z0-9]+$/.test(rawExtension)
     ? rawExtension
     : 'jpg';
-  const path = `products/${Date.now()}-${Math.random()
+  const path = `pharmacy/${tenantId}/products/${Date.now()}-${Math.random()
     .toString(36)
     .slice(2, 10)}.${extension}`;
 
@@ -189,7 +259,7 @@ export async function uploadProductImage(file: File): Promise<string> {
       /bucket.*not found|not found.*bucket/i.test(error.message)
     ) {
       throw new Error(
-        'تعذّر رفع الصورة. شغّل ملف supabase/phase3.sql في SQL Editor ثم أعد المحاولة.',
+        'تعذّر رفع الصورة. شغّل ملفات ترحيل Pharmeasy في SQL Editor ثم أعد المحاولة.',
       );
     }
     fail(error, 'تعذّر رفع صورة المنتج.');
@@ -201,10 +271,12 @@ export async function uploadProductImage(file: File): Promise<string> {
   return data.publicUrl;
 }
 
-export async function createProduct(input: ProductInput): Promise<Product> {
+export async function createProduct(input: ProductInput, pharmacyId?: number): Promise<Product> {
+  const tenantId = scopeId(pharmacyId);
   const { data, error } = await supabase
     .from('products')
     .insert({
+      pharmacy_id: tenantId,
       name: input.name.trim(),
       description: input.description.trim(),
       price: input.price,
@@ -227,7 +299,9 @@ export async function createProduct(input: ProductInput): Promise<Product> {
 export async function updateProduct(
   id: number,
   patch: Partial<ProductInput>,
+  pharmacyId?: number,
 ): Promise<Product> {
+  const tenantId = scopeId(pharmacyId);
   const payload: Record<string, unknown> = { ...patch };
   if (typeof payload.name === 'string') payload.name = payload.name.trim();
   if (typeof payload.description === 'string') {
@@ -241,6 +315,7 @@ export async function updateProduct(
     .from('products')
     .update(payload)
     .eq('id', id)
+    .eq('pharmacy_id', tenantId)
     .select('*')
     .single();
 
@@ -257,11 +332,13 @@ export interface DeleteProductResult {
  * Products referenced by order history are hidden instead, so past orders
  * keep their item names and totals intact.
  */
-export async function deleteProduct(id: number): Promise<DeleteProductResult> {
+export async function deleteProduct(id: number, pharmacyId?: number): Promise<DeleteProductResult> {
+  const tenantId = scopeId(pharmacyId);
   const { count, error } = await supabase
     .from('order_items')
     .select('*', { count: 'exact', head: true })
-    .eq('product_id', id);
+    .eq('product_id', id)
+    .eq('pharmacy_id', tenantId);
 
   if (error) fail(error, 'تعذّر التحقق من ارتباط المنتج بالطلبات.');
 
@@ -269,7 +346,8 @@ export async function deleteProduct(id: number): Promise<DeleteProductResult> {
     const { error: hideError } = await supabase
       .from('products')
       .update({ active: false })
-      .eq('id', id);
+      .eq('id', id)
+      .eq('pharmacy_id', tenantId);
     if (hideError) fail(hideError, 'تعذّر إخفاء المنتج.');
     return { softDeleted: true };
   }
@@ -277,30 +355,35 @@ export async function deleteProduct(id: number): Promise<DeleteProductResult> {
   const { error: deleteError } = await supabase
     .from('products')
     .delete()
-    .eq('id', id);
+    .eq('id', id)
+    .eq('pharmacy_id', tenantId);
   if (deleteError) fail(deleteError, 'تعذّر حذف المنتج.');
   return { softDeleted: false };
 }
 
-export async function fetchOrders(): Promise<Order[]> {
+export async function fetchOrders(pharmacyId?: number): Promise<Order[]> {
+  const tenantId = scopeId(pharmacyId);
   const { data, error } = await supabase
     .from('orders')
     .select(
-      'id,user_id,status,subtotal,delivery_fee,total,address_id,address_text,payment_method,notes,created_at,updated_at,customer:profiles!orders_user_id_fkey(name,email,phone)',
+      'id,user_id,pharmacy_id,status,subtotal,delivery_fee,total,address_id,address_text,payment_method,notes,created_at,updated_at,customer:profiles!orders_user_id_fkey(name,email,phone)',
     )
+    .eq('pharmacy_id', tenantId)
     .order('created_at', { ascending: false });
 
   if (error) fail(error, 'تعذّر تحميل الطلبات.');
   return (data ?? []) as unknown as Order[];
 }
 
-export async function fetchOrder(id: number): Promise<Order> {
+export async function fetchOrder(id: number, pharmacyId?: number): Promise<Order> {
+  const tenantId = scopeId(pharmacyId);
   const { data, error } = await supabase
     .from('orders')
     .select(
       '*,order_items(*),customer:profiles!orders_user_id_fkey(name,email,phone)',
     )
     .eq('id', id)
+    .eq('pharmacy_id', tenantId)
     .single();
 
   if (error) fail(error, 'تعذّر تحميل تفاصيل الطلب.');
@@ -310,10 +393,12 @@ export async function fetchOrder(id: number): Promise<Order> {
 export async function updateOrderStatus(
   id: number,
   status: OrderStatus,
+  reason = '',
 ): Promise<void> {
   const { error } = await supabase.rpc('set_order_status', {
     p_order_id: id,
     p_status: status,
+    p_reason: reason,
   });
 
   if (error) {
@@ -327,30 +412,39 @@ export async function updateOrderStatus(
     if (message.includes('INVALID_STATUS')) {
       throw new Error('حالة الطلب غير صالحة.');
     }
+    if (message.includes('ORDER_ALREADY_CONFIRMED')) {
+      throw new Error('لا يمكن إلغاء الطلب بعد تأكيده.');
+    }
+    if (message.includes('ORDER_ALREADY_CANCELLED')) {
+      throw new Error('الطلب ملغي بالفعل.');
+    }
+    if (message.includes('INVALID_TRANSITION')) {
+      throw new Error('تغيير الحالة غير مسموح به من الحالة الحالية.');
+    }
     throw new Error(message || 'تعذّر تحديث حالة الطلب.');
   }
 }
 
-export async function deleteOrder(id: number): Promise<void> {
+export async function deleteOrder(id: number, pharmacyId?: number): Promise<void> {
+  const tenantId = scopeId(pharmacyId);
   const { data, error } = await supabase
     .from('orders')
     .delete()
     .eq('id', id)
+    .eq('pharmacy_id', tenantId)
     .select('id');
 
   if (error) {
     if (isPermissionError(error)) {
       throw new Error(
-        'حذف الطلبات غير مفعّل بعد. شغّل ملف supabase/admin_web.sql في محرر SQL داخل Supabase ثم أعد المحاولة.',
+        'حذف الطلبات غير مفعّل لهذا الحساب. تأكد أن الطلب ملغي وأن لديك صلاحية orders.cancel.',
       );
     }
     throw new Error(error.message || 'تعذّر حذف الطلب.');
   }
 
   if (!data || data.length === 0) {
-    throw new Error(
-      'لم يتم حذف الطلب. تأكد أن الطلب ملغي، وأن سياسة الحذف في supabase/admin_web.sql مطبّقة.',
-    );
+    throw new Error('لم يتم حذف الطلب. تأكد أن الطلب ملغي ويخص الصيدلية النشطة.');
   }
 }
 
@@ -358,12 +452,14 @@ export async function deleteOrder(id: number): Promise<void> {
    Phase 2 — consultations
    ============================================================ */
 
-export async function fetchConsultations(): Promise<Consultation[]> {
+export async function fetchConsultations(pharmacyId?: number): Promise<Consultation[]> {
+  const tenantId = scopeId(pharmacyId);
   const select =
-    'id,user_id,pharmacist_name,topic,notes,scheduled_at,status,created_at,updated_at,pharmacist_id,last_message_at,last_message_preview,last_message_sender,user_unread_count,pharmacist_unread_count,customer:profiles!consultations_user_id_fkey(name,email,phone)';
+    'id,user_id,pharmacy_id,pharmacist_name,topic,notes,scheduled_at,status,created_at,updated_at,pharmacist_id,last_message_at,last_message_preview,last_message_sender,user_unread_count,pharmacist_unread_count,customer:profiles!consultations_user_id_fkey(name,email,phone)';
   const { data, error } = await supabase
     .from('consultations')
     .select(select)
+    .eq('pharmacy_id', tenantId)
     .order('last_message_at', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false });
 
@@ -375,6 +471,7 @@ export async function fetchConsultations(): Promise<Consultation[]> {
     .select(
       'id,user_id,pharmacist_name,topic,notes,scheduled_at,status,created_at,customer:profiles!consultations_user_id_fkey(name,email,phone)',
     )
+    .eq('pharmacy_id', tenantId)
     .order('created_at', { ascending: false });
 
   if (fallback.error) fail(fallback.error, 'تعذّر تحميل الاستشارات.');
@@ -386,10 +483,6 @@ export const CONSULTATION_MESSAGE_PAGE_SIZE = 200;
 const CONSULTATION_MESSAGE_COLUMNS =
   'id,consultation_id,sender,body,created_at,kind,media_path,media_mime,media_name,media_size,duration_ms,width,height,read_by_user_at,read_by_pharmacist_at,client_id';
 
-/**
- * أحدث صفحة من الرسائل، مرتّبة تصاعدياً للعرض.
- * `before` هو أقدم created_at في الصفحة السابقة (Cursor) لتحميل الأقدم.
- */
 export async function fetchConsultationMessages(
   consultationId: number,
   before?: string,
@@ -460,21 +553,12 @@ export async function sendConsultationMedia(
   file: File,
   kind: 'image' | 'audio',
   durationMs?: number,
+  pharmacyId?: number,
 ): Promise<void> {
-  const { data: conversation, error: conversationError } = await supabase
-    .from('consultations')
-    .select('user_id')
-    .eq('id', consultationId)
-    .single();
-
-  if (conversationError) {
-    fail(conversationError, 'تعذّر تحديد المحادثة.');
-  }
-
-  const ownerId = String(conversation?.user_id ?? 'unknown');
+  const tenantId = scopeId(pharmacyId);
   const safeName =
     file.name.replace(/[^A-Za-z0-9._-]/g, '_').trim() || 'attachment';
-  const path = `${ownerId}/${consultationId}/${Date.now()}_${safeName}`;
+  const path = `pharmacy/${tenantId}/consultation/${consultationId}/${Date.now()}_${safeName}`;
 
   const { error: uploadError } = await supabase.storage
     .from('chat-media')
@@ -527,11 +611,13 @@ export async function markConsultationRead(
 export async function updateConsultationStatus(
   id: number,
   status: ConsultationStatus,
+  note = '',
 ): Promise<void> {
-  const { error } = await supabase
-    .from('consultations')
-    .update({ status })
-    .eq('id', id);
+  const { error } = await supabase.rpc('set_consultation_status', {
+    p_consultation_id: id,
+    p_status: status,
+    p_note: note,
+  });
 
   if (error) fail(error, 'تعذّر تحديث حالة الاستشارة.');
 }
@@ -540,12 +626,14 @@ export async function updateConsultationStatus(
    Phase 2 — prescriptions
    ============================================================ */
 
-export async function fetchPrescriptions(): Promise<Prescription[]> {
+export async function fetchPrescriptions(pharmacyId?: number): Promise<Prescription[]> {
+  const tenantId = scopeId(pharmacyId);
   const { data, error } = await supabase
     .from('prescriptions')
     .select(
       '*,customer:profiles!prescriptions_user_id_fkey(name,email,phone)',
     )
+    .eq('pharmacy_id', tenantId)
     .order('created_at', { ascending: false });
 
   if (error) fail(error, 'تعذّر تحميل الوصفات الطبية.');
@@ -571,43 +659,31 @@ export interface PrescriptionStatusResult {
 export async function updatePrescriptionStatus(
   prescription: Prescription,
   status: PrescriptionStatus,
+  note = '',
 ): Promise<PrescriptionStatusResult> {
-  const { error } = await supabase
-    .from('prescriptions')
-    .update({ status })
-    .eq('id', prescription.id);
+  const { error } = await supabase.rpc('review_prescription', {
+    p_prescription_id: prescription.id,
+    p_status: status,
+    p_note: note,
+  });
 
   if (error) fail(error, 'تعذّر تحديث حالة الوصفة.');
-
-  const notification = PRESCRIPTION_NOTIFICATIONS[status];
-  try {
-    await notifyCustomer(
-      prescription.user_id,
-      notification.title,
-      notification.body,
-    );
-    return { notified: true };
-  } catch (notifyError) {
-    return {
-      notified: false,
-      warning:
-        notifyError instanceof Error
-          ? notifyError.message
-          : 'تم تحديث الحالة لكن تعذّر إرسال الإشعار للعميل.',
-    };
-  }
+  // RPC sends the tenant-scoped customer notification in the same transaction.
+  return { notified: true };
 }
 
 /* ============================================================
    Phase 2 — support tickets
    ============================================================ */
 
-export async function fetchSupportTickets(): Promise<SupportTicket[]> {
+export async function fetchSupportTickets(pharmacyId?: number): Promise<SupportTicket[]> {
+  const tenantId = scopeId(pharmacyId);
   const { data, error } = await supabase
     .from('support_tickets')
     .select(
       '*,customer:profiles!support_tickets_user_id_fkey(name,email,phone)',
     )
+    .eq('pharmacy_id', tenantId)
     .order('created_at', { ascending: false });
 
   if (error) fail(error, 'تعذّر تحميل تذاكر الدعم.');
@@ -617,11 +693,13 @@ export async function fetchSupportTickets(): Promise<SupportTicket[]> {
 export async function updateSupportTicketStatus(
   id: number,
   status: TicketStatus,
+  note = '',
 ): Promise<void> {
-  const { error } = await supabase
-    .from('support_tickets')
-    .update({ status })
-    .eq('id', id);
+  const { error } = await supabase.rpc('set_support_ticket_status', {
+    p_ticket_id: id,
+    p_status: status,
+    p_note: note,
+  });
 
   if (error) fail(error, 'تعذّر تحديث حالة التذكرة.');
 }
@@ -633,41 +711,12 @@ export async function replyToSupportTicket(
   const body = reply.trim();
   if (!body) throw new Error('اكتب نص الرد أولاً.');
 
-  await notifyCustomer(
-    ticket.user_id,
-    `رد على تذكرتك: ${ticket.subject}`,
-    body,
-  );
-
-  if (ticket.status === 'open') {
-    await updateSupportTicketStatus(ticket.id, 'in_progress');
-  }
-}
-
-/**
- * Sends an in-app notification to a customer.
- * The Flutter notifications screen reads these rows directly, so a support
- * reply or prescription decision reaches the customer without push services.
- */
-export async function notifyCustomer(
-  userId: number,
-  title: string,
-  body: string,
-): Promise<void> {
-  const { error } = await supabase.from('notifications').insert({
-    user_id: userId,
-    title,
-    body,
+  const { error } = await supabase.rpc('reply_to_support_ticket', {
+    p_ticket_id: ticket.id,
+    p_body: body,
   });
 
-  if (error) {
-    if (isPermissionError(error)) {
-      throw new Error(
-        'تعذّر إرسال الإشعار للعميل. شغّل ملف supabase/phase2.sql في محرر SQL داخل Supabase ثم أعد المحاولة.',
-      );
-    }
-    fail(error, 'تعذّر إرسال الإشعار للعميل.');
-  }
+  if (error) fail(error, 'تعذّر إرسال الرد على التذكرة.');
 }
 
 /* ============================================================
@@ -727,7 +776,8 @@ function statsFromOrders(orders: RawCustomerOrder[]): CustomerStats {
   };
 }
 
-export async function fetchCustomers(): Promise<CustomerSummary[]> {
+export async function fetchCustomers(pharmacyId?: number): Promise<CustomerSummary[]> {
+  const tenantId = scopeId(pharmacyId);
   const [profiles, orders] = await Promise.all([
     fetchAllPages<Profile>(
       (from, to) =>
@@ -744,6 +794,7 @@ export async function fetchCustomers(): Promise<CustomerSummary[]> {
         supabase
           .from('orders')
           .select('user_id,status,total,created_at')
+          .eq('pharmacy_id', tenantId)
           .order('created_at', { ascending: false })
           .range(from, to),
       'تعذّر تحميل طلبات العملاء.',
@@ -765,7 +816,9 @@ export async function fetchCustomers(): Promise<CustomerSummary[]> {
 
 export async function fetchCustomerDetails(
   profileId: number,
+  pharmacyId?: number,
 ): Promise<CustomerDetails> {
+  const tenantId = scopeId(pharmacyId);
   const [profileRes, ordersRes, addressesRes] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', profileId).single(),
     supabase
@@ -774,6 +827,7 @@ export async function fetchCustomerDetails(
         'id,status,total,created_at,address_text,payment_method,order_items(name,price,quantity)',
       )
       .eq('user_id', profileId)
+      .eq('pharmacy_id', tenantId)
       .order('created_at', { ascending: false })
       .limit(50),
     supabase
@@ -813,7 +867,9 @@ export async function fetchCustomerDetails(
 export async function fetchReportOrders(
   from: Date,
   to: Date,
+  pharmacyId?: number,
 ): Promise<ReportOrder[]> {
+  const tenantId = scopeId(pharmacyId);
   const end = new Date(to);
   end.setHours(23, 59, 59, 999);
 
@@ -824,6 +880,7 @@ export async function fetchReportOrders(
         .select(
           'id,user_id,status,subtotal,delivery_fee,total,created_at,customer:profiles!orders_user_id_fkey(name,email),order_items(name,price,quantity)',
         )
+        .eq('pharmacy_id', tenantId)
         .gte('created_at', from.toISOString())
         .lte('created_at', end.toISOString())
         .order('created_at', { ascending: true })
@@ -833,109 +890,82 @@ export async function fetchReportOrders(
 }
 
 /* ============================================================
-   Phase 2 — store settings
+   Phase 2 — store settings (per pharmacy)
    ============================================================ */
 
-type SettingsRow = {
-  key: string;
-  value: unknown;
-  updated_at: string | null;
-};
+export async function fetchStoreSettings(pharmacyId?: number): Promise<StoreSettings> {
+  const tenantId = scopeId(pharmacyId);
+  const [settingsRes, pharmacyRes] = await Promise.all([
+    supabase
+      .from('pharmacy_settings')
+      .select('*')
+      .eq('pharmacy_id', tenantId)
+      .maybeSingle(),
+    supabase
+      .from('pharmacies')
+      .select('phone,address_text,email,updated_at')
+      .eq('id', tenantId)
+      .maybeSingle(),
+  ]);
 
-function numericSetting(
-  values: Map<string, unknown>,
-  key: string,
-  fallback: number,
-): number {
-  const raw = values.get(key);
-  const value = typeof raw === 'number' ? raw : Number(raw);
-  return Number.isFinite(value) ? value : fallback;
-}
+  if (settingsRes.error) fail(settingsRes.error, 'تعذّر تحميل إعدادات الصيدلية.');
+  if (pharmacyRes.error) fail(pharmacyRes.error, 'تعذّر تحميل بيانات الصيدلية.');
 
-function textSetting(
-  values: Map<string, unknown>,
-  key: string,
-  fallback: string,
-): string {
-  const raw = values.get(key);
-  if (typeof raw === 'string') return raw;
-  if (raw === null || raw === undefined) return fallback;
-  return String(raw);
-}
-
-export async function fetchStoreSettings(): Promise<StoreSettings> {
-  const { data, error } = await supabase
-    .from('app_settings')
-    .select('key,value,updated_at');
-
-  if (error) fail(error, 'تعذّر تحميل إعدادات المتجر.');
-
-  const rows = (data ?? []) as SettingsRow[];
-  const values = new Map<string, unknown>();
-  let updatedAt: string | null = null;
-
-  for (const row of rows) {
-    values.set(row.key, row.value);
-    if (row.updated_at && (!updatedAt || row.updated_at > updatedAt)) {
-      updatedAt = row.updated_at;
-    }
-  }
+  const settings = settingsRes.data;
+  const pharmacy = pharmacyRes.data;
+  const stamp =
+    settings?.updated_at && pharmacy?.updated_at && settings.updated_at > pharmacy.updated_at
+      ? settings.updated_at
+      : (settings?.updated_at ?? pharmacy?.updated_at ?? null);
 
   return {
-    delivery_fee: numericSetting(values, 'delivery_fee', 1000),
-    free_delivery_threshold: numericSetting(
-      values,
-      'free_delivery_threshold',
-      10000,
-    ),
-    currency: textSetting(values, 'currency', 'YER'),
-    pharmacy_phone: textSetting(values, 'pharmacy_phone', ''),
-    pharmacy_address: textSetting(values, 'pharmacy_address', ''),
-    support_hours: textSetting(values, 'support_hours', ''),
-    updated_at: updatedAt,
+    delivery_fee: Number(settings?.delivery_fee ?? 1000),
+    free_delivery_threshold: Number(settings?.free_delivery_threshold ?? 10000),
+    min_order_total: Number(settings?.min_order_total ?? 0),
+    currency: settings?.currency ?? 'YER',
+    pharmacy_phone: pharmacy?.phone ?? settings?.support_phone ?? '',
+    pharmacy_address: pharmacy?.address_text ?? '',
+    support_hours: settings?.support_hours ?? '',
+    accepting_orders: settings?.accepting_orders ?? true,
+    auto_confirm_orders: settings?.auto_confirm_orders ?? false,
+    updated_at: stamp,
   };
 }
 
-export async function saveStoreSettings(
-  settings: Omit<StoreSettings, 'updated_at'>,
-): Promise<void> {
-  const now = new Date().toISOString();
-  const rows = [
-    { key: 'delivery_fee', value: settings.delivery_fee, updated_at: now },
-    {
-      key: 'free_delivery_threshold',
-      value: settings.free_delivery_threshold,
-      updated_at: now,
-    },
-    { key: 'currency', value: settings.currency, updated_at: now },
-    {
-      key: 'pharmacy_phone',
-      value: settings.pharmacy_phone,
-      updated_at: now,
-    },
-    {
-      key: 'pharmacy_address',
-      value: settings.pharmacy_address,
-      updated_at: now,
-    },
-    {
-      key: 'support_hours',
-      value: settings.support_hours,
-      updated_at: now,
-    },
-  ];
+export interface StoreSettingsInput {
+  delivery_fee: number;
+  free_delivery_threshold: number;
+  pharmacy_phone: string;
+  pharmacy_address: string;
+  support_hours: string;
+  min_order_total?: number;
+  currency?: string;
+  accepting_orders?: boolean;
+  auto_confirm_orders?: boolean;
+}
 
-  const { error } = await supabase
-    .from('app_settings')
-    .upsert(rows, { onConflict: 'key' });
+export async function saveStoreSettings(
+  settings: StoreSettingsInput,
+  pharmacyId?: number,
+): Promise<void> {
+  const tenantId = scopeId(pharmacyId);
+  const { error } = await supabase.rpc('update_pharmacy_settings', {
+    p_pharmacy_id: tenantId,
+    p_patch: {
+      delivery_fee: Number(settings.delivery_fee) || 0,
+      free_delivery_threshold: Number(settings.free_delivery_threshold) || 0,
+      min_order_total: Number(settings.min_order_total) || 0,
+      accepting_orders: Boolean(settings.accepting_orders),
+      support_phone: settings.pharmacy_phone || null,
+      support_hours: settings.support_hours || null,
+    },
+  });
 
   if (error) {
-    if (isPermissionError(error)) {
-      throw new Error(
-        'ليس لديك صلاحية حفظ الإعدادات. تأكد أن حسابك مدير وأن سياسات app_settings مطبقة.',
-      );
+    if (isPermissionError(error) || error.message.includes('FORBIDDEN')) {
+      throw new Error('ليس لديك صلاحية حفظ إعدادات هذه الصيدلية.');
     }
-    fail(error, 'تعذّر حفظ إعدادات المتجر.');
+    fail(error, 'تعذّر حفظ إعدادات الصيدلية.');
   }
 }
 
@@ -946,41 +976,53 @@ export function lowStockProducts(products: LowStockProduct[]): LowStockProduct[]
 }
 
 /* ============================================================
-   Phase 6 — admin notifications and live counters.
+   Phase 6 — notifications and live counters, tenant scoped.
    ============================================================ */
 
 /**
- * تحميل آخر إشعارات الإدارة. يرمي خطأً إذا لم يُشغّل ترحيل
- * phase6_order_notifications_perf.sql بعد، حتى يستطيع الخطاف
- * التمييز بين "لا إشعارات" و"الجدول غير موجود" والرجوع للعدادات.
+ *_fetchAdminNotifications reads only the selected scope. Pharmacy users
+ * cannot see platform notifications, and platform users cannot read a
+ * tenant's private notification stream.
  */
 export async function fetchAdminNotifications(
   limit = 30,
+  scope: 'pharmacy' | 'platform' = 'pharmacy',
 ): Promise<AdminNotification[]> {
-  const { data, error } = await supabase
+  let query = supabase
     .from('admin_notifications')
-    .select(
-      'id,kind,title,body,entity_type,entity_id,is_read,created_at',
-    )
+    .select('id,kind,title,body,entity_type,entity_id,is_read,created_at,pharmacy_id,scope')
+    .eq('scope', scope)
     .order('created_at', { ascending: false })
     .limit(limit);
 
-  if (error) {
-    throw new Error(error.message || 'تعذّر تحميل إشعارات الإدارة.');
+  if (scope === 'pharmacy') {
+    query = query.eq('pharmacy_id', requireActivePharmacyId());
+  } else {
+    query = query.is('pharmacy_id', null);
   }
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message || 'تعذّر تحميل الإشعارات.');
   return (data ?? []) as AdminNotification[];
 }
 
-/**
- * عدادات اللوحة في طلب واحد عبر RPC. عند عدم تطبيق الترحيل بعد
- * نرجع لعدّ الجداول مباشرة حتى تبقى اللوحة صالحة للاستخدام.
- */
-export async function fetchAdminCounts(): Promise<AdminCounts> {
-  const rpc = await supabase.rpc('admin_dashboard_counts');
+/** Tenant-scoped dashboard counters in one authorized RPC call. */
+export async function fetchAdminCounts(pharmacyId?: number): Promise<AdminCounts> {
+  const tenantId = scopeId(pharmacyId);
+  const rpc = await supabase.rpc('pharmacy_dashboard_counts', {
+    p_pharmacy_id: tenantId,
+  });
+
   if (!rpc.error && rpc.data && typeof rpc.data === 'object') {
+    const data = rpc.data as Record<string, unknown>;
     return {
       ...EMPTY_ADMIN_COUNTS,
-      ...(rpc.data as Partial<AdminCounts>),
+      pending_orders: Number(data.pending_orders ?? 0),
+      pending_consultations: Number(data.pending_consultations ?? 0),
+      unread_messages: Number(data.unread_messages ?? 0),
+      unread_notifications: Number(data.unread_notifications ?? 0),
+      open_tickets: Number(data.open_tickets ?? 0),
+      pending_prescriptions: Number(data.pending_prescriptions ?? 0),
     };
   }
 
@@ -989,26 +1031,33 @@ export async function fetchAdminCounts(): Promise<AdminCounts> {
       supabase
         .from('orders')
         .select('*', { count: 'exact', head: true })
+        .eq('pharmacy_id', tenantId)
         .eq('status', 'pending'),
       supabase
         .from('consultations')
         .select('*', { count: 'exact', head: true })
+        .eq('pharmacy_id', tenantId)
         .eq('status', 'pending'),
       supabase
         .from('consultations')
         .select('pharmacist_unread_count')
+        .eq('pharmacy_id', tenantId)
         .gt('pharmacist_unread_count', 0),
       supabase
         .from('admin_notifications')
         .select('*', { count: 'exact', head: true })
+        .eq('pharmacy_id', tenantId)
+        .eq('scope', 'pharmacy')
         .eq('is_read', false),
       supabase
         .from('support_tickets')
         .select('*', { count: 'exact', head: true })
+        .eq('pharmacy_id', tenantId)
         .eq('status', 'open'),
       supabase
         .from('prescriptions')
         .select('*', { count: 'exact', head: true })
+        .eq('pharmacy_id', tenantId)
         .eq('status', 'pending'),
     ]);
 
@@ -1022,37 +1071,374 @@ export async function fetchAdminCounts(): Promise<AdminCounts> {
     pending_orders: ordersRes.count ?? 0,
     pending_consultations: consultsRes.count ?? 0,
     unread_messages: unreadMessages,
-    unread_notifications: notificationsRes.error
-      ? 0
-      : notificationsRes.count ?? 0,
+    unread_notifications: notificationsRes.error ? 0 : notificationsRes.count ?? 0,
     open_tickets: ticketsRes.count ?? 0,
     pending_prescriptions: prescriptionsRes.count ?? 0,
   };
 }
 
-/** تعليم إشعار أو مجموعة إشعارات كمقروءة، مع رجوع مباشر عند غياب RPC. */
+/** Platform-wide counters, available only to platform administrators. */
+export async function fetchPlatformCounts(): Promise<PlatformCounts> {
+  const { data, error } = await supabase.rpc('platform_dashboard_counts');
+  if (error) {
+    if (isPermissionError(error) || error.message.includes('FORBIDDEN')) {
+      throw new Error('هذا الحساب غير مصرّح له بعرض لوحة المنصة.');
+    }
+    throw new Error(error.message || 'تعذّر تحميل إحصاءات المنصة.');
+  }
+  return { ...EMPTY_PLATFORM_COUNTS, ...(data as Partial<PlatformCounts>) };
+}
+
 export async function markAdminNotificationsRead(
   ids?: number[],
+  scope: 'pharmacy' | 'platform' = 'pharmacy',
 ): Promise<void> {
-  const rpc = await supabase.rpc('mark_admin_notifications_read', {
+  const { error } = await supabase.rpc('mark_admin_notifications_read', {
     p_ids: ids && ids.length > 0 ? ids : null,
     p_kind: null,
   });
-  if (!rpc.error) return;
+  if (!error) return;
 
   let query = supabase
     .from('admin_notifications')
     .update({ is_read: true })
-    .eq('is_read', false);
+    .eq('is_read', false)
+    .eq('scope', scope);
   if (ids && ids.length > 0) query = query.in('id', ids);
+  if (scope === 'pharmacy') {
+    query = query.eq('pharmacy_id', requireActivePharmacyId());
+  } else {
+    query = query.is('pharmacy_id', null);
+  }
 
-  const { error } = await query;
-  if (error) {
-    throw new Error(error.message || 'تعذّر تحديث حالة الإشعارات.');
+  const fallbackError = (await query).error;
+  if (fallbackError) {
+    throw new Error(fallbackError.message || 'تعذّر تحديث حالة الإشعارات.');
   }
 }
 
-export function markAdminNotificationRead(id: number): Promise<void> {
-  return markAdminNotificationsRead([id]);
+export function markAdminNotificationRead(
+  id: number,
+  scope: 'pharmacy' | 'platform' = 'pharmacy',
+): Promise<void> {
+  return markAdminNotificationsRead([id], scope);
 }
 
+/* ============================================================
+   Platform administration — all operations are authorized by
+   server-side RLS / SECURITY DEFINER RPCs.
+   ============================================================ */
+
+export interface PharmacyInput {
+  slug: string;
+  name: string;
+  owner_profile_id: number;
+  email?: string | null;
+  phone?: string | null;
+  address_text?: string;
+  city_id?: number | null;
+  district_id?: number | null;
+}
+
+export interface CategoryInput {
+  id?: number;
+  slug: string;
+  name_ar: string;
+  name_en?: string;
+  description?: string;
+  icon?: string | null;
+  sort_order?: number;
+  is_active?: boolean;
+  parent_id?: number | null;
+}
+
+export interface CityInput {
+  id?: number;
+  name_ar: string;
+  name_en?: string;
+  is_active?: boolean;
+}
+
+export interface DistrictInput {
+  id?: number;
+  city_id: number;
+  name_ar: string;
+  name_en?: string;
+  is_active?: boolean;
+}
+
+export async function fetchPlatformPharmacies(): Promise<Pharmacy[]> {
+  const { data, error } = await supabase
+    .from('pharmacies')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) fail(error, 'تعذّر تحميل الصيدليات.');
+  return (data ?? []) as Pharmacy[];
+}
+
+export async function fetchPlatformPharmacy(id: number): Promise<Pharmacy> {
+  const { data, error } = await supabase
+    .from('pharmacies')
+    .select('*')
+    .eq('id', id)
+    .single();
+  if (error) fail(error, 'تعذّر تحميل بيانات الصيدلية.');
+  return data as Pharmacy;
+}
+
+export async function fetchPlatformProfiles(): Promise<Profile[]> {
+  return fetchAllPages<Profile>(
+    (from, to) =>
+      supabase
+        .from('profiles')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(from, to),
+    'تعذّر تحميل المستخدمين.',
+  );
+}
+
+export async function fetchPlatformAuditLogs(limit = 50): Promise<AuditLog[]> {
+  const { data, error } = await supabase
+    .from('audit_logs')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  if (error) fail(error, 'تعذّر تحميل سجل التدقيق.');
+  return (data ?? []) as AuditLog[];
+}
+
+export async function fetchPlatformCategories(): Promise<CategoryRecord[]> {
+  const { data, error } = await supabase
+    .from('categories')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('name_ar', { ascending: true });
+  if (error) fail(error, 'تعذّر تحميل التصنيفات.');
+  return (data ?? []) as CategoryRecord[];
+}
+
+export async function savePlatformCategory(input: CategoryInput): Promise<CategoryRecord> {
+  const payload = {
+    ...(input.id ? { id: input.id } : {}),
+    slug: input.slug.trim(),
+    name_ar: input.name_ar.trim(),
+    name_en: input.name_en?.trim() ?? '',
+    description: input.description?.trim() ?? '',
+    icon: input.icon ?? null,
+    sort_order: Number(input.sort_order ?? 0),
+    is_active: input.is_active ?? true,
+    parent_id: input.parent_id ?? null,
+  };
+  const { data, error } = await supabase
+    .from('categories')
+    .upsert(payload, { onConflict: 'id' })
+    .select('*')
+    .single();
+  if (error) fail(error, 'تعذّر حفظ التصنيف.');
+  return data as CategoryRecord;
+}
+
+export async function fetchPlatformCities(): Promise<CityRecord[]> {
+  const { data, error } = await supabase
+    .from('cities')
+    .select('*')
+    .order('name_ar', { ascending: true });
+  if (error) fail(error, 'تعذّر تحميل المدن.');
+  return (data ?? []) as CityRecord[];
+}
+
+export async function savePlatformCity(input: CityInput): Promise<CityRecord> {
+  const payload = {
+    ...(input.id ? { id: input.id } : {}),
+    name_ar: input.name_ar.trim(),
+    name_en: input.name_en?.trim() ?? '',
+    is_active: input.is_active ?? true,
+  };
+  const { data, error } = await supabase
+    .from('cities')
+    .upsert(payload, { onConflict: 'id' })
+    .select('*')
+    .single();
+  if (error) fail(error, 'تعذّر حفظ المدينة.');
+  return data as CityRecord;
+}
+
+export async function fetchPlatformDistricts(cityId?: number): Promise<DistrictRecord[]> {
+  let query = supabase
+    .from('districts')
+    .select('*')
+    .order('name_ar', { ascending: true });
+  if (cityId) query = query.eq('city_id', cityId);
+  const { data, error } = await query;
+  if (error) fail(error, 'تعذّر تحميل المديريات.');
+  return (data ?? []) as DistrictRecord[];
+}
+
+export async function savePlatformDistrict(input: DistrictInput): Promise<DistrictRecord> {
+  const payload = {
+    ...(input.id ? { id: input.id } : {}),
+    city_id: input.city_id,
+    name_ar: input.name_ar.trim(),
+    name_en: input.name_en?.trim() ?? '',
+    is_active: input.is_active ?? true,
+  };
+  const { data, error } = await supabase
+    .from('districts')
+    .upsert(payload, { onConflict: 'id' })
+    .select('*')
+    .single();
+  if (error) fail(error, 'تعذّر حفظ المديرية.');
+  return data as DistrictRecord;
+}
+
+export async function fetchPlatformSettings(): Promise<PlatformSetting[]> {
+  const { data, error } = await supabase
+    .from('platform_settings')
+    .select('*')
+    .order('key', { ascending: true });
+  if (error) fail(error, 'تعذّر تحميل إعدادات المنصة.');
+  return (data ?? []) as PlatformSetting[];
+}
+
+export async function savePlatformSetting(key: string, value: unknown): Promise<void> {
+  const { error } = await supabase.from('platform_settings').upsert({
+    key: key.trim(),
+    value: value as never,
+  });
+  if (error) fail(error, 'تعذّر حفظ إعداد المنصة.');
+}
+
+function platformRpcError(error: { message: string }, fallback: string): never {
+  if (error.message.includes('FORBIDDEN')) {
+    throw new Error('هذا الحساب غير مصرّح له بتنفيذ هذا الإجراء.');
+  }
+  if (error.message.includes('INVALID_SLUG')) {
+    throw new Error('المعرّف اللاتيني للصيدلية غير صالح.');
+  }
+  if (error.message.includes('INVALID_NAME')) {
+    throw new Error('اسم الصيدلية مطلوب.');
+  }
+  if (error.message.includes('INVALID_OWNER')) {
+    throw new Error('حساب المالك غير موجود أو غير نشط.');
+  }
+  if (error.message.includes('DUPLICATE_SLUG')) {
+    throw new Error('معرّف الصيدلية مستخدم بالفعل.');
+  }
+  if (error.message.includes('INVALID_TRANSITION')) {
+    throw new Error('تغيير حالة الصيدلية غير مسموح من حالتها الحالية.');
+  }
+  throw new Error(error.message || fallback);
+}
+
+export async function createPharmacy(input: PharmacyInput): Promise<number> {
+  const { data, error } = await supabase.rpc('create_pharmacy', {
+    p_slug: input.slug,
+    p_name: input.name,
+    p_owner_profile_id: input.owner_profile_id,
+    p_email: input.email ?? null,
+    p_phone: input.phone ?? null,
+    p_address_text: input.address_text ?? '',
+    p_city_id: input.city_id ?? null,
+    p_district_id: input.district_id ?? null,
+  });
+  if (error) platformRpcError(error, 'تعذّر إنشاء الصيدلية.');
+  return Number(data);
+}
+
+export async function submitPharmacyForReview(pharmacyId: number): Promise<void> {
+  const { error } = await supabase.rpc('submit_pharmacy_for_review', {
+    p_pharmacy_id: pharmacyId,
+  });
+  if (error) platformRpcError(error, 'تعذّر إرسال الصيدلية للمراجعة.');
+}
+
+export async function reviewPharmacy(
+  pharmacyId: number,
+  decision: 'approved' | 'rejected',
+  notes = '',
+): Promise<void> {
+  const { error } = await supabase.rpc('review_pharmacy', {
+    p_pharmacy_id: pharmacyId,
+    p_decision: decision,
+    p_notes: notes,
+  });
+  if (error) platformRpcError(error, 'تعذّر مراجعة الصيدلية.');
+}
+
+export async function suspendPharmacy(pharmacyId: number, reason = ''): Promise<void> {
+  const { error } = await supabase.rpc('suspend_pharmacy', {
+    p_pharmacy_id: pharmacyId,
+    p_reason: reason,
+  });
+  if (error) platformRpcError(error, 'تعذّر إيقاف الصيدلية.');
+}
+
+export async function reactivatePharmacy(pharmacyId: number, notes = ''): Promise<void> {
+  const { error } = await supabase.rpc('reactivate_pharmacy', {
+    p_pharmacy_id: pharmacyId,
+    p_notes: notes,
+  });
+  if (error) platformRpcError(error, 'تعذّر إعادة تفعيل الصيدلية.');
+}
+
+export async function archivePharmacy(pharmacyId: number, reason = ''): Promise<void> {
+  const { error } = await supabase.rpc('archive_pharmacy', {
+    p_pharmacy_id: pharmacyId,
+    p_reason: reason,
+  });
+  if (error) platformRpcError(error, 'تعذّر أرشفة الصيدلية.');
+}
+
+export async function transferPharmacyOwnership(
+  pharmacyId: number,
+  newOwnerProfileId: number,
+): Promise<void> {
+  const { error } = await supabase.rpc('transfer_pharmacy_ownership', {
+    p_pharmacy_id: pharmacyId,
+    p_new_owner_profile_id: newOwnerProfileId,
+  });
+  if (error) platformRpcError(error, 'تعذّر تغيير مالك الصيدلية.');
+}
+
+export async function updatePharmacyMember(
+  pharmacyId: number,
+  profileId: number,
+  patch: { role?: string; permissions?: Record<string, boolean>; status?: string },
+): Promise<void> {
+  const { error } = await supabase.rpc('update_pharmacy_member', {
+    p_pharmacy_id: pharmacyId,
+    p_profile_id: profileId,
+    p_role: patch.role ?? null,
+    p_permissions: patch.permissions ? (patch.permissions as never) : null,
+    p_status: patch.status ?? null,
+  });
+  if (error) platformRpcError(error, 'تعذّر تحديث عضو الصيدلية.');
+}
+
+/** Tenant-safe inventory adjustment through the audited backend RPC. */
+export async function adjustProductStock(
+  pharmacyId: number,
+  productId: number,
+  delta: number,
+  reason: string,
+  note = '',
+): Promise<number> {
+  const { data, error } = await supabase.rpc('adjust_inventory', {
+    p_pharmacy_id: pharmacyId,
+    p_product_id: productId,
+    p_delta: delta,
+    p_reason: reason,
+    p_note: note,
+  });
+  if (error) {
+    if (isPermissionError(error) || error.message.includes('FORBIDDEN')) {
+      throw new Error('ليس لديك صلاحية تعديل المخزون.');
+    }
+    if (error.message.includes('INSUFFICIENT_STOCK')) {
+      throw new Error('الكمية المتاحة غير كافية.');
+    }
+    throw new Error(error.message || 'تعذّر تعديل المخزون.');
+  }
+  return Number(data ?? 0);
+}

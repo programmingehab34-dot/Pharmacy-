@@ -198,7 +198,7 @@ export function ProductFormModal({
       subtitle={
         product
           ? 'عدّل بيانات المنتج ثم احفظ التغييرات.'
-          : 'أضف منتجاً جديداً إلى كتالوج صيدلية العلا.'
+          : 'أضف منتجاً جديداً إلى كتالوج صيدليتك.'
       }
       size="lg"
       closeOnBackdrop={!saving}

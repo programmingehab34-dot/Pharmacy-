@@ -1,9 +1,9 @@
 {
-  "name": "alola-admin-web",
+  "name": "pharmeasy-admin-web",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "لوحة التحكم الإدارية لصيدلية العلا",
+  "description": "لوحة التحكم لإدارة صيدليات Pharmeasy والمنصة",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

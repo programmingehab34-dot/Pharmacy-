@@ -1,5 +1,17 @@
 export type Role = 'customer' | 'admin';
 
+export type AccountStatus = 'active' | 'suspended' | 'banned';
+export type PlatformRole = 'super_admin' | 'platform_admin' | 'support';
+export type PharmacyStatus =
+  | 'draft'
+  | 'pending_review'
+  | 'approved'
+  | 'rejected'
+  | 'suspended'
+  | 'archived';
+export type MembershipStatus = 'invited' | 'active' | 'suspended' | 'removed';
+export type PharmacyRole = 'owner' | 'manager' | 'pharmacist' | 'staff';
+
 export interface Profile {
   id: number;
   auth_id: string;
@@ -7,11 +19,83 @@ export interface Profile {
   email: string;
   phone: string;
   role: Role;
+  account_status?: AccountStatus;
+  username?: string | null;
+  preferred_language?: 'ar' | 'en';
   created_at: string;
 }
 
+export interface Pharmacy {
+  id: number;
+  slug: string;
+  name: string;
+  description?: string | null;
+  status: PharmacyStatus;
+  logo_url?: string | null;
+  cover_url?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address_text?: string | null;
+  owner_profile_id?: number | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface PharmacyMembership {
+  id: number;
+  pharmacy_id: number;
+  profile_id: number;
+  role: PharmacyRole;
+  permissions: Record<string, boolean>;
+  status: MembershipStatus;
+  pharmacy: Pharmacy | null;
+}
+
+export interface PlatformAdminRecord {
+  id: number;
+  profile_id: number;
+  role: PlatformRole;
+  is_active: boolean;
+}
+
+export interface AccessContext {
+  profile: Profile | null;
+  memberships: PharmacyMembership[];
+  platformRoles: PlatformAdminRecord[];
+  activePharmacyId: number | null;
+}
+
+export interface PlatformCounts {
+  pharmacies_total: number;
+  pharmacies_approved: number;
+  pharmacies_pending: number;
+  pharmacies_suspended: number;
+  profiles_total: number;
+  orders_total: number;
+  orders_today: number;
+  gmv_total: number;
+  open_tickets: number;
+  pending_prescriptions: number;
+  unread_notifications: number;
+}
+
+export const EMPTY_PLATFORM_COUNTS: PlatformCounts = {
+  pharmacies_total: 0,
+  pharmacies_approved: 0,
+  pharmacies_pending: 0,
+  pharmacies_suspended: 0,
+  profiles_total: 0,
+  orders_total: 0,
+  orders_today: 0,
+  gmv_total: 0,
+  open_tickets: 0,
+  pending_prescriptions: 0,
+  unread_notifications: 0,
+};
+
 export interface Product {
   id: number;
+  pharmacy_id?: number | null;
   name: string;
   description: string;
   price: number;
@@ -66,6 +150,7 @@ export interface Customer {
 export interface Order {
   id: number;
   user_id: number;
+  pharmacy_id?: number | null;
   status: OrderStatus;
   subtotal: number;
   delivery_fee: number;
@@ -129,6 +214,7 @@ export type ConsultationMessageKind =
 export interface Consultation {
   id: number;
   user_id: number;
+  pharmacy_id?: number | null;
   pharmacist_name: string;
   topic: string;
   notes: string;
@@ -174,6 +260,7 @@ export type PrescriptionStatus =
 export interface Prescription {
   id: number;
   user_id: number;
+  pharmacy_id?: number | null;
   notes: string;
   image_url: string | null;
   image_path: string | null;
@@ -187,6 +274,7 @@ export type TicketStatus = 'open' | 'in_progress' | 'closed';
 export interface SupportTicket {
   id: number;
   user_id: number;
+  pharmacy_id?: number | null;
   subject: string;
   message: string;
   status: TicketStatus;
@@ -255,10 +343,13 @@ export interface ReportOrder {
 export interface StoreSettings {
   delivery_fee: number;
   free_delivery_threshold: number;
+  min_order_total: number;
   currency: string;
   pharmacy_phone: string;
   pharmacy_address: string;
   support_hours: string;
+  accepting_orders: boolean;
+  auto_confirm_orders: boolean;
   updated_at: string | null;
 }
 
@@ -290,6 +381,8 @@ export interface AdminNotification {
   entity_id: number | null;
   is_read: boolean;
   created_at: string;
+  pharmacy_id?: number | null;
+  scope?: 'pharmacy' | 'platform';
 }
 
 export interface AdminCounts {
@@ -310,3 +403,62 @@ export const EMPTY_ADMIN_COUNTS: AdminCounts = {
   pending_prescriptions: 0,
 };
 
+
+/* ============================================================
+   Platform administration records.
+   ============================================================ */
+
+export interface AuditLog {
+  id: number;
+  pharmacy_id: number | null;
+  actor_profile_id: number | null;
+  actor_role: string | null;
+  action: string;
+  entity_type: string | null;
+  entity_id: string | null;
+  old_values: Record<string, unknown> | null;
+  new_values: Record<string, unknown> | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface CategoryRecord {
+  id: number;
+  parent_id: number | null;
+  slug: string;
+  name_ar: string;
+  name_en: string;
+  description: string;
+  icon: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CityRecord {
+  id: number;
+  name_ar: string;
+  name_en: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DistrictRecord {
+  id: number;
+  city_id: number;
+  name_ar: string;
+  name_en: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlatformSetting {
+  key: string;
+  value: Record<string, unknown>;
+  is_public: boolean;
+  updated_by: number | null;
+  updated_at: string;
+}

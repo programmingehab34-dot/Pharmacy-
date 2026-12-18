@@ -1,3 +1,4 @@
+import { useAuth } from '../auth/AuthProvider';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -55,6 +56,7 @@ function OrdersSkeleton() {
 }
 
 export function OrdersPage() {
+  const { activePharmacyId } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -68,8 +70,8 @@ export function OrdersPage() {
   const [deleteTarget, setDeleteTarget] = useState<Order | null>(null);
 
   const ordersQuery = useQuery({
-    queryKey: ['orders'],
-    queryFn: fetchOrders,
+    queryKey: ['orders', activePharmacyId],
+    queryFn: () => fetchOrders(),
   });
 
   const orders = ordersQuery.data ?? [];

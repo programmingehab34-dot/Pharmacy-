@@ -1,3 +1,4 @@
+import { useAuth } from '../auth/AuthProvider';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -165,6 +166,7 @@ function ProductsSkeleton() {
 }
 
 export function ProductsPage() {
+  const { activePharmacyId } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -183,8 +185,8 @@ export function ProductsPage() {
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
 
   const productsQuery = useQuery({
-    queryKey: ['products'],
-    queryFn: fetchProducts,
+    queryKey: ['products', activePharmacyId],
+    queryFn: () => fetchProducts(),
   });
 
   const products = productsQuery.data ?? [];
@@ -545,7 +547,7 @@ export function ProductsPage() {
             text={
               hasFilters
                 ? 'جرّب تغيير البحث أو الفلاتر للعثور على المنتج.'
-                : 'ابدأ بإضافة أول منتج إلى كتالوج صيدلية العلا.'
+                : 'ابدأ بإضافة أول منتج إلى كتالوج صيدليتك.'
             }
             action={
               hasFilters ? (

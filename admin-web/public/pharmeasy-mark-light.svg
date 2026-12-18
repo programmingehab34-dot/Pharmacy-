@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Pharmeasy">
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#FFFFFF"/>
+  <path d="M27 10h10v17h17v10H37v17H27V37H10V27h17z" fill="#145DA0"/>
+  <circle cx="47" cy="17" r="7" fill="#159B75"/>
+</svg>

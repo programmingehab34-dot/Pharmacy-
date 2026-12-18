@@ -1,9 +1,10 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './auth/AuthProvider';
-import { ProtectedRoute } from './auth/ProtectedRoute';
+import { PharmacyRoute, PlatformRoute } from './auth/ProtectedRoute';
 import { ToastProvider } from './components/Toast';
 import { AppLayout } from './components/AppLayout';
+import { PlatformLayout } from './components/PlatformLayout';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ProductsPage } from './pages/ProductsPage';
@@ -15,6 +16,12 @@ import { CustomersPage } from './pages/CustomersPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PlatformDashboardPage } from './pages/PlatformDashboardPage';
+import { PlatformPharmaciesPage } from './pages/PlatformPharmaciesPage';
+import { PlatformUsersPage } from './pages/PlatformUsersPage';
+import { PlatformTaxonomyPage } from './pages/PlatformTaxonomyPage';
+import { PlatformAuditPage } from './pages/PlatformAuditPage';
+import { PlatformSettingsPage } from './pages/PlatformSettingsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -35,7 +42,7 @@ export default function App() {
             <Routes>
               <Route path="/login" element={<LoginPage />} />
 
-              <Route element={<ProtectedRoute />}>
+              <Route element={<PharmacyRoute />}>
                 <Route element={<AppLayout />}>
                   <Route index element={<DashboardPage />} />
                   <Route path="orders" element={<OrdersPage />} />
@@ -52,6 +59,26 @@ export default function App() {
                   <Route path="customers" element={<CustomersPage />} />
                   <Route path="reports" element={<ReportsPage />} />
                   <Route path="settings" element={<SettingsPage />} />
+                </Route>
+              </Route>
+
+              <Route element={<PlatformRoute />}>
+                <Route element={<PlatformLayout />}>
+                  <Route path="platform" element={<PlatformDashboardPage />} />
+                  <Route
+                    path="platform/pharmacies"
+                    element={<PlatformPharmaciesPage />}
+                  />
+                  <Route path="platform/users" element={<PlatformUsersPage />} />
+                  <Route
+                    path="platform/taxonomy"
+                    element={<PlatformTaxonomyPage />}
+                  />
+                  <Route path="platform/audit" element={<PlatformAuditPage />} />
+                  <Route
+                    path="platform/settings"
+                    element={<PlatformSettingsPage />}
+                  />
                 </Route>
               </Route>
 

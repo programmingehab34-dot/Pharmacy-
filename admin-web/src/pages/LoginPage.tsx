@@ -96,7 +96,7 @@ export function LoginPage() {
             في مكان واحد.
           </h1>
           <p>
-            واجهة عملية صُممت لصيدلية العلا لمتابعة الطلبات وإدارة المنتجات
+            واجهة عملية لإدارة الصيدلية ومنصة Pharmeasy
             والمخزون، مع صورة واضحة عن أداء المتجر.
           </p>
 
@@ -119,7 +119,7 @@ export function LoginPage() {
         </div>
 
         <div className="login-brand-footer">
-          <span>صيدلية العلا · صنعاء</span>
+          <span>منصة Pharmeasy للصيدليات</span>
           <span className="dot-separator" />
           <span>إدارة آمنة عبر Supabase</span>
         </div>
@@ -219,7 +219,7 @@ export function LoginPage() {
         </div>
 
         <footer className="login-footer">
-          © {new Date().getFullYear()} العلا فارما · جميع الحقوق محفوظة
+          © {new Date().getFullYear()} Pharmeasy · جميع الحقوق محفوظة
         </footer>
       </section>
     </div>

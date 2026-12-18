@@ -8,7 +8,7 @@ export function FullScreenLoader({ label = 'جارٍ تحميل لوحة الت�
           <LogoMark size={54} />
         </span>
         <div>
-          <strong>العلا فارما</strong>
+          <strong>Pharmeasy</strong>
           <span>لوحة التحكم</span>
         </div>
       </div>
