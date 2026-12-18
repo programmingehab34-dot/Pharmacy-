@@ -23,7 +23,7 @@ Shared PostgreSQL with explicit `pharmacy_id`, `pharmacy_members`, separate `pla
 
 ## Delivery links (current)
 
-- Admin dashboard: `https://programmingehab34-dot.github.io/Pharmacy-/` (GitHub Pages deployment `50317451023`, commit `619a127`; React build unchanged by the later Flutter-only fix).
+- Admin dashboard: `https://programmingehab34-dot.github.io/Pharmacy-/` (GitHub Pages deployment `50317451023`, commit `619a127`; React build unchanged by the later Flutter-only fix). Central platform administration is at `https://programmingehab34-dot.github.io/Pharmacy-/#/platform` (requires a `platform_admins` account).
 - Signed arm64 APK: `https://github.com/programmingehab34-dot/Pharmacy-/releases/download/latest-build/app-arm64-v8a-release.apk` (build `50318610590`, commit `24b0522`, SHA-256 `b756bdf34185db80617c40272326fb942701454a97f6096f273a7cf025d952fc`).
 - Other APK variants: `app-armeabi-v7a-release.apk`, `app-release.apk` and `app-x86_64-release.apk` under the same `latest-build` release.
 
